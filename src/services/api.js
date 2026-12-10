@@ -105,3 +105,59 @@ export function trackRoomEvent(roomCode, eventType) {
     body: JSON.stringify({ room_code: roomCode, event_type: eventType }),
   }).catch(() => {});
 }
+
+async function postJson(endpoint, body) {
+  if (!API_BASE_URL) {
+    throw new ApiError(503, 'VITE_API_BASE_URL belum dikonfigurasi untuk terhubung ke backend.');
+  }
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  let json;
+  try {
+    json = await response.json();
+  } catch {
+    json = null;
+  }
+  if (!response.ok) {
+    throw new ApiError(
+      response.status,
+      json?.error || `HTTP ${response.status}: Permintaan ke ${endpoint} gagal.`,
+    );
+  }
+  return json;
+}
+
+/**
+ * Mengambil opsi wilayah, kampus, dan fitur model AI (GET /api/price-options).
+ */
+export async function getPriceOptions() {
+  if (!API_BASE_URL) {
+    throw new ApiError(503, 'VITE_API_BASE_URL belum dikonfigurasi untuk terhubung ke backend.');
+  }
+  const result = await fetchJson('/api/price-options');
+  return result.data ?? result;
+}
+
+/**
+ * Mengirim fitur kamar & wilayah ke POST /api/predict-price untuk prediksi harga AI.
+ */
+export async function predictRoomPrice(payload) {
+  const result = await postJson('/api/predict-price', payload);
+  return result.data ?? result;
+}
+
+/**
+ * Mengirim pertanyaan chatbot ke POST /api/chat (gabungan Dynamic DB + Static KB RAG).
+ */
+export async function sendChatMessage({ message, history = [], session_id, context = null }) {
+  const result = await postJson('/api/chat', {
+    message,
+    history,
+    session_id,
+    context,
+  });
+  return result.data ?? result;
+}

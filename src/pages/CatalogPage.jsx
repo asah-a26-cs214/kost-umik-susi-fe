@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   MapPin,
   Building2,
@@ -7,11 +8,13 @@ import {
   AlertCircle,
   SlidersHorizontal,
   RotateCcw,
+  Calculator,
 } from 'lucide-react';
 import { getRooms, getPropertySettings } from '../services/api';
 import RoomCard from '../components/RoomCard';
 import ShareQRModal from '../components/ShareQRModal';
 import LocationSection from '../components/LocationSection';
+import ChatbotWidget from '../components/ChatbotWidget';
 
 const INITIAL_FILTERS = {
   status: '',
@@ -120,6 +123,13 @@ export default function CatalogPage() {
                 {availableCount} Kamar Tersedia
               </span>
             )}
+            <Link
+              to="/prediksi-harga"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-xl transition-colors"
+            >
+              <Calculator className="w-4 h-4 text-sky-600" />
+              <span className="hidden sm:inline">Prediksi Harga</span>
+            </Link>
             <button
               type="button"
               onClick={() => setShowShare(true)}
@@ -262,6 +272,8 @@ export default function CatalogPage() {
         title={`Katalog ${propertyName}`}
         path="/"
       />
+
+      <ChatbotWidget />
     </div>
   );
 }

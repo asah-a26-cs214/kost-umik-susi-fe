@@ -1,0 +1,311 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  MessageCircle,
+  X,
+  Send,
+  Loader2,
+  Database,
+  BookOpen,
+  Layers,
+  AlertTriangle,
+  ExternalLink,
+} from 'lucide-react';
+import { sendChatMessage } from '../services/api';
+
+const SOURCE_BADGES = {
+  dynamic_db: {
+    label: 'Data Aktual (Database)',
+    className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    icon: Database,
+  },
+  static_kb: {
+    label: 'Knowledge Base (Statis)',
+    className: 'bg-sky-50 text-sky-700 border-sky-200',
+    icon: BookOpen,
+  },
+  hybrid: {
+    label: 'Database + Knowledge Base',
+    className: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    icon: Layers,
+  },
+  fallback: {
+    label: 'Mode Fallback',
+    className: 'bg-amber-50 text-amber-800 border-amber-200',
+    icon: AlertTriangle,
+  },
+};
+
+const STARTER_PROMPTS = [
+  'Kamar AC apa saja yang tersedia?',
+  'Cari kamar budget maksimal 800 ribu',
+  'Bandingkan kamar AC dan Non-AC',
+  'Aturan jam malam dan tamu bagaimana?',
+];
+
+function formatRupiah(value) {
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0,
+  }).format(Number(value) || 0);
+}
+
+function createSessionId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `web-${crypto.randomUUID()}`;
+  }
+  return `web-${Date.now()}`;
+}
+
+export default function ChatbotWidget({ roomCode = null }) {
+  const [open, setOpen] = useState(false);
+  const [sessionId] = useState(createSessionId);
+  const [input, setInput] = useState('');
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  const [messages, setMessages] = useState([
+    {
+      id: 'welcome',
+      role: 'assistant',
+      content:
+        'Halo! Saya asisten Kost Umik Susi. Tanyakan ketersediaan kamar, filter budget/fasilitas, perbandingan kamar, atau aturan kost.',
+      source_type: 'static_kb',
+      matched_rooms: [],
+      sources: [],
+      whatsapp_url: null,
+    },
+  ]);
+
+  const listEndRef = useRef(null);
+  const msgCounterRef = useRef(1);
+
+  useEffect(() => {
+    if (open) {
+      listEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages, open, sending]);
+
+  const handleSend = async (rawText) => {
+    const text = (rawText ?? input).trim();
+    if (!text || sending) return;
+
+    setError('');
+    setInput('');
+
+    const userMsgId = `user-${msgCounterRef.current++}`;
+    const botMsgId = `bot-${msgCounterRef.current++}`;
+
+    const userMsg = {
+      id: userMsgId,
+      role: 'user',
+      content: text,
+    };
+
+    const historyPayload = messages
+      .filter((m) => m.id !== 'welcome')
+      .slice(-10)
+      .map((m) => ({ role: m.role, content: m.content }));
+
+    setMessages((prev) => [...prev, userMsg]);
+    setSending(true);
+
+    try {
+      const res = await sendChatMessage({
+        message: text,
+        history: historyPayload,
+        session_id: sessionId,
+        context: roomCode ? { room_code: roomCode } : null,
+      });
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: botMsgId,
+          role: 'assistant',
+          content: res.answer || 'Maaf, belum ada jawaban.',
+          source_type: res.source_type || (res.fallback ? 'fallback' : 'static_kb'),
+          matched_rooms: Array.isArray(res.matched_rooms) ? res.matched_rooms : [],
+          sources: Array.isArray(res.sources) ? res.sources : [],
+          whatsapp_url: res.whatsapp_url || null,
+        },
+      ]);
+    } catch (err) {
+      setError(err?.message || 'Gagal menghubungi asisten chatbot.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <div className="fixed bottom-5 right-5 z-40">
+      {!open ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Buka asisten chatbot Kost Umik Susi"
+          className="inline-flex items-center gap-2 bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm px-4 py-3 rounded-full shadow-lg transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-500/40"
+        >
+          <MessageCircle className="w-5 h-5" />
+          <span className="hidden sm:inline">Tanya Asisten Kost</span>
+        </button>
+      ) : (
+        <section
+          aria-label="Asisten Chatbot Kost Umik Susi"
+          className="w-[360px] max-w-[calc(100vw-2rem)] h-[520px] max-h-[calc(100vh-3rem)] bg-white rounded-2xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
+        >
+          <header className="bg-sky-600 text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+            <div className="min-w-0">
+              <h2 className="font-bold text-sm leading-tight truncate">Asisten Kost Umik Susi</h2>
+              <p className="text-[11px] text-sky-100 truncate">
+                {roomCode ? `Konteks: Kamar ${roomCode}` : 'Data Aktual DB + Knowledge Base'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Tutup chatbot"
+              className="p-1.5 rounded-lg hover:bg-sky-700/70 transition-colors cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </header>
+
+          <div className="flex-1 overflow-y-auto p-3 space-y-3 bg-slate-50">
+            {messages.map((msg) => {
+              const isUser = msg.role === 'user';
+              const badge = !isUser ? SOURCE_BADGES[msg.source_type] || SOURCE_BADGES.static_kb : null;
+              const BadgeIcon = badge?.icon;
+
+              return (
+                <div key={msg.id} className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}>
+                  <div
+                    className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-line ${
+                      isUser
+                        ? 'bg-sky-600 text-white rounded-br-sm'
+                        : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm shadow-2xs'
+                    }`}
+                  >
+                    {badge && (
+                      <div className="mb-1.5">
+                        <span
+                          className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border ${badge.className}`}
+                        >
+                          {BadgeIcon && <BadgeIcon className="w-3 h-3" />}
+                          <span>{badge.label}</span>
+                        </span>
+                      </div>
+                    )}
+
+                    <p>{msg.content}</p>
+
+                    {Array.isArray(msg.matched_rooms) && msg.matched_rooms.length > 0 && (
+                      <div className="mt-2.5 pt-2 border-t border-slate-100 space-y-1.5">
+                        <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">
+                          Kamar Terkait (Database)
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {msg.matched_rooms.map((rm) => (
+                            <Link
+                              key={rm.code}
+                              to={`/kamar/${rm.code}`}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold bg-slate-50 hover:bg-sky-50 text-slate-800 hover:text-sky-700 border border-slate-200 px-2 py-1 rounded-lg transition-colors"
+                            >
+                              <span>{rm.code}</span>
+                              <span className="text-slate-400">·</span>
+                              <span>{formatRupiah(rm.price_monthly)}</span>
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {Array.isArray(msg.sources) && msg.sources.length > 0 && (
+                      <details className="mt-2 text-[10px] text-slate-500">
+                        <summary className="cursor-pointer font-medium hover:text-slate-700">
+                          Sumber ({msg.sources.length})
+                        </summary>
+                        <ul className="mt-1 space-y-0.5 pl-3 list-disc">
+                          {msg.sources.slice(0, 4).map((src, i) => (
+                            <li key={`${src.doc_id || i}`}>{src.title || src.doc_id}</li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+
+                    {msg.whatsapp_url && (
+                      <a
+                        href={msg.whatsapp_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 underline"
+                      >
+                        <span>Hubungi Pengelola via WhatsApp</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+
+            {sending && (
+              <div className="flex items-center gap-2 text-xs text-slate-500 px-1">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-600" />
+                <span>Menyiapkan jawaban...</span>
+              </div>
+            )}
+
+            {error && (
+              <div role="alert" className="bg-rose-50 border border-rose-200 text-rose-800 text-xs rounded-xl p-2.5">
+                {error}
+              </div>
+            )}
+
+            <div ref={listEndRef} />
+          </div>
+
+          {messages.length <= 2 && (
+            <div className="px-3 py-2 bg-white border-t border-slate-100 flex flex-wrap gap-1.5 shrink-0">
+              {STARTER_PROMPTS.map((prompt) => (
+                <button
+                  key={prompt}
+                  type="button"
+                  onClick={() => handleSend(prompt)}
+                  className="text-[11px] bg-slate-100 hover:bg-sky-50 text-slate-700 hover:text-sky-700 border border-slate-200 px-2.5 py-1 rounded-full transition-colors cursor-pointer"
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSend();
+            }}
+            className="p-2.5 bg-white border-t border-slate-200 flex items-center gap-2 shrink-0"
+          >
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Tulis pertanyaan seputar kost..."
+              maxLength={1000}
+              className="flex-1 text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500"
+            />
+            <button
+              type="submit"
+              disabled={!input.trim() || sending}
+              aria-label="Kirim pesan"
+              className="p-2 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white transition-colors cursor-pointer shrink-0"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </form>
+        </section>
+      )}
+    </div>
+  );
+}

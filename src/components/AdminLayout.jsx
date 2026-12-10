@@ -9,6 +9,7 @@ import {
   LogOut,
   Loader2,
   AlertCircle,
+  Calculator,
 } from 'lucide-react';
 import { getCurrentAdmin, logout } from '../api/auth';
 import { setAdminUnauthorizedHandler } from '../api/admin';
@@ -19,6 +20,7 @@ const NAV_ITEMS = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/admin/kamar', label: 'Kelola Kamar', icon: BedDouble, end: false },
   { to: '/admin/properti', label: 'Info Kost', icon: Info, end: false },
+  { to: '/admin/prediksi-harga', label: 'Prediksi Harga', icon: Calculator, end: false },
 ];
 
 export default function AdminLayout() {

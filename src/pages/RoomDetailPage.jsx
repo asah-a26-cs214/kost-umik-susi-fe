@@ -16,6 +16,7 @@ import { getFacilityName } from '../utils/normalizeRoom';
 import WhatsAppButton from '../components/WhatsAppButton';
 import RoomGallery from '../components/RoomGallery';
 import ShareQRModal from '../components/ShareQRModal';
+import ChatbotWidget from '../components/ChatbotWidget';
 
 const STATUS_CONFIG = {
   available: {
@@ -279,6 +280,8 @@ export default function RoomDetailPage() {
         title={`Kamar ${room.code}`}
         path={`/kamar/${room.code}`}
       />
+
+      <ChatbotWidget roomCode={room.code} />
     </div>
   );
 }
