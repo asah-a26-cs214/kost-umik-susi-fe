@@ -7,6 +7,7 @@ import AdminRoomsPage from './pages/AdminRoomsPage';
 import AdminPropertyPage from './pages/AdminPropertyPage';
 import AdminLayout from './components/AdminLayout';
 import PricePredictionPage from './pages/PricePredictionPage';
+import NotFoundPage from './pages/NotFoundPage';
 
 // Wrapper agar LoginPage bisa memakai navigate dari React Router
 function AdminLoginRoute() {
@@ -43,6 +44,9 @@ export default function App() {
           <Route path="properti" element={<AdminPropertyPage />} />
           <Route path="prediksi-harga" element={<PricePredictionPage embedded />} />
         </Route>
+
+        {/* Tautan tidak valid */}
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
   );
