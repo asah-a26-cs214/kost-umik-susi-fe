@@ -1,23 +1,7 @@
 import { useState, useEffect } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { getPropertySettings, trackRoomEvent } from '../services/api';
-
-const DEFAULT_TEMPLATE =
-  'Halo pengelola Kost Umik Susi, saya tertarik dengan kamar kode {kode} ({tipe}). Apakah kamar ini masih tersedia?';
-
-function buildFallbackWaUrl(property, room) {
-  const phone = (property?.whatsapp_number || '').replace(/[^0-9]/g, '');
-  if (!phone) return null;
-
-  const template = property?.wa_message_template || DEFAULT_TEMPLATE;
-  const text = template
-    .replaceAll('{kode}', room.code)
-    .replaceAll('{tipe}', room.room_type)
-    .replaceAll('{code}', room.code)
-    .replaceAll('{room_type}', room.room_type);
-
-  return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
-}
+import { buildRoomWhatsAppUrl } from '../utils/whatsapp';
 
 export default function WhatsAppButton({ room, className = '' }) {
   const serverWaUrl = room?.whatsapp_url || null;
@@ -57,7 +41,15 @@ export default function WhatsAppButton({ room, className = '' }) {
     );
   }
 
-  const waUrl = serverWaUrl || buildFallbackWaUrl(property, room);
+  const pageOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+  const waUrl = buildRoomWhatsAppUrl({
+    serverWaUrl,
+    property,
+    room,
+    pageOrigin,
+    publicWebUrl: import.meta.env.VITE_PUBLIC_WEB_URL || '',
+    apiBaseUrl: import.meta.env.VITE_API_BASE_URL || '',
+  });
 
   if (!waUrl) {
     return (

@@ -4,6 +4,9 @@ Aplikasi web _mobile-first_ (Single Page Application) untuk **Katalog Online
 Kamar Kost Umik Susi** di Surabaya (Area Kampus UPN Surabaya), dikembangkan oleh
 **Tim Capstone A26-CS214** (Asah 2026).
 
+- **URL Produksi (Cloud Run):** https://kost-umik-web-occyelso6q-et.a.run.app
+- **Backend API (Cloud Run):** https://kost-umik-api-occyelso6q-et.a.run.app
+
 ---
 
 ## Table of Contents
@@ -31,34 +34,38 @@ Kamar Kost Umik Susi** di Surabaya (Area Kampus UPN Surabaya), dikembangkan oleh
   ESM)
 - **Judul Aplikasi:** `Katalog Kamar — Kost Umik Susi`
   ([index.html](index.html))
-- **Tujuan & Ruang Lingkup:** Menyediakan antarmuka publik untuk melihat kamar
-  terverifikasi Kost Umik Susi secara _real-time_ (status, harga bulanan,
-  fasilitas, galeri foto, lokasi peta, dan tautan WhatsApp) tanpa perlu login,
-  serta portal admin dasar (`/admin/login` dan `/admin`) untuk pengelola.
+- **Tujuan & Ruang Lingkup:** Menyediakan antarmuka publik tanpa login untuk
+  melihat kamar terverifikasi Kost Umik Susi secara _real-time_ (status, harga
+  bulanan, fasilitas, galeri foto, kamar paling diminati, lokasi peta, chatbot
+  FAQ/RAG, prediksi harga pasar, dan tautan WhatsApp), serta portal admin
+  terproteksi (`/admin/login`, `/admin`, `/admin/kamar`, `/admin/properti`,
+  `/admin/prediksi-harga`) untuk pengelola.
 - **Target Pengguna:**
-  1. **Calon Penghuni (Publik / Mahasiswa sekitar UPN Surabaya):** Mencari
-     kamar, memfilter berdasarkan status/AC/harga maksimal, melihat foto &
-     fasilitas kamar, membagikan QR/tautan, serta menghubungi pengelola via
-     WhatsApp.
-  2. **Pengelola / Admin:** Masuk ke portal admin untuk memantau ringkasan kamar
-     (dan pengelolaan kamar yang direncanakan pada `/admin/kamar`).
+  1. **Calon Penghuni (Publik / Mahasiswa sekitar UPN Surabaya):** Melihat
+     kamar paling diminati, memfilter kamar berdasarkan status/AC/harga
+     maksimal, melihat detail & galeri foto kamar, bertanya lewat Chatbot AI,
+     memeriksa estimasi harga pasar, membagikan tautan/QR, serta menghubungi
+     pengelola via WhatsApp.
+  2. **Pengelola / Admin:** Masuk ke portal admin untuk memantau ringkasan
+     kamar, mengelola data & foto kamar, memperbarui status ketersediaan, serta
+     mengatur informasi properti dan kontak WhatsApp.
 
 ### Hubungan Antar-Project (Cross-Project Relationship)
 
-Di dalam workspace `asah-capstone/`, project ini adalah bagian dari arsitektur
-**3-repo terpisah** milik Tim A26-CS214:
+Project ini adalah bagian dari arsitektur **3-repo terpisah** milik Tim
+A26-CS214:
 
-| Project                                            | Peran                                                            | Hubungan dengan `kost-umik-susi-fe`                                                                                              |
-| -------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| [`../kost-umik-be/`](../kost-umik-be/)             | Backend REST API (Express 5 + PostgreSQL)                        | **Sumber data utama** via `VITE_API_BASE_URL` (`/api/rooms`, `/api/rooms/:code`, `/api/property`, `/api/events`, `/api/auth/*`). |
-| [`../kost-umik-susi-ai/`](../kost-umik-susi-ai/)   | Layanan AI FastAPI (Chatbot RAG, Intent, Harga, Clustering)      | **Belum terhubung** secara langsung; saat ini belum ada UI chatbot maupun pemanggilan endpoint AI di codebase FE ini.            |
-| [`../asah-capstone-kost/`](../asah-capstone-kost/) | Implementasi referensi terpadu (Next.js + Firestore + Vertex AI) | **Independen** — tidak ada ketergantungan kode atau runtime dengan repo ini.                                                     |
+| Project                                          | Peran                                                       | Hubungan dengan `kost-umik-susi-fe`                                                                                                                               |
+| ------------------------------------------------ | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`../kost-umik-be/`](../kost-umik-be/)           | Backend REST API (Express 5 + PostgreSQL Cloud SQL + GCS)   | **Sumber data & proxy utama** via `VITE_API_BASE_URL` (`/api/rooms`, `/api/rooms/popular`, `/api/rooms/:code`, `/api/property`, `/api/events`, `/api/chat`, `/api/price-options`, `/api/predict-price`, `/api/auth/*`, `/api/admin/*`). |
+| [`../kost-umik-susi-ai/`](../kost-umik-susi-ai/) | Layanan AI FastAPI (Chatbot RAG, Intent, Harga, Clustering) | **Terhubung melalui backend (`kost-umik-be`)**; FE memanggil `/api/chat`, `/api/price-options`, dan `/api/predict-price` tanpa mengakses API key/model langsung. |
 
 > [!NOTE] Jika `VITE_API_BASE_URL` dikosongkan, `src/services/api.js` otomatis
 > berjalan dalam **mode simulasi lokal** menggunakan data dummy
 > ([src/data/rooms.dummy.json](src/data/rooms.dummy.json) dan
-> [src/data/property.dummy.json](src/data/property.dummy.json)), dan banner
-> pemberitahuan mode pengembangan ditampilkan di halaman katalog.
+> [src/data/property.dummy.json](src/data/property.dummy.json)) dengan banner
+> pemberitahuan mode pengembangan. Khusus seksi **Kamar Paling Diminati**,
+> peringkat tidak dibuat dari data simulasi.
 
 ---
 
@@ -68,65 +75,83 @@ Di dalam workspace `asah-capstone/`, project ini adalah bagian dari arsitektur
 
 1. **Katalog Kamar Publik
    ([src/pages/CatalogPage.jsx](src/pages/CatalogPage.jsx)):**
-   - Header lengket (_sticky_) menampilkan nama properti, label lokasi
-     (`Area Kampus UPN Surabaya`), lencana jumlah kamar tersedia (`sm+`), dan
-     tombol **Bagikan** (modal QR).
+   - Header lengket (_sticky_) menampilkan nama properti, label lokasi, lencana
+     jumlah kamar tersedia, tautan **Prediksi Harga**, dan tombol **Bagikan**
+     (modal QR).
    - Filter kamar berdasarkan **Status** (`available`, `occupied`,
-     `unconfirmed`), **AC** (`true`/`false`), dan **Harga Maksimal** (`600000`,
-     `750000`, `850000`, `1000000` IDR) beserta tombol reset filter.
+     `unconfirmed`), **AC** (`true`/`false`), dan **Harga Maksimal** beserta
+     tombol reset filter.
    - Penanganan status _loading_, _error_ (dengan tombol `Coba Lagi`), dan
      _empty state_ (membedakan hasil filter kosong vs. data memang kosong).
-2. **Kartu Kamar ([src/components/RoomCard.jsx](src/components/RoomCard.jsx)):**
-   - Menampilkan foto sampul dengan _fallback_ ikon jika gambar gagal dimuat,
-     lencana status & kode kamar, indikator bangunan
-     (`Bangunan depan/belakang`), lencana AC, format harga Rupiah
-     (`Intl.NumberFormat('id-ID')`), serta hingga 3 tag fasilitas (+ indikator
-     `+N lainnya`).
-3. **Halaman Detail Kamar
-   ([src/pages/RoomDetailPage.jsx](src/pages/RoomDetailPage.jsx)):**
-   - Galeri multi-foto interaktif
-     ([src/components/RoomGallery.jsx](src/components/RoomGallery.jsx)) dengan
-     pengurutan `sort_order`, navigasi prev/next, indikator `1 / N`, _thumbnail
-     strip_, dan _fallback_ per indeks gambar.
-   - Mengirim _event_ analitik `room_view` secara _fire-and-forget_ saat halaman
-     dimuat.
-   - Penanganan eksplisit status _loading_, _error_ jaringan/server, dan kamar
-     tidak ditemukan (`404` — _Kamar Tidak Ditemukan_).
-   - Bar bawah lengket dengan CTA WhatsApp
-     ([src/components/WhatsAppButton.jsx](src/components/WhatsAppButton.jsx)).
+2. **Kamar Paling Diminati
+   ([src/components/PopularRoomsSection.jsx](src/components/PopularRoomsSection.jsx)):**
+   - Memanggil `GET /api/rooms/popular` yang bersumber hanya dari tabel acuan
+     resmi (`popularity_reference`) yang disetujui pengelola.
+   - Menampilkan lencana peringkat (`#1 Paling Diminati`, label `(Seri)` bila
+     nilai sama), periode, dan sumber acuan; atau menampilkan pesan transparan
+     bila data acuan belum tersedia.
+3. **Kartu & Detail Kamar
+   ([src/components/RoomCard.jsx](src/components/RoomCard.jsx),
+   [src/pages/RoomDetailPage.jsx](src/pages/RoomDetailPage.jsx)):**
+   - Foto sampul + _fallback_ ikon bila gambar kosong/gagal dimuat, galeri
+     multi-foto interaktif
+     ([src/components/RoomGallery.jsx](src/components/RoomGallery.jsx)),
+     tombol Share QR detail kamar, pencatatan event `room_view`, serta
+     pemisahan error jaringan vs. `404` (_Kamar Tidak Ditemukan_).
 4. **CTA WhatsApp & Pelacakan Klik
    ([src/components/WhatsAppButton.jsx](src/components/WhatsAppButton.jsx)):**
-   - Memprioritaskan `room.whatsapp_url` dari backend; jika tidak ada, membentuk
-     tautan `https://wa.me/{phone}?text=...` dari `wa_message_template` milik
-     properti (mengganti `{kode}`, `{tipe}`, `{code}`, `{room_type}`).
-   - Mengirim _event_ `wa_click` ke `POST /api/events` saat diklik.
+   - Memprioritaskan `room.whatsapp_url` dari backend (atau fallback template
+     properti `{kode}`/`{tipe}`), pesan dapat diedit sebelum dikirim, dan
+     mengirim event `wa_click` ke `POST /api/events`.
 5. **Bagikan Tautan & QR Code
    ([src/components/ShareQRModal.jsx](src/components/ShareQRModal.jsx)):**
    - Tersedia di Katalog (`/`) dan Detail Kamar (`/kamar/:code`), mencegah
-     berbagi rute `/admin*`.
-   - Menampilkan QR Code (`QRCodeCanvas`), tombol salin tautan, bagikan ke
-     WhatsApp, dan **Unduh QR** dalam format PNG.
+     berbagi rute `/admin*`, mendukung salin tautan, bagikan ke WhatsApp, dan
+     **Unduh QR** (PNG).
 6. **Lokasi & Peta Kost
    ([src/components/LocationSection.jsx](src/components/LocationSection.jsx)):**
-   - Menampilkan alamat teks di luar peta, memvalidasi koordinat
-     `latitude`/`longitude`, menyematkan Google Maps iframe secara _lazy-load_,
-     serta menyediakan tombol eksternal **Buka di Google Maps**.
+   - Alamat teks terpisah di luar peta, validasi koordinat, Google Maps iframe
+     _lazy-load_, dan tombol **Buka di Google Maps**.
+7. **Chatbot Asisten Kost
+   ([src/components/ChatbotWidget.jsx](src/components/ChatbotWidget.jsx)):**
+   - Widget chat mengambang di katalog yang memanggil `POST /api/chat`
+     (gabungan fakta kamar aktual PostgreSQL + RAG Knowledge Base AI + fallback
+     WhatsApp).
+8. **Prediksi Harga Pasar Kost
+   ([src/pages/PricePredictionPage.jsx](src/pages/PricePredictionPage.jsx)):**
+   - Formulir estimasi harga pasar berbasis fitur & wilayah melalui
+     `GET /api/price-options` dan `POST /api/predict-price` (tersedia di
+     `/prediksi-harga` maupun di dalam panel admin `/admin/prediksi-harga`).
+9. **Halaman 404 Catch-All
+   ([src/pages/NotFoundPage.jsx](src/pages/NotFoundPage.jsx)):**
+   - Menangani seluruh tautan tidak valid (`path="*"`) dengan pesan jelas dan
+     tombol kembali ke katalog.
 
-### Fitur Admin (Sebagian / Tahap Awal)
+### Fitur Admin (Terproteksi Cookie Sesi)
 
-7. **Login Admin ([src/pages/LoginPage.jsx](src/pages/LoginPage.jsx)):**
-   - Form email + password dengan tombol lihat/sembunyikan password, alert error
-     (`role="alert"`), dan login berbasis cookie sesi (`credentials: 'include'`)
-     ke `/api/auth/login`.
-8. **Dashboard Ringkasan Admin
-   ([src/pages/DashboardPage.jsx](src/pages/DashboardPage.jsx)):**
-   - Menampilkan 4 kartu metrik (`Total Kamar Aktif`, `Tersedia`, `Terisi`,
-     `Belum Terkonfirmasi`) dan tanggal pembaruan terakhir via
-     [src/utils/summarizeRooms.js](src/utils/summarizeRooms.js). _(Catatan: saat
-     ini masih memakai `const rooms = []` sambil menunggu integrasi endpoint
-     admin.)_
-9. **Placeholder Kelola Kamar (`/admin/kamar`):**
-   - Ditangani komponen `Placeholder` di [src/App.jsx](src/App.jsx).
+10. **Login, Guard Sesi & Logout
+    ([src/pages/LoginPage.jsx](src/pages/LoginPage.jsx),
+    [src/components/AdminLayout.jsx](src/components/AdminLayout.jsx)):**
+    - Autentikasi berbasis cookie `httpOnly` (`POST /api/auth/login`,
+      `GET /api/auth/me`, `POST /api/auth/logout`) dengan proteksi rute via
+      [src/utils/adminAuthGuard.js](src/utils/adminAuthGuard.js) dan penanganan
+      otomatis sesi kedaluwarsa (`401`).
+11. **Dashboard Ringkasan
+    ([src/pages/DashboardPage.jsx](src/pages/DashboardPage.jsx)):**
+    - Menampilkan total kamar aktif, tersedia, terisi, belum terkonfirmasi,
+      daftar kamar yang perlu dikonfirmasi, dan waktu pembaruan terakhir dari
+      `GET /api/admin/summary`.
+12. **Kelola Data & Foto Kamar
+    ([src/pages/AdminRoomsPage.jsx](src/pages/AdminRoomsPage.jsx),
+    [src/components/RoomFormModal.jsx](src/components/RoomFormModal.jsx),
+    [src/components/RoomPhotoManager.jsx](src/components/RoomPhotoManager.jsx)):**
+    - CRUD kamar, ubah status cepat (`PATCH`), validasi form per field
+      ([src/utils/adminValidation.js](src/utils/adminValidation.js)), pemilihan
+      fasilitas & bantuan tipe AC otomatis, serta unggah/atur sampul/hapus foto.
+13. **Pengaturan Properti & WhatsApp
+    ([src/pages/AdminPropertyPage.jsx](src/pages/AdminPropertyPage.jsx)):**
+    - Mengubah nama kost, alamat, koordinat, tautan peta, nomor WhatsApp resmi
+      pengelola, dan template pesan WhatsApp (`GET`/`PUT /api/admin/property`).
 
 ---
 
@@ -141,30 +166,32 @@ Di dalam workspace `asah-capstone/`, project ini adalah bagian dari arsitektur
 | QR Code    | `qrcode.react`                         | `^4.2.0`                              | Render QR Code (`QRCodeCanvas`)                               |
 | Build Tool | Vite & `@vitejs/plugin-react`          | `^8.4.0` / `^6.3.0`                   | Dev server & production bundler                               |
 | Linter     | ESLint + React Hooks/Refresh plugins   | `^10.15.0`                            | Analisis statis JS/JSX ([eslint.config.js](eslint.config.js)) |
-| Testing    | Node.js Test Runner (`node:test`)      | Built-in Node                         | Unit test helper utilitas                                     |
+| Testing    | Node.js Test Runner (`node:test`)      | Built-in Node                         | Unit test helper utilitas (24 test)                           |
 | Container  | `node:26-alpine` & `nginx:1.27-alpine` | Multi-stage Docker                    | Build static bundle & serving Cloud Run (`PORT=8080`)         |
-| CI/CD      | Google Cloud Build                     | [cloudbuild.yaml](cloudbuild.yaml)    | Build & push container image                                  |
+| CI/CD      | GitHub Actions & Cloud Build           | `.github/workflows/*.yml`, `cloudbuild.yaml` | CI lint/test/build & CD otomatis ke Google Cloud Run    |
 
 ---
 
 ## 4. System Architecture
 
 Aplikasi menggunakan arsitektur SPA React murni tanpa _global state library_
-(menggunakan state lokal `useState`/`useEffect` per halaman/komponen).
-Komunikasi backend terbagi menjadi dua klien API:
-[src/services/api.js](src/services/api.js) (katalog publik + _fallback_ dummy
-lokal) dan [src/api/auth.js](src/api/auth.js) (autentikasi admin berbasis
-_HTTP-only cookie_).
+(memakai state lokal React per halaman/komponen). Komunikasi backend terbagi
+menjadi tiga klien API: [src/services/api.js](src/services/api.js) (katalog
+publik, kamar populer, chatbot, prediksi harga + fallback dummy),
+[src/api/auth.js](src/api/auth.js) (autentikasi admin), dan
+[src/api/admin.js](src/api/admin.js) (manajemen kamar, foto, ringkasan, dan
+properti berbasis _HTTP-only cookie_).
 
 ```mermaid
 flowchart LR
-  User["Browser Pengguna / Admin"] -->|"HTTP/HTTPS"| Nginx["Nginx 1.27 SPA (Port 8080)"]
+  User["Browser Pengguna / Admin"] -->|"HTTPS"| Nginx["Nginx 1.27 SPA (Cloud Run :8080)"]
   Nginx -->|"try_files -> index.html"| Router["React Router (src/App.jsx)"]
-  Router -->|"Rute Publik / & /kamar/:code"| PublicAPI["src/services/api.js"]
-  Router -->|"Rute Admin /admin/login"| AuthAPI["src/api/auth.js"]
-  PublicAPI -->|"VITE_API_BASE_URL terisi"| BE["kost-umik-be REST API"]
+  Router -->|"Publik: /, /kamar/:code, /prediksi-harga"| PublicAPI["src/services/api.js"]
+  Router -->|"Admin: /admin/*"| AdminAPI["src/api/auth.js & src/api/admin.js"]
+  PublicAPI -->|"VITE_API_BASE_URL terisi"| BE["kost-umik-be (Express 5 + Cloud SQL + GCS)"]
   PublicAPI -->|"VITE_API_BASE_URL kosong"| Dummy["src/data/*.dummy.json"]
-  AuthAPI -->|"credentials: include (Cookie)"| BE
+  AdminAPI -->|"credentials: include (Cookie)"| BE
+  BE -.->|"Proxy /chat & /predict-price"| AI["kost-umik-susi-ai (FastAPI / Gradio)"]
 ```
 
 > [!IMPORTANT] [nginx.conf.template](nginx.conf.template) **tidak** melakukan
@@ -175,56 +202,56 @@ flowchart LR
 
 ## 5. Project Directory Structure
 
-| Path                                       | Tipe      | Fungsi                                                                                                                     |
-| ------------------------------------------ | --------- | -------------------------------------------------------------------------------------------------------------------------- |
-| [index.html](index.html)                   | File      | Shell HTML utama (`lang="id"`, mount `#root`)                                                                              |
-| [package.json](package.json)               | File      | Dependensi React/Vite/Tailwind dan skrip npm                                                                               |
-| [vite.config.js](vite.config.js)           | File      | Konfigurasi Vite 8 + plugin React & Tailwind v4                                                                            |
-| [eslint.config.js](eslint.config.js)       | File      | Konfigurasi ESLint 10 (flat config)                                                                                        |
-| [Dockerfile](Dockerfile)                   | File      | Multi-stage build (`node:26-alpine` -> `nginx:1.27-alpine`)                                                                |
-| [nginx.conf.template](nginx.conf.template) | File      | Template Nginx SPA routing & caching `/assets/`                                                                            |
-| [cloudbuild.yaml](cloudbuild.yaml)         | File      | Pipeline Google Cloud Build untuk build & push image                                                                       |
-| [.env.example](.env.example)               | File      | Contoh variabel environment (`VITE_API_BASE_URL`)                                                                          |
-| [public/](public/)                         | Direktori | Aset statis publik (`favicon.svg`, `icons.svg`)                                                                            |
-| [src/api/](src/api/)                       | Direktori | Klien API autentikasi admin ([auth.js](src/api/auth.js))                                                                   |
-| [src/components/](src/components/)         | Direktori | Komponen UI modular (`RoomCard`, `RoomGallery`, `WhatsAppButton`, `ShareQRModal`, `LocationSection`)                       |
-| [src/data/](src/data/)                     | Direktori | Data simulasi offline ([rooms.dummy.json](src/data/rooms.dummy.json), [property.dummy.json](src/data/property.dummy.json)) |
-| [src/pages/](src/pages/)                   | Direktori | Halaman rute aplikasi (`CatalogPage`, `RoomDetailPage`, `LoginPage`, `DashboardPage`)                                      |
-| [src/services/](src/services/)             | Direktori | Klien REST API publik & _event tracking_ ([api.js](src/services/api.js))                                                   |
-| [src/utils/](src/utils/)                   | Direktori | Utilitas normalisasi/agregasi data beserta unit test (`*.test.js`)                                                         |
+| Path                                       | Tipe      | Fungsi                                                                                                                                                              |
+| ------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [index.html](index.html)                   | File      | Shell HTML utama (`lang="id"`, mount `#root`)                                                                                                                       |
+| [package.json](package.json)               | File      | Dependensi React/Vite/Tailwind dan skrip npm                                                                                                                        |
+| [vite.config.js](vite.config.js)           | File      | Konfigurasi Vite 8 + plugin React & Tailwind v4                                                                                                                     |
+| [eslint.config.js](eslint.config.js)       | File      | Konfigurasi ESLint 10 (flat config)                                                                                                                                 |
+| [Dockerfile](Dockerfile)                   | File      | Multi-stage build (`node:26-alpine` -> `nginx:1.27-alpine`)                                                                                                         |
+| [nginx.conf.template](nginx.conf.template) | File      | Template Nginx SPA routing & caching `/assets/`                                                                                                                     |
+| [cloudbuild.yaml](cloudbuild.yaml)         | File      | Pipeline Google Cloud Build                                                                                                                                         |
+| [.github/workflows/](.github/workflows/)   | Direktori | Workflow GitHub Actions CI (`ci.yml`) & CD Cloud Run (`cd.yml`)                                                                                                     |
+| [docs/testing/](docs/testing/)             | Direktori | Template laporan pengujian internal & catatan demo PIC UMKM ([laporan-pengujian-dan-demo.md](docs/testing/laporan-pengujian-dan-demo.md))                           |
+| [src/api/](src/api/)                       | Direktori | Klien API autentikasi ([auth.js](src/api/auth.js)) & admin ([admin.js](src/api/admin.js))                                                                           |
+| [src/components/](src/components/)         | Direktori | Komponen UI (`RoomCard`, `PopularRoomsSection`, `RoomGallery`, `WhatsAppButton`, `ShareQRModal`, `LocationSection`, `ChatbotWidget`, `AdminLayout`, `RoomFormModal`, `RoomPhotoManager`) |
+| [src/data/](src/data/)                     | Direktori | Data simulasi offline ([rooms.dummy.json](src/data/rooms.dummy.json), [property.dummy.json](src/data/property.dummy.json))                                          |
+| [src/pages/](src/pages/)                   | Direktori | Halaman rute (`CatalogPage`, `RoomDetailPage`, `PricePredictionPage`, `LoginPage`, `DashboardPage`, `AdminRoomsPage`, `AdminPropertyPage`, `NotFoundPage`)          |
+| [src/services/](src/services/)             | Direktori | Klien REST API publik, kamar populer, chatbot, prediksi harga, & event tracking ([api.js](src/services/api.js))                                                     |
+| [src/utils/](src/utils/)                   | Direktori | Helper murni & unit test (`normalizeRoom`, `popularRooms`, `summarizeRooms`, `adminAuthGuard`, `adminError`, `adminValidation`, `roomAcHelper`)                     |
 
 ---
 
 ## 6. Module & Feature Mapping
 
-| Fitur / Modul           | File Implementasi                                                                                                                                                                                                        | Tanggung Jawab & Alur Antar-File                                                                                                                                                        |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Entry & Routing         | [src/main.jsx](src/main.jsx), [src/App.jsx](src/App.jsx), [src/index.css](src/index.css)                                                                                                                                 | Mount React 19, memuat Tailwind v4, mendefinisikan rute `/`, `/kamar/:code`, `/admin/login`, `/admin`, dan `/admin/kamar`.                                                              |
-| Katalog & Filter        | [src/pages/CatalogPage.jsx](src/pages/CatalogPage.jsx), [src/services/api.js](src/services/api.js), [src/utils/normalizeRoom.js](src/utils/normalizeRoom.js), [src/components/RoomCard.jsx](src/components/RoomCard.jsx) | `CatalogPage` mengambil properti & kamar via `getRooms(filters)`; jika mode dummy, `filterRooms()` & `normalizeRoom()` menyaring dan menyeragamkan data sebelum dirender di `RoomCard`. |
-| Detail Kamar & Galeri   | [src/pages/RoomDetailPage.jsx](src/pages/RoomDetailPage.jsx), [src/components/RoomGallery.jsx](src/components/RoomGallery.jsx)                                                                                           | Mengambil detail kamar via `getRoomByCode(code)`, mencatat event `room_view`, dan merender carousel foto.                                                                               |
-| WhatsApp & Pelacakan    | [src/components/WhatsAppButton.jsx](src/components/WhatsAppButton.jsx), [src/services/api.js](src/services/api.js)                                                                                                       | Membentuk tautan `wa.me` dari `room.whatsapp_url` atau `getPropertySettings()`, lalu memanggil `trackRoomEvent(code, 'wa_click')`.                                                      |
-| Share QR & Peta Lokasi  | [src/components/ShareQRModal.jsx](src/components/ShareQRModal.jsx), [src/components/LocationSection.jsx](src/components/LocationSection.jsx)                                                                             | Render QR Code + unduh PNG; validasi koordinat & embed Google Maps.                                                                                                                     |
-| Login & Dashboard Admin | [src/pages/LoginPage.jsx](src/pages/LoginPage.jsx), [src/api/auth.js](src/api/auth.js), [src/pages/DashboardPage.jsx](src/pages/DashboardPage.jsx), [src/utils/summarizeRooms.js](src/utils/summarizeRooms.js)           | `AdminLoginRoute` di `App.jsx` mengarahkan sukses login ke `/admin`; `DashboardPage` menghitung statistik lewat `summarizeRooms()`.                                                     |
-| Unit Tests              | [src/utils/normalizeRoom.test.js](src/utils/normalizeRoom.test.js), [src/utils/summarizeRooms.test.js](src/utils/summarizeRooms.test.js)                                                                                 | Pengujian fungsi normalisasi, filter, dan ringkasan kamar dengan `node:test`.                                                                                                           |
+| Fitur / Modul             | File Implementasi                                                                                                                                                           | Tanggung Jawab & Alur Antar-File                                                                                  |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Entry & Routing           | [src/main.jsx](src/main.jsx), [src/App.jsx](src/App.jsx), [src/pages/NotFoundPage.jsx](src/pages/NotFoundPage.jsx)                                                          | Mount React 19, rute publik (`/`, `/kamar/:code`, `/prediksi-harga`), rute admin (`/admin/*`), dan fallback `*`.  |
+| Katalog, Populer & Filter | [src/pages/CatalogPage.jsx](src/pages/CatalogPage.jsx), [src/components/PopularRoomsSection.jsx](src/components/PopularRoomsSection.jsx), [src/components/RoomCard.jsx](src/components/RoomCard.jsx) | Memuat properti, kamar populer (`getPopularRooms`), dan daftar kamar (`getRooms(filters)`).                       |
+| Detail Kamar & Galeri     | [src/pages/RoomDetailPage.jsx](src/pages/RoomDetailPage.jsx), [src/components/RoomGallery.jsx](src/components/RoomGallery.jsx)                                              | Memuat detail kamar (`getRoomByCode`), mencatat `room_view`, carousel foto, Share QR, dan CTA WhatsApp.           |
+| WhatsApp, Share QR & Peta | [src/components/WhatsAppButton.jsx](src/components/WhatsAppButton.jsx), [src/components/ShareQRModal.jsx](src/components/ShareQRModal.jsx), [src/components/LocationSection.jsx](src/components/LocationSection.jsx) | Tautan `wa.me` + tracking `wa_click`, modal QR Code + unduh PNG, serta pratinjau Google Maps.                     |
+| Chatbot & Prediksi Harga  | [src/components/ChatbotWidget.jsx](src/components/ChatbotWidget.jsx), [src/pages/PricePredictionPage.jsx](src/pages/PricePredictionPage.jsx), [src/services/api.js](src/services/api.js) | Proxy pertanyaan chat (`/api/chat`) dan estimasi harga pasar (`/api/price-options`, `/api/predict-price`).        |
+| Portal Admin Terproteksi  | [src/pages/LoginPage.jsx](src/pages/LoginPage.jsx), [src/components/AdminLayout.jsx](src/components/AdminLayout.jsx), [src/pages/DashboardPage.jsx](src/pages/DashboardPage.jsx), [src/pages/AdminRoomsPage.jsx](src/pages/AdminRoomsPage.jsx), [src/pages/AdminPropertyPage.jsx](src/pages/AdminPropertyPage.jsx) | Login/logout cookie sesi, guard `getCurrentAdmin`, dashboard ringkasan, CRUD kamar + foto, dan pengaturan properti. |
+| Unit Tests                | `src/utils/*.test.js`                                                                                                                                                       | 24 unit test `node:test` untuk normalisasi kamar, kamar populer, ringkasan, validasi form, dan auth guard.        |
 
 ---
 
 ## 7. Application Workflow
 
 1. **Alur Pencarian Calon Penghuni:**
-   - Pengguna membuka `/` → `CatalogPage` memanggil `getPropertySettings()` dan
-     `getRooms(filters)` secara paralel.
-   - Pengguna memilih filter status/AC/harga maksimal → daftar kamar diperbarui
-     → pengguna menekan salah satu `RoomCard` menuju `/kamar/:code`.
-   - `RoomDetailPage` memuat detail kamar dan mengirim `POST /api/events`
-     (`room_view`), lalu pengguna dapat melihat galeri, membuka modal QR, atau
-     menekan CTA WhatsApp (`wa_click` + buka `wa.me`).
-2. **Alur Login Admin:**
-   - Admin membuka `/admin/login` → memasukkan email & password →
-     `src/api/auth.js#login` mengirim `POST /api/auth/login` dengan
-     `credentials: 'include'`.
-   - Backend menetapkan cookie sesi HTTP-only dan frontend menavigasi ke
-     `/admin`.
+   - Pengguna membuka `/` → `CatalogPage` memuat `getPropertySettings()`,
+     `getPopularRooms()`, dan `getRooms(filters)`.
+   - Pengguna dapat melihat seksi **Kamar Paling Diminati**, menyaring daftar
+     kamar, bertanya ke `ChatbotWidget`, atau membuka `/prediksi-harga`.
+   - Saat menekan kartu kamar menuju `/kamar/:code`, `RoomDetailPage` memuat
+     detail kamar, mencatat `room_view`, lalu pengguna dapat melihat galeri,
+     membagikan tautan/QR, atau menghubungi pengelola via WhatsApp (`wa_click`).
+2. **Alur Pengelolaan Admin:**
+   - Admin membuka `/admin/login` → `login()` mengirim `POST /api/auth/login`
+     (`credentials: 'include'`) → navigasi ke `/admin`.
+   - `AdminLayout` memverifikasi sesi via `GET /api/auth/me` dan menyediakan
+     navigasi ke Dashboard (`/admin`), Kelola Kamar (`/admin/kamar`), Properti
+     (`/admin/properti`), Prediksi Harga (`/admin/prediksi-harga`), serta Logout.
 
 ---
 
@@ -233,32 +260,40 @@ flowchart LR
 Seluruh endpoint di bawah mengarah ke `kost-umik-be` melalui
 `VITE_API_BASE_URL`:
 
-| Method | Endpoint           | Parameter / Body                                | Fungsi & Lokasi                                                    | Credentials                   | Dipanggil Oleh                                            |
-| ------ | ------------------ | ----------------------------------------------- | ------------------------------------------------------------------ | ----------------------------- | --------------------------------------------------------- |
-| `GET`  | `/api/rooms`       | Query: `status`, `ac`, `min_price`, `max_price` | [src/services/api.js](src/services/api.js) (`getRooms`)            | Tidak                         | `CatalogPage.jsx`                                         |
-| `GET`  | `/api/rooms/:code` | Path: `:code`                                   | [src/services/api.js](src/services/api.js) (`getRoomByCode`)       | Tidak                         | `RoomDetailPage.jsx`                                      |
-| `GET`  | `/api/property`    | —                                               | [src/services/api.js](src/services/api.js) (`getPropertySettings`) | Tidak                         | `CatalogPage.jsx`, `WhatsAppButton.jsx`                   |
-| `POST` | `/api/events`      | `{ room_code, event_type }`                     | [src/services/api.js](src/services/api.js) (`trackRoomEvent`)      | `include` (`keepalive: true`) | `RoomDetailPage.jsx`, `WhatsAppButton.jsx`                |
-| `POST` | `/api/auth/login`  | `{ email, password }`                           | [src/api/auth.js](src/api/auth.js) (`login`)                       | `include`                     | `LoginPage.jsx`                                           |
-| `POST` | `/api/auth/logout` | —                                               | [src/api/auth.js](src/api/auth.js) (`logout`)                      | `include`                     | _(Belum dipakai di UI)_                                   |
-| `GET`  | `/api/auth/me`     | —                                               | [src/api/auth.js](src/api/auth.js) (`getCurrentAdmin`)             | `include`                     | _(Belum dipakai di UI)_                                   |
-| `POST` | `/api/admin/users` | `{ email, password }`                           | [src/api/auth.js](src/api/auth.js) (`createAdmin`)                 | `include`                     | _(Belum dipakai di UI; belum tersedia di `kost-umik-be`)_ |
-| `GET`  | `/api/admin/users` | —                                               | [src/api/auth.js](src/api/auth.js) (`listAdmins`)                  | `include`                     | _(Belum dipakai di UI; belum tersedia di `kost-umik-be`)_ |
+| Method   | Endpoint                              | Fungsi & Lokasi                                                    | Credentials                   |
+| -------- | ------------------------------------- | ------------------------------------------------------------------ | ----------------------------- |
+| `GET`    | `/api/rooms`                          | `getRooms` ([src/services/api.js](src/services/api.js))            | Tidak                         |
+| `GET`    | `/api/rooms/popular`                  | `getPopularRooms` ([src/services/api.js](src/services/api.js))     | Tidak                         |
+| `GET`    | `/api/rooms/:code`                    | `getRoomByCode` ([src/services/api.js](src/services/api.js))       | Tidak                         |
+| `GET`    | `/api/property`                       | `getPropertySettings` ([src/services/api.js](src/services/api.js)) | Tidak                         |
+| `POST`   | `/api/events`                         | `trackRoomEvent` ([src/services/api.js](src/services/api.js))      | `include` (`keepalive: true`) |
+| `POST`   | `/api/chat`                           | `sendChatMessage` ([src/services/api.js](src/services/api.js))     | Tidak                         |
+| `GET`    | `/api/price-options`                  | `getPriceOptions` ([src/services/api.js](src/services/api.js))     | Tidak                         |
+| `POST`   | `/api/predict-price`                  | `predictRoomPrice` ([src/services/api.js](src/services/api.js))    | Tidak                         |
+| `POST`   | `/api/auth/login`                     | `login` ([src/api/auth.js](src/api/auth.js))                       | `include`                     |
+| `POST`   | `/api/auth/logout`                    | `logout` ([src/api/auth.js](src/api/auth.js))                      | `include`                     |
+| `GET`    | `/api/auth/me`                        | `getCurrentAdmin` ([src/api/auth.js](src/api/auth.js))             | `include`                     |
+| `GET`    | `/api/admin/summary`                  | `getAdminSummary` ([src/api/admin.js](src/api/admin.js))           | `include`                     |
+| `GET`    | `/api/admin/facilities`               | `getAdminFacilities` ([src/api/admin.js](src/api/admin.js))        | `include`                     |
+| `GET/POST/PUT/DELETE` | `/api/admin/rooms(/:id)` | `getAdminRooms`, `createAdminRoom`, `updateAdminRoom`, `deleteAdminRoom` ([src/api/admin.js](src/api/admin.js)) | `include` |
+| `PATCH`  | `/api/admin/rooms/:id/status`         | `updateRoomStatus` ([src/api/admin.js](src/api/admin.js))          | `include`                     |
+| `POST/PATCH/DELETE` | `/api/admin/rooms/:id/photos(/:photoId)` | `uploadRoomPhotos`, `updateRoomPhoto`, `deleteRoomPhoto` ([src/api/admin.js](src/api/admin.js)) | `include` |
+| `GET/PUT` | `/api/admin/property`                | `getAdminProperty`, `updateAdminProperty` ([src/api/admin.js](src/api/admin.js)) | `include` |
 
 ---
 
 ## 9. Configuration & Environment
 
-| Variabel             | Lokasi Penggunaan                                                                                                                      | Default                                                                            | Fungsi                                                         |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `VITE_API_BASE_URL`  | [.env.example](.env.example), [src/services/api.js](src/services/api.js), [src/api/auth.js](src/api/auth.js), [Dockerfile](Dockerfile) | `""` di `services/api.js` (mode dummy); `'http://localhost:3000'` di `api/auth.js` | Base URL REST API `kost-umik-be` (disuntikkan saat build Vite) |
-| `PORT`               | [Dockerfile](Dockerfile), [nginx.conf.template](nginx.conf.template)                                                                   | `8080`                                                                             | Port listen Nginx di dalam container                           |
-| `_VITE_API_BASE_URL` | [cloudbuild.yaml](cloudbuild.yaml)                                                                                                     | Substitusi Cloud Build                                                             | Argumen build Docker untuk `VITE_API_BASE_URL`                 |
-| `_IMAGE`             | [cloudbuild.yaml](cloudbuild.yaml)                                                                                                     | Substitusi Cloud Build                                                             | Tag image tujuan pada Cloud Build                              |
+| Variabel             | Lokasi Penggunaan                                                                                                                                             | Default                                                                                       | Fungsi                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `VITE_API_BASE_URL`  | [.env.example](.env.example), [src/services/api.js](src/services/api.js), [src/api/auth.js](src/api/auth.js), [src/api/admin.js](src/api/admin.js), [Dockerfile](Dockerfile) | `""` di `services/api.js` (mode dummy); `'http://localhost:3000'` di `api/auth.js` & `api/admin.js` | Base URL REST API `kost-umik-be` (disuntikkan saat build Vite) |
+| `PORT`               | [Dockerfile](Dockerfile), [nginx.conf.template](nginx.conf.template)                                                                                          | `8080`                                                                                        | Port listen Nginx di dalam container                           |
+| `_VITE_API_BASE_URL` | [cloudbuild.yaml](cloudbuild.yaml)                                                                                                                            | Substitusi Cloud Build                                                                        | Argumen build Docker untuk `VITE_API_BASE_URL`                 |
+| `_IMAGE`             | [cloudbuild.yaml](cloudbuild.yaml)                                                                                                                            | Substitusi Cloud Build                                                                        | Tag image tujuan pada Cloud Build                              |
 
 ---
 
-## 10. Installation & Setup.
+## 10. Installation & Setup
 
 ```bash
 # 1. Instal dependensi
@@ -287,7 +322,7 @@ npm run preview
 # Menjalankan ESLint
 npm run lint
 
-# Menjalankan unit test utilitas (Node built-in test runner)
+# Menjalankan seluruh unit test utilitas (Node built-in test runner)
 node --test src/utils/*.test.js
 
 # Build & jalankan container Docker lokal
@@ -301,43 +336,37 @@ docker run -p 8080:8080 kost-umik-susi-fe
 
 - [index.html](index.html) & [src/main.jsx](src/main.jsx) — Entry point HTML dan
   React DOM.
-- [src/App.jsx](src/App.jsx) — Tabel rute publik dan admin.
-- [src/services/api.js](src/services/api.js) — Klien API publik, mode fallback
-  dummy, dan pelacakan event.
-- [src/api/auth.js](src/api/auth.js) — Klien autentikasi & manajemen admin.
-- [src/utils/normalizeRoom.js](src/utils/normalizeRoom.js) — Adapter normalisasi
-  struktur kamar API vs. dummy JSON.
+- [src/App.jsx](src/App.jsx) — Tabel rute publik, admin terproteksi, dan 404.
+- [src/services/api.js](src/services/api.js) — Klien API publik, kamar populer,
+  chatbot, prediksi harga, mode fallback dummy, dan pelacakan event.
+- [src/api/auth.js](src/api/auth.js) & [src/api/admin.js](src/api/admin.js) —
+  Klien autentikasi & pengelolaan admin.
+- [src/utils/normalizeRoom.js](src/utils/normalizeRoom.js) &
+  [src/utils/popularRooms.js](src/utils/popularRooms.js) — Adapter normalisasi
+  kamar & peringkat kamar paling diminati.
+- [docs/testing/laporan-pengujian-dan-demo.md](docs/testing/laporan-pengujian-dan-demo.md)
+  — Catatan pengujian internal dan demo PIC UMKM.
 - [Dockerfile](Dockerfile), [nginx.conf.template](nginx.conf.template),
-  [cloudbuild.yaml](cloudbuild.yaml) — Pipeline container dan Cloud Build.
+  [cloudbuild.yaml](cloudbuild.yaml), dan `.github/workflows/` — Pipeline
+  container dan CI/CD Cloud Run.
 
 ---
 
 ## 13. Known Limitations & Technical Notes
 
-1. **Dashboard Admin Belum Terhubung ke API:**
-   [src/pages/DashboardPage.jsx](src/pages/DashboardPage.jsx) masih menggunakan
-   `const rooms = []` (dengan komentar
-   `// shortcut: data sengaja kosong, ambil dari API admin setelah kontraknya disepakati`).
-2. **Belum Ada Proteksi Rute Admin:** Rute `/admin` dan `/admin/kamar` di
-   [src/App.jsx](src/App.jsx) belum memanggil `getCurrentAdmin()` untuk
-   memblokir akses tanpa login; tombol _logout_ juga belum terpasang di UI.
-3. **Helper Admin Tidak Terpakai & Kontrak Belum Sinkron:** `logout`,
-   `getCurrentAdmin`, `createAdmin`, dan `listAdmins` di
-   [src/api/auth.js](src/api/auth.js) belum dipanggil di UI, dan endpoint
+1. **Data Acuan Kamar Paling Diminati:** Seksi **Kamar Paling Diminati** sudah
+   terintegrasi dengan `GET /api/rooms/popular`, namun daftar kamar baru akan
+   tampil setelah tabel `popularity_reference` diisi data acuan resmi yang
+   disetujui pengelola/PIC. Bila kosong, UI menampilkan pemberitahuan transparan
+   tanpa data buatan.
+2. **Helper User Admin Belum Digunakan:** Fungsi `createAdmin` dan `listAdmins`
+   di [src/api/auth.js](src/api/auth.js) belum dipakai di UI dan endpoint
    `/api/admin/users` belum tersedia di `kost-umik-be`.
-4. **Halaman Kelola Kamar Masih Placeholder:** Rute `/admin/kamar` masih
-   merender komponen statis `Placeholder`.
-5. **Tidak Ada Rute 404 Catch-All:** Hanya `/kamar/:code` yang memiliki tampilan
-   _not found_; rute acak lain tidak menampilkan halaman 404 khusus.
-6. **Inkonsistensi Fallback `VITE_API_BASE_URL`:** `src/services/api.js`
-   fallback ke `""` (data dummy), sedangkan `src/api/auth.js` fallback ke
-   `'http://localhost:3000'`.
-7. **Inkonsistensi Styling Halaman Login:**
-   [src/pages/LoginPage.jsx](src/pages/LoginPage.jsx) menggunakan inline
-   `styles` object, berbeda dengan halaman lain yang memakai Tailwind CSS.
-8. **Belum Ada Integrasi Chatbot AI:** Meskipun terdapat repo
-   `kost-umik-susi-ai`, belum ada komponen UI chatbot atau pemanggilan
-   `/api/chat` di frontend ini.
-9. **Skrip `test` Belum Terdaftar di `package.json`:** Unit test dijalankan
-   manual melalui `node --test src/utils/*.test.js` dan konfigurasi ESLint belum
-   memisahkan global Node untuk file `*.test.js`.
+3. **Klien HTTP:** Permintaan jaringan masih menggunakan `fetch` bawaan browser
+   (belum menggunakan Axios).
+4. **Inkonsistensi Fallback `VITE_API_BASE_URL`:** `src/services/api.js`
+   fallback ke `""` (mode data dummy), sedangkan `src/api/auth.js` dan
+   `src/api/admin.js` fallback ke `'http://localhost:3000'`.
+5. **Skrip `test` di `package.json`:** Unit test dijalankan melalui
+   `node --test src/utils/*.test.js` (juga dijalankan otomatis pada workflow CI
+   GitHub Actions).

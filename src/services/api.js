@@ -1,6 +1,10 @@
 import roomsDummy from '../data/rooms.dummy.json';
 import propertyDummy from '../data/property.dummy.json';
 import { normalizeRoom, filterRooms } from '../utils/normalizeRoom';
+import {
+  normalizePopularResponse,
+  DEFAULT_UNAVAILABLE_POPULAR_MESSAGE,
+} from '../utils/popularRooms';
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL?.trim() || '').replace(/\/$/, '');
 
@@ -75,6 +79,22 @@ export async function getRoomByCode(code) {
     }
     throw err;
   }
+}
+
+/**
+ * Mengambil daftar kamar paling diminati dari data acuan resmi (GET /api/rooms/popular).
+ * Pada mode simulasi (tanpa backend), peringkat tidak dibuat dari data dummy.
+ */
+export async function getPopularRooms() {
+  if (!API_BASE_URL) {
+    return {
+      rooms: [],
+      meta: null,
+      message: DEFAULT_UNAVAILABLE_POPULAR_MESSAGE,
+    };
+  }
+  const result = await fetchJson('/api/rooms/popular');
+  return normalizePopularResponse(result);
 }
 
 /**

@@ -10,8 +10,9 @@ import {
   RotateCcw,
   Calculator,
 } from 'lucide-react';
-import { getRooms, getPropertySettings } from '../services/api';
+import { getRooms, getPopularRooms, getPropertySettings } from '../services/api';
 import RoomCard from '../components/RoomCard';
+import PopularRoomsSection from '../components/PopularRoomsSection';
 import ShareQRModal from '../components/ShareQRModal';
 import LocationSection from '../components/LocationSection';
 import ChatbotWidget from '../components/ChatbotWidget';
@@ -29,6 +30,14 @@ export default function CatalogPage() {
   const [reloadToken, setReloadToken] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [popularState, setPopularState] = useState({
+    rooms: [],
+    meta: null,
+    message: null,
+    loading: true,
+    error: '',
+  });
+  const [popularReloadToken, setPopularReloadToken] = useState(0);
   const [showShare, setShowShare] = useState(false);
 
   const hasActiveFilters = Boolean(filters.status || filters.ac || filters.max_price);
@@ -51,6 +60,11 @@ export default function CatalogPage() {
     setReloadToken((prev) => prev + 1);
   };
 
+  const handleRetryPopular = () => {
+    setPopularState((prev) => ({ ...prev, loading: true, error: '' }));
+    setPopularReloadToken((prev) => prev + 1);
+  };
+
   useEffect(() => {
     let active = true;
 
@@ -66,6 +80,39 @@ export default function CatalogPage() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    async function fetchPopular() {
+      try {
+        const result = await getPopularRooms();
+        if (active) {
+          setPopularState({
+            rooms: result.rooms,
+            meta: result.meta,
+            message: result.message,
+            loading: false,
+            error: '',
+          });
+        }
+      } catch {
+        if (active) {
+          setPopularState((prev) => ({
+            ...prev,
+            rooms: [],
+            loading: false,
+            error: 'Gagal memuat data kamar paling diminati. Coba muat ulang.',
+          }));
+        }
+      }
+    }
+
+    fetchPopular();
+    return () => {
+      active = false;
+    };
+  }, [popularReloadToken]);
 
   useEffect(() => {
     let active = true;
@@ -147,6 +194,16 @@ export default function CatalogPage() {
             <strong>Catatan Pengembangan:</strong> Data dan harga yang tampil saat ini adalah data simulasi sementara menunggu integrasi backend & konfirmasi pengelola.
           </div>
         )}
+
+        {/* FR-07: Kamar Paling Diminati (hanya dari data acuan yang disetujui pengelola) */}
+        <PopularRoomsSection
+          rooms={popularState.rooms}
+          meta={popularState.meta}
+          message={popularState.message}
+          loading={popularState.loading}
+          error={popularState.error}
+          onRetry={handleRetryPopular}
+        />
 
         {/* Filter Katalog */}
         <section
