@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ImagePlus,
-  Upload,
   Star,
   Trash2,
   ArrowLeft,
@@ -10,10 +9,10 @@ import {
   ImageOff,
   X,
 } from 'lucide-react';
-import { uploadRoomPhotos, updateRoomPhoto, deleteRoomPhoto } from '../api/admin';
+import { updateRoomPhoto, deleteRoomPhoto } from '../api/admin';
 import { getAdminErrorMessage } from '../utils/adminError';
-import { ROOM_LIMITS, validatePhotoFiles } from '../utils/adminValidation';
-import { compressImageFiles, formatCompressionSavings } from '../utils/imageCompress';
+import { ROOM_LIMITS } from '../utils/adminValidation';
+import { formatCompressionSavings } from '../utils/imageCompress';
 
 function formatFileSize(bytes) {
   if (bytes < 1024) return `${bytes} B`;
@@ -23,15 +22,19 @@ function formatFileSize(bytes) {
 
 export default function RoomPhotoManager({
   room,
+  pendingPhotos = [],
+  compressing = false,
+  pendingErrors = [],
+  disabled = false,
+  onSelectPendingPhotos,
+  onRemovePendingPhoto,
+  onClearPendingPhotos,
   onRoomUpdated,
   onRoomNotFound,
   initialError = '',
 }) {
   const sectionRef = useRef(null);
   const fileInputRef = useRef(null);
-  const [selectedEntries, setSelectedEntries] = useState([]);
-  const [compressing, setCompressing] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [busyPhotoId, setBusyPhotoId] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [failedImages, setFailedImages] = useState({});
@@ -47,8 +50,9 @@ export default function RoomPhotoManager({
   const photos = [...(room.photos || [])].sort(
     (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.id - b.id,
   );
-  const selectedFiles = selectedEntries.map((entry) => entry.file);
-  const isAnyBusy = compressing || uploading || busyPhotoId !== null;
+  const isAnyBusy = disabled || compressing || busyPhotoId !== null;
+  const maxReached = pendingPhotos.length >= ROOM_LIMITS.MAX_PHOTOS_PER_UPLOAD;
+  const allErrors = [...errors, ...pendingErrors];
 
   function handleApiError(err, fallback) {
     if (err?.status === 401) return;
@@ -64,67 +68,11 @@ export default function RoomPhotoManager({
     setErrors([]);
     setNotice('');
     const list = Array.from(e.target.files || []);
-    if (list.length === 0) {
-      setSelectedEntries([]);
-      return;
-    }
-
-    const rawCheck = validatePhotoFiles(list);
-    if (!rawCheck.valid) {
-      setSelectedEntries([]);
-      setErrors(rawCheck.errors);
-      return;
-    }
-
-    setCompressing(true);
-    try {
-      const compressedEntries = await compressImageFiles(list, {
-        maxBytes: ROOM_LIMITS.MAX_PHOTO_SIZE_BYTES,
-      });
-      setSelectedEntries(compressedEntries);
-      const finalFiles = compressedEntries.map((entry) => entry.file);
-      const finalCheck = validatePhotoFiles(finalFiles);
-      if (!finalCheck.valid) {
-        setErrors(finalCheck.errors);
-      }
-    } finally {
-      setCompressing(false);
-    }
-  }
-
-  function handleClearSelection() {
-    setSelectedEntries([]);
-    setErrors([]);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
-  }
-
-  async function handleUpload() {
-    if (isAnyBusy) return;
-    setErrors([]);
-    setNotice('');
-    const check = validatePhotoFiles(selectedFiles);
-    if (!check.valid) {
-      setErrors(check.errors);
-      return;
-    }
-
-    setUploading(true);
-    try {
-      const uploaded = await uploadRoomPhotos(room.id, selectedFiles);
-      const nextPhotos = [...photos, ...uploaded];
-      setSelectedEntries([]);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
-      setNotice(`${uploaded.length} foto berhasil diunggah.`);
-      await onRoomUpdated({ ...room, photos: nextPhotos });
-    } catch (err) {
-      handleApiError(err, 'Gagal mengunggah foto.');
-    } finally {
-      setUploading(false);
-    }
+    if (list.length === 0) return;
+    await onSelectPendingPhotos?.(list);
   }
 
   async function handleSetCover(photoId) {
@@ -197,28 +145,30 @@ export default function RoomPhotoManager({
       ref={sectionRef}
       id="room-photos-section"
       aria-labelledby="room-photos-heading"
-      className="mt-6 pt-6 border-t border-slate-200"
+      className="mt-5 pt-5 border-t border-slate-200"
     >
       <div className="mb-3">
         <h3 id="room-photos-heading" className="text-sm font-bold text-slate-900">
-          Foto Kamar ({photos.length})
+          Foto Kamar ({photos.length}
+          {pendingPhotos.length > 0 ? ` + ${pendingPhotos.length} baru` : ''})
         </h3>
         <p className="text-xs text-slate-500 mt-0.5">
           Format JPG, PNG, atau WEBP. Maksimal {ROOM_LIMITS.MAX_PHOTOS_PER_UPLOAD} foto sekaligus,
-          ukuran maksimal 5 MB per file (semua foto tetap otomatis dikompresi sebelum diunggah).
+          ukuran maksimal 5 MB per file (otomatis dikompresi). Foto baru baru tersimpan saat Anda klik{' '}
+          <strong>Simpan Perubahan</strong>.
         </p>
       </div>
 
-      {errors.length > 0 && (
+      {allErrors.length > 0 && (
         <div
           role="alert"
           className="mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700"
         >
-          {errors.length === 1 ? (
-            <p>{errors[0]}</p>
+          {allErrors.length === 1 ? (
+            <p>{allErrors[0]}</p>
           ) : (
             <ul className="list-disc pl-4 space-y-0.5">
-              {errors.map((msg, idx) => (
+              {allErrors.map((msg, idx) => (
                 <li key={idx}>{msg}</li>
               ))}
             </ul>
@@ -234,10 +184,8 @@ export default function RoomPhotoManager({
         </p>
       )}
 
-      {/* Area Pilih & Unggah Foto */}
+      {/* Area Pilih Foto (otomatis terkompresi & siap disimpan bersama tombol Simpan Perubahan) */}
       <div className="rounded-xl bg-slate-50 border-2 border-dashed border-slate-300 p-4 mb-4">
-        <p className="text-xs font-semibold text-slate-700 mb-2.5">Tambah Foto Kamar</p>
-
         <div className="flex flex-wrap items-center gap-2.5">
           <input
             ref={fileInputRef}
@@ -246,13 +194,13 @@ export default function RoomPhotoManager({
             accept="image/jpeg,image/png,image/webp"
             multiple
             onChange={handleFileChange}
-            disabled={isAnyBusy}
+            disabled={isAnyBusy || maxReached}
             className="sr-only peer"
           />
           <label
             htmlFor="room-photo-upload"
             className={`inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-4 py-2.5 rounded-xl border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-sky-500/50 peer-focus-visible:outline-none ${
-              isAnyBusy
+              isAnyBusy || maxReached
                 ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed pointer-events-none'
                 : 'bg-white hover:bg-sky-50 text-sky-700 border-sky-300 cursor-pointer shadow-2xs'
             }`}
@@ -261,80 +209,99 @@ export default function RoomPhotoManager({
             <span>Pilih Foto</span>
           </label>
 
-          <button
-            type="button"
-            onClick={handleUpload}
-            disabled={isAnyBusy || selectedFiles.length === 0}
-            className="inline-flex items-center justify-center gap-1.5 bg-sky-600 hover:bg-sky-700 disabled:bg-slate-300 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500/40 cursor-pointer disabled:cursor-not-allowed"
-          >
-            {uploading ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                <span>Mengunggah...</span>
-              </>
-            ) : (
-              <>
-                <Upload className="w-4 h-4" aria-hidden="true" />
-                <span>Unggah{selectedFiles.length > 0 ? ` (${selectedFiles.length})` : ''}</span>
-              </>
-            )}
-          </button>
-
-          {selectedFiles.length > 0 && !isAnyBusy && (
+          {pendingPhotos.length > 0 && !isAnyBusy && (
             <button
               type="button"
-              onClick={handleClearSelection}
+              onClick={onClearPendingPhotos}
               className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 px-2.5 py-2 rounded-lg hover:bg-slate-200/70 transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500/30 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Batal Pilih</span>
             </button>
           )}
+
+          <span className="text-[11px] text-slate-500">
+            Tidak perlu klik tombol unggah terpisah — klik <strong>Simpan Perubahan</strong> untuk menyimpan.
+          </span>
         </div>
 
-        {compressing ? (
+        {compressing && (
           <div className="mt-3 flex items-center gap-2 text-xs text-sky-700 bg-sky-50 border border-sky-200 rounded-lg p-2.5">
             <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
             <span>Mengompresi foto agar ukuran lebih ringan...</span>
           </div>
-        ) : selectedEntries.length > 0 ? (
-          <ul className="mt-3 space-y-1.5 text-xs text-slate-700 bg-white rounded-lg border border-slate-200 p-2.5">
-            {selectedEntries.map((entry, idx) => {
-              const { savedPercent } = formatCompressionSavings(entry.originalSize, entry.compressedSize);
-              return (
-                <li key={`${entry.file.name}-${idx}`} className="flex items-center justify-between gap-2">
-                  <span className="truncate font-medium">{entry.file.name}</span>
-                  <span className="shrink-0 text-[11px] text-slate-500">
-                    {entry.compressed && savedPercent > 0 ? (
-                      <>
-                        <span className="line-through text-slate-400 mr-1">
-                          {formatFileSize(entry.originalSize)}
-                        </span>
-                        <span className="font-semibold text-emerald-700">
-                          {formatFileSize(entry.compressedSize)} (-{savedPercent}%)
-                        </span>
-                      </>
-                    ) : (
-                      formatFileSize(entry.compressedSize)
-                    )}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="mt-2.5 text-xs text-slate-500">
-            Klik <strong>Pilih Foto</strong> untuk memilih satu atau beberapa gambar (otomatis
-            dikompresi), lalu klik <strong>Unggah</strong>.
-          </p>
+        )}
+
+        {pendingPhotos.length > 0 && (
+          <div className="mt-3">
+            <p className="text-[11px] font-semibold text-amber-800 mb-2">
+              Foto baru siap disimpan ({pendingPhotos.length}) — belum tersimpan sampai Anda klik Simpan Perubahan
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              {pendingPhotos.map((item, idx) => {
+                const { savedPercent } = formatCompressionSavings(
+                  item.originalSize,
+                  item.compressedSize,
+                );
+                return (
+                  <div
+                    key={item.id}
+                    className="rounded-xl border border-amber-300 bg-white overflow-hidden flex flex-col"
+                  >
+                    <div className="relative aspect-[16/10] bg-slate-100 overflow-hidden">
+                      <img
+                        src={item.previewUrl}
+                        alt={`Pratinjau foto baru ${idx + 1}: ${item.file.name}`}
+                        className="w-full h-full object-cover"
+                      />
+                      <span className="absolute top-1.5 left-1.5 bg-amber-500 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-full">
+                        Baru
+                      </span>
+                    </div>
+                    <div className="p-2 flex items-center justify-between gap-1.5">
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-medium text-slate-800 truncate">
+                          {item.file.name}
+                        </p>
+                        <p className="text-[10px] text-slate-500">
+                          {item.compressed && savedPercent > 0 ? (
+                            <>
+                              <span className="line-through text-slate-400 mr-1">
+                                {formatFileSize(item.originalSize)}
+                              </span>
+                              <span className="font-semibold text-emerald-700">
+                                {formatFileSize(item.compressedSize)} (-{savedPercent}%)
+                              </span>
+                            </>
+                          ) : (
+                            formatFileSize(item.compressedSize ?? item.file.size)
+                          )}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onRemovePendingPhoto?.(item.id)}
+                        disabled={isAnyBusy}
+                        aria-label={`Hapus foto baru ${item.file.name}`}
+                        title="Hapus foto baru"
+                        className="shrink-0 p-1.5 rounded-lg text-rose-700 hover:bg-rose-50 border border-rose-200 focus:outline-none focus:ring-2 focus:ring-rose-500/30 cursor-pointer disabled:opacity-40"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         )}
       </div>
 
-      {/* Daftar Foto */}
+      {/* Daftar Foto Tersimpan */}
       {photos.length === 0 ? (
         <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-6 text-center text-slate-500">
           <ImageOff className="w-7 h-7 mx-auto mb-1.5 text-slate-400" aria-hidden="true" />
-          <p className="text-xs font-medium">Belum ada foto untuk kamar {room.code}.</p>
+          <p className="text-xs font-medium">Belum ada foto tersimpan untuk kamar {room.code}.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -352,6 +319,8 @@ export default function RoomPhotoManager({
                     <img
                       src={photo.url}
                       alt={`Foto kamar ${room.code} urutan ${index + 1}`}
+                      loading="lazy"
+                      decoding="async"
                       onError={() => setFailedImages((prev) => ({ ...prev, [photo.id]: true }))}
                       className="w-full h-full object-cover"
                     />

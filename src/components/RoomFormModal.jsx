@@ -18,6 +18,7 @@ import {
   mergeLegacyAcFacilityId,
   resolveAutoRoomType,
 } from '../utils/roomAcHelper';
+import { compressImageFiles, formatCompressionSavings } from '../utils/imageCompress';
 import RoomPhotoManager from './RoomPhotoManager';
 
 const ROOM_FORM_FIELDS = [
@@ -112,11 +113,13 @@ export default function RoomFormModal({
     [mode, initialValues.facility_ids, room?.has_ac, facilities],
   );
 
-  // State foto sementara khusus form Tambah
+  // State foto sementara (terkompresi otomatis) untuk form Tambah & Edit;
+  // foto baru baru benar-benar diunggah/disimpan ke server saat admin klik Simpan Perubahan / Tambah Kamar.
   const createPhotoInputRef = useRef(null);
   const previewUrlsRef = useRef([]);
   const photoCounterRef = useRef(0);
   const [queuedPhotos, setQueuedPhotos] = useState([]);
+  const [compressingPhotos, setCompressingPhotos] = useState(false);
   const [photoErrors, setPhotoErrors] = useState([]);
 
   const isDirty = useMemo(() => {
@@ -204,13 +207,10 @@ export default function RoomFormModal({
     }
   }
 
-  function handleSelectCreatePhotos(e) {
+  async function stageSelectedPhotos(pickedFiles) {
     setConfirmDiscard(false);
     setPhotoErrors([]);
-    const picked = Array.from(e.target.files || []);
-    if (createPhotoInputRef.current) {
-      createPhotoInputRef.current.value = '';
-    }
+    const picked = Array.from(pickedFiles || []);
     if (picked.length === 0) return;
 
     const combinedFiles = [...queuedPhotos.map((item) => item.file), ...picked];
@@ -220,21 +220,49 @@ export default function RoomFormModal({
       return;
     }
 
-    const newItems = picked.map((file) => {
-      photoCounterRef.current += 1;
-      const previewUrl = URL.createObjectURL(file);
-      previewUrlsRef.current.push(previewUrl);
-      return {
-        id: `pending-${photoCounterRef.current}`,
-        file,
-        previewUrl,
-      };
-    });
+    setCompressingPhotos(true);
+    try {
+      const compressedEntries = await compressImageFiles(picked, {
+        maxBytes: ROOM_LIMITS.MAX_PHOTO_SIZE_BYTES,
+      });
+      const finalCheck = validatePhotoFiles([
+        ...queuedPhotos.map((item) => item.file),
+        ...compressedEntries.map((entry) => entry.file),
+      ]);
+      if (!finalCheck.valid) {
+        setPhotoErrors(finalCheck.errors);
+        return;
+      }
 
-    setQueuedPhotos((prev) => [...prev, ...newItems]);
+      const newItems = compressedEntries.map((entry) => {
+        photoCounterRef.current += 1;
+        const previewUrl = URL.createObjectURL(entry.file);
+        previewUrlsRef.current.push(previewUrl);
+        return {
+          id: `pending-${photoCounterRef.current}`,
+          file: entry.file,
+          originalSize: entry.originalSize,
+          compressedSize: entry.compressedSize,
+          compressed: entry.compressed,
+          previewUrl,
+        };
+      });
+
+      setQueuedPhotos((prev) => [...prev, ...newItems]);
+    } finally {
+      setCompressingPhotos(false);
+    }
   }
 
-  function handleRemoveCreatePhoto(itemId) {
+  async function handleSelectCreatePhotos(e) {
+    const picked = Array.from(e.target.files || []);
+    if (createPhotoInputRef.current) {
+      createPhotoInputRef.current.value = '';
+    }
+    await stageSelectedPhotos(picked);
+  }
+
+  function handleRemoveQueuedPhoto(itemId) {
     setPhotoErrors([]);
     setQueuedPhotos((prev) => {
       const target = prev.find((item) => item.id === itemId);
@@ -244,6 +272,15 @@ export default function RoomFormModal({
       }
       return prev.filter((item) => item.id !== itemId);
     });
+  }
+
+  function handleClearQueuedPhotos() {
+    setPhotoErrors([]);
+    for (const item of queuedPhotos) {
+      URL.revokeObjectURL(item.previewUrl);
+    }
+    previewUrlsRef.current = [];
+    setQueuedPhotos([]);
   }
 
   async function handleSubmit(e) {
@@ -269,7 +306,7 @@ export default function RoomFormModal({
       return;
     }
 
-    if (mode === 'create' && queuedPhotos.length > 0) {
+    if (queuedPhotos.length > 0) {
       const photoCheck = validatePhotoFiles(queuedPhotos.map((item) => item.file));
       if (!photoCheck.valid) {
         setPhotoErrors(photoCheck.errors);
@@ -283,7 +320,47 @@ export default function RoomFormModal({
     try {
       if (mode === 'edit' && room) {
         const saved = await updateAdminRoom(room.id, validation.payload);
-        await onSaved(saved, 'edit');
+        const uploadedPhotos = [];
+        const succeededIds = new Set();
+
+        if (queuedPhotos.length > 0) {
+          for (let i = 0; i < queuedPhotos.length; i += 1) {
+            const item = queuedPhotos[i];
+            setSubmitStatus(`Mengunggah foto ${i + 1}/${queuedPhotos.length}...`);
+            try {
+              const uploaded = await uploadRoomPhotos(saved.id, [item.file]);
+              uploadedPhotos.push(...uploaded);
+              succeededIds.add(item.id);
+            } catch (uploadErr) {
+              if (uploadErr?.status === 401) return;
+              const remaining = queuedPhotos.filter((q) => !succeededIds.has(q.id));
+              for (const done of queuedPhotos) {
+                if (succeededIds.has(done.id)) {
+                  URL.revokeObjectURL(done.previewUrl);
+                  previewUrlsRef.current = previewUrlsRef.current.filter((u) => u !== done.previewUrl);
+                }
+              }
+              setQueuedPhotos(remaining);
+              const updatedPartial = {
+                ...saved,
+                photos: [...(saved.photos || []), ...uploadedPhotos],
+              };
+              await onRoomUpdated?.(updatedPartial);
+              const errMsg = getAdminErrorMessage(uploadErr, 'Gagal mengunggah foto');
+              setPhotoErrors([
+                `Data kamar ${saved.code} sudah tersimpan, tetapi gagal mengunggah foto "${item.file.name}": ${errMsg}. Klik Simpan Perubahan untuk mencoba lagi.`,
+              ]);
+              return;
+            }
+          }
+        }
+
+        handleClearQueuedPhotos();
+        const finalRoom = {
+          ...saved,
+          photos: [...(saved.photos || []), ...uploadedPhotos],
+        };
+        await onSaved(finalRoom, 'edit', uploadedPhotos.length);
         return;
       }
 
@@ -656,13 +733,19 @@ export default function RoomFormModal({
                       accept="image/jpeg,image/png,image/webp"
                       multiple
                       onChange={handleSelectCreatePhotos}
-                      disabled={submitting || queuedPhotos.length >= ROOM_LIMITS.MAX_PHOTOS_PER_UPLOAD}
+                      disabled={
+                        submitting ||
+                        compressingPhotos ||
+                        queuedPhotos.length >= ROOM_LIMITS.MAX_PHOTOS_PER_UPLOAD
+                      }
                       className="sr-only peer"
                     />
                     <label
                       htmlFor="create-room-photo-upload"
                       className={`inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-xl border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-sky-500/50 peer-focus-visible:outline-none ${
-                        submitting || queuedPhotos.length >= ROOM_LIMITS.MAX_PHOTOS_PER_UPLOAD
+                        submitting ||
+                        compressingPhotos ||
+                        queuedPhotos.length >= ROOM_LIMITS.MAX_PHOTOS_PER_UPLOAD
                           ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed pointer-events-none'
                           : 'bg-white hover:bg-sky-50 text-sky-700 border-sky-300 cursor-pointer shadow-2xs'
                       }`}
@@ -671,9 +754,17 @@ export default function RoomFormModal({
                       <span>Pilih Foto</span>
                     </label>
                     <span className="text-[11px] text-slate-500">
-                      JPG, PNG, atau WEBP · maks. 5 MB/file, maks. {ROOM_LIMITS.MAX_PHOTOS_PER_UPLOAD} foto
+                      JPG, PNG, atau WEBP · maks. 5 MB/file (otomatis dikompresi), maks.{' '}
+                      {ROOM_LIMITS.MAX_PHOTOS_PER_UPLOAD} foto
                     </span>
                   </div>
+
+                  {compressingPhotos && (
+                    <div className="mt-2.5 flex items-center gap-2 text-xs text-sky-700 bg-sky-50 border border-sky-200 rounded-lg p-2.5">
+                      <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                      <span>Mengompresi foto agar ukuran lebih ringan...</span>
+                    </div>
+                  )}
 
                   {photoErrors.length > 0 && (
                     <div
@@ -694,85 +785,115 @@ export default function RoomFormModal({
 
                   {queuedPhotos.length > 0 && (
                     <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                      {queuedPhotos.map((item, idx) => (
-                        <div
-                          key={item.id}
-                          className="rounded-xl border border-slate-200 bg-white overflow-hidden flex flex-col"
-                        >
-                          <div className="relative aspect-[16/10] bg-slate-100 overflow-hidden">
-                            <img
-                              src={item.previewUrl}
-                              alt={`Pratinjau foto ${idx + 1}: ${item.file.name}`}
-                              className="w-full h-full object-cover"
-                            />
-                            {idx === 0 && (
-                              <span className="absolute top-1.5 left-1.5 bg-emerald-600 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-full">
-                                Utama
-                              </span>
-                            )}
-                          </div>
-                          <div className="p-2 flex items-center justify-between gap-1.5">
-                            <div className="min-w-0">
-                              <p className="text-[11px] font-medium text-slate-800 truncate">
-                                {item.file.name}
-                              </p>
-                              <p className="text-[10px] text-slate-500">
-                                {formatFileSize(item.file.size)}
-                              </p>
+                      {queuedPhotos.map((item, idx) => {
+                        const { savedPercent } = formatCompressionSavings(
+                          item.originalSize,
+                          item.compressedSize,
+                        );
+                        return (
+                          <div
+                            key={item.id}
+                            className="rounded-xl border border-slate-200 bg-white overflow-hidden flex flex-col"
+                          >
+                            <div className="relative aspect-[16/10] bg-slate-100 overflow-hidden">
+                              <img
+                                src={item.previewUrl}
+                                alt={`Pratinjau foto ${idx + 1}: ${item.file.name}`}
+                                className="w-full h-full object-cover"
+                              />
+                              {idx === 0 && (
+                                <span className="absolute top-1.5 left-1.5 bg-emerald-600 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-full">
+                                  Utama
+                                </span>
+                              )}
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveCreatePhoto(item.id)}
-                              disabled={submitting}
-                              aria-label={`Hapus foto ${item.file.name}`}
-                              title="Hapus foto"
-                              className="shrink-0 p-1.5 rounded-lg text-rose-700 hover:bg-rose-50 border border-rose-200 focus:outline-none focus:ring-2 focus:ring-rose-500/30 cursor-pointer disabled:opacity-40"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                            </button>
+                            <div className="p-2 flex items-center justify-between gap-1.5">
+                              <div className="min-w-0">
+                                <p className="text-[11px] font-medium text-slate-800 truncate">
+                                  {item.file.name}
+                                </p>
+                                <p className="text-[10px] text-slate-500">
+                                  {item.compressed && savedPercent > 0 ? (
+                                    <>
+                                      <span className="line-through text-slate-400 mr-1">
+                                        {formatFileSize(item.originalSize)}
+                                      </span>
+                                      <span className="font-semibold text-emerald-700">
+                                        {formatFileSize(item.compressedSize)} (-{savedPercent}%)
+                                      </span>
+                                    </>
+                                  ) : (
+                                    formatFileSize(item.compressedSize ?? item.file.size)
+                                  )}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveQueuedPhoto(item.id)}
+                                disabled={submitting || compressingPhotos}
+                                aria-label={`Hapus foto ${item.file.name}`}
+                                title="Hapus foto"
+                                className="shrink-0 p-1.5 rounded-lg text-rose-700 hover:bg-rose-50 border border-rose-200 focus:outline-none focus:ring-2 focus:ring-rose-500/30 cursor-pointer disabled:opacity-40"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              </button>
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>
               </div>
             )}
-
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={requestClose}
-                disabled={submitting}
-                className="text-sm font-semibold text-slate-700 hover:bg-slate-100 border border-slate-200 px-4 py-2 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500/30 cursor-pointer disabled:opacity-50"
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="inline-flex items-center gap-1.5 bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500/40 cursor-pointer disabled:cursor-not-allowed"
-              >
-                {submitting && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-                <span>
-                  {submitting
-                    ? submitStatus || 'Menyimpan...'
-                    : mode === 'edit'
-                      ? 'Simpan Perubahan'
-                      : 'Tambah Kamar'}
-                </span>
-              </button>
-            </div>
           </form>
 
           {mode === 'edit' && room && (
             <RoomPhotoManager
               room={room}
+              pendingPhotos={queuedPhotos}
+              compressing={compressingPhotos}
+              pendingErrors={photoErrors}
+              disabled={submitting}
+              onSelectPendingPhotos={stageSelectedPhotos}
+              onRemovePendingPhoto={handleRemoveQueuedPhoto}
+              onClearPendingPhotos={handleClearQueuedPhotos}
               onRoomUpdated={onRoomUpdated}
               onRoomNotFound={onRoomNotFound}
               initialError={initialPhotoError}
             />
           )}
+        </div>
+
+        {/* Footer aksi selalu di paling bawah (setelah section foto) */}
+        <div className="shrink-0 flex items-center justify-end gap-2 px-5 py-3.5 bg-white border-t border-slate-200">
+          <button
+            type="button"
+            onClick={requestClose}
+            disabled={submitting || compressingPhotos}
+            className="text-sm font-semibold text-slate-700 hover:bg-slate-100 border border-slate-200 px-4 py-2 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500/30 cursor-pointer disabled:opacity-50"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            form="room-admin-form"
+            disabled={submitting || compressingPhotos}
+            className="inline-flex items-center gap-1.5 bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500/40 cursor-pointer disabled:cursor-not-allowed"
+          >
+            {(submitting || compressingPhotos) && (
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            )}
+            <span>
+              {compressingPhotos
+                ? 'Mengompresi foto...'
+                : submitting
+                  ? submitStatus || 'Menyimpan...'
+                  : mode === 'edit'
+                    ? 'Simpan Perubahan'
+                    : 'Tambah Kamar'}
+            </span>
+          </button>
         </div>
       </div>
     </div>
