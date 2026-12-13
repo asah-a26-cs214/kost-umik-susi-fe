@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { MessageCircle } from 'lucide-react';
+import WhatsAppIcon from './WhatsAppIcon';
 import { getPropertySettings, trackRoomEvent } from '../services/api';
 import { buildRoomWhatsAppUrl } from '../utils/whatsapp';
 
@@ -35,7 +35,7 @@ export default function WhatsAppButton({ room, className = '' }) {
         disabled
         className={`inline-flex items-center justify-center gap-2 bg-emerald-600/60 text-white font-semibold py-3 px-5 rounded-xl cursor-wait ${className}`}
       >
-        <MessageCircle className="w-5 h-5" />
+        <WhatsAppIcon className="w-5 h-5" />
         <span>Memuat WhatsApp...</span>
       </button>
     );
@@ -58,7 +58,7 @@ export default function WhatsAppButton({ room, className = '' }) {
         disabled
         className={`inline-flex items-center justify-center gap-2 bg-slate-300 text-slate-600 font-semibold py-3 px-5 rounded-xl cursor-not-allowed ${className}`}
       >
-        <MessageCircle className="w-5 h-5" />
+        <WhatsAppIcon className="w-5 h-5" />
         <span>Nomor WhatsApp belum tersedia</span>
       </button>
     );
@@ -72,7 +72,7 @@ export default function WhatsAppButton({ room, className = '' }) {
       onClick={() => trackRoomEvent(room.code, 'wa_click')}
       className={`inline-flex items-center justify-center gap-2 min-h-12 bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white font-bold py-3 px-5 rounded-xl shadow-xs transition-colors ${className}`}
     >
-      <MessageCircle className="w-5 h-5" aria-hidden="true" />
+      <WhatsAppIcon className="w-5 h-5" />
       <span>Tanya pengelola via WhatsApp</span>
     </a>
   );

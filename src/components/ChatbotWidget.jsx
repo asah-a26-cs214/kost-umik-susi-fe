@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  MessageCircle,
+  Bot,
   X,
   Send,
   Loader2,
@@ -169,7 +169,7 @@ export default function ChatbotWidget({
           aria-label="Buka asisten chatbot Kost Umik Susi"
           className="inline-flex items-center gap-2 min-h-12 bg-white hover:bg-[#EEF4FF] active:bg-[#DCE7FF] text-[#0F1E4B] border border-[#BFD4FE] font-bold text-sm px-4 py-2.5 rounded-full shadow-[var(--shadow-floating)] transition-colors"
         >
-          <MessageCircle className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
+          <Bot className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
           <span>Tanya chatbot</span>
         </button>
       ) : (
@@ -178,11 +178,16 @@ export default function ChatbotWidget({
           className="w-[360px] max-w-[calc(100vw-2rem)] h-[520px] max-h-[calc(100vh-3rem)] bg-white rounded-2xl border border-[#E2E8F0] shadow-[var(--shadow-floating)] flex flex-col overflow-hidden"
         >
           <header className="bg-[#2563EB] text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
-            <div className="min-w-0">
-              <h2 className="font-bold text-sm leading-tight truncate">Asisten Kost Umik Susi</h2>
-              <p className="text-[11px] text-[#DBEAFE] truncate">
-                {roomCode ? `Konteks: Kamar ${roomCode}` : 'Data Aktual DB + Knowledge Base'}
-              </p>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+                <Bot className="w-4 h-4 text-white" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="font-bold text-sm leading-tight truncate">Asisten Kost Umik Susi</h2>
+                <p className="text-[11px] text-[#DBEAFE] truncate">
+                  {roomCode ? `Konteks: Kamar ${roomCode}` : 'Data Aktual DB + Knowledge Base'}
+                </p>
+              </div>
             </div>
             <button
               type="button"

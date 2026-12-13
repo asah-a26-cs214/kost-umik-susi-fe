@@ -3,8 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   MapPin,
   Home,
-  MessageSquare,
-  MessageCircle,
+  Bot,
   Zap,
   Wind,
   Wallet,
@@ -31,6 +30,7 @@ import RoomCard from '../components/RoomCard';
 import LocationSection from '../components/LocationSection';
 import InlineShareSection from '../components/InlineShareSection';
 import ChatbotWidget from '../components/ChatbotWidget';
+import WhatsAppIcon from '../components/WhatsAppIcon';
 
 const INITIAL_FORM_FILTERS = {
   ac: '',
@@ -334,9 +334,9 @@ export default function CatalogPage() {
                 href={waGeneralUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 min-h-11 px-4 py-2 rounded-xl bg-white hover:bg-[#EEF4FF] text-[#0F1E4B] hover:text-[#1D4ED8] border border-[#CBD5E1] hover:border-[#93C5FD] text-sm font-semibold transition-colors"
+                className="inline-flex items-center gap-1.5 min-h-11 px-4 py-2 rounded-xl bg-white hover:bg-[#F0FDF4] text-[#0F1E4B] hover:text-[#15803D] border border-[#CBD5E1] hover:border-[#86EFAC] text-sm font-semibold transition-colors"
               >
-                <MessageCircle className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
+                <WhatsAppIcon className="w-4 h-4 text-[#16A34A]" />
                 <span>Tanya pengelola</span>
               </a>
             ) : (
@@ -395,9 +395,9 @@ export default function CatalogPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full min-h-11 px-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5"
+                  className="w-full min-h-11 px-3 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5"
                 >
-                  <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                  <WhatsAppIcon className="w-4 h-4" />
                   <span>Tanya pengelola via WhatsApp</span>
                 </a>
               </div>
@@ -694,9 +694,9 @@ export default function CatalogPage() {
                   href={waGeneralUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2.5 rounded-xl bg-white hover:bg-[#F8FAFC] text-[#0F1E4B] border border-[#CBD5E1] text-sm font-bold transition-colors w-full sm:w-auto lg:w-full"
+                  className="inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2.5 rounded-xl bg-white hover:bg-[#F0FDF4] text-[#0F1E4B] hover:text-[#15803D] border border-[#CBD5E1] hover:border-[#86EFAC] text-sm font-bold transition-colors w-full sm:w-auto lg:w-full"
                 >
-                  <MessageCircle className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
+                  <WhatsAppIcon className="w-4 h-4 text-[#16A34A]" />
                   <span>Tanya pengelola</span>
                 </a>
               )}
@@ -964,7 +964,7 @@ export default function CatalogPage() {
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 min-h-12 px-5 py-3 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] active:bg-[#CA8A04] text-[#0F1E4B] text-sm font-extrabold transition-colors shrink-0 w-full sm:w-auto"
             >
-              <MessageCircle className="w-4 h-4" aria-hidden="true" />
+              <WhatsAppIcon className="w-4 h-4" />
               <span>Tanya pengelola</span>
             </a>
           ) : (
@@ -973,7 +973,7 @@ export default function CatalogPage() {
               onClick={() => setChatOpen(true)}
               className="inline-flex items-center justify-center gap-2 min-h-12 px-5 py-3 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-[#0F1E4B] text-sm font-extrabold transition-colors shrink-0 w-full sm:w-auto"
             >
-              <MessageSquare className="w-4 h-4" aria-hidden="true" />
+              <Bot className="w-4 h-4" aria-hidden="true" />
               <span>Tanya chatbot</span>
             </button>
           )}
