@@ -12,6 +12,7 @@ import {
   Pencil,
   ImageOff,
   ChevronRight,
+  ChevronDown,
   Clock,
   Share2,
   ExternalLink,
@@ -102,6 +103,8 @@ export default function DashboardPage() {
   const [popularMeta, setPopularMeta] = useState(null);
   const [computedAt, setComputedAt] = useState(null);
   const [activeTab, setActiveTab] = useState('all');
+  const [publishedHover, setPublishedHover] = useState(false);
+  const [publishedPinned, setPublishedPinned] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadToken, setReloadToken] = useState(0);
@@ -309,68 +312,114 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {/* Grid Metrik Atas (3 Kartu Status + 1 Kartu Ringkasan Tayang) */}
-          <div className="mt-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
-            <div className="md:col-span-8 lg:col-span-9 flex flex-col justify-between">
-              <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[var(--shadow-card)]">
-                  <span className="w-9 h-9 rounded-full bg-[#ECFDF3] text-[#166534] inline-flex items-center justify-center">
-                    <Check className="w-4 h-4" aria-hidden="true" />
-                  </span>
-                  <dd className="mt-4 text-3xl font-extrabold text-[#0F1E4B] tabular-nums">
-                    {summary?.available ?? 0}
-                  </dd>
-                  <dt className="mt-1 text-xs font-semibold text-[#475569]">Tersedia</dt>
-                </div>
-
-                <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[var(--shadow-card)]">
-                  <span className="w-9 h-9 rounded-full bg-[#FEF3C7] text-[#92400E] inline-flex items-center justify-center">
-                    <HelpCircle className="w-4 h-4" aria-hidden="true" />
-                  </span>
-                  <dd className="mt-4 text-3xl font-extrabold text-[#0F1E4B] tabular-nums">
-                    {summary?.unconfirmed ?? 0}
-                  </dd>
-                  <dt className="mt-1 text-xs font-semibold text-[#475569]">
-                    Belum terkonfirmasi
-                  </dt>
-                </div>
-
-                <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[var(--shadow-card)]">
-                  <span className="w-9 h-9 rounded-full bg-[#EEF2F7] text-[#475569] inline-flex items-center justify-center">
-                    <Lock className="w-4 h-4" aria-hidden="true" />
-                  </span>
-                  <dd className="mt-4 text-3xl font-extrabold text-[#0F1E4B] tabular-nums">
-                    {summary?.occupied ?? 0}
-                  </dd>
-                  <dt className="mt-1 text-xs font-semibold text-[#475569]">Terisi</dt>
-                </div>
-              </dl>
-
-              <p className="mt-3 text-xs text-[#475569]">
-                {draftRooms.length === 0
-                  ? 'Tidak ada draf.'
-                  : `${draftRooms.length} kamar masih berstatus draf (belum tampil di katalog publik).`}
-              </p>
-            </div>
-
-            {/* Kartu Samping Kanan (data nyata katalog tayang) */}
-            <div className="md:col-span-4 lg:col-span-3 bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[var(--shadow-card)] flex flex-col justify-between">
-              <div>
-                <span className="w-9 h-9 rounded-xl bg-[#EEF4FF] text-[#1D4ED8] inline-flex items-center justify-center">
-                  <Globe className="w-4 h-4" aria-hidden="true" />
+          {/* Grid Metrik Atas (4 Kartu Sejajar + Kartu Kamar Tayang Interaktif Buka-Tutup) */}
+          <div className="mt-5">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 items-stretch">
+              <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[var(--shadow-card)]">
+                <span className="w-9 h-9 rounded-full bg-[#ECFDF3] text-[#166534] inline-flex items-center justify-center">
+                  <Check className="w-4 h-4" aria-hidden="true" />
                 </span>
-                <p className="mt-3 text-3xl font-extrabold text-[#0F1E4B] tabular-nums">
-                  {verifiedActiveCount}
+                <p className="mt-4 text-3xl font-extrabold text-[#0F1E4B] tabular-nums">
+                  {summary?.available ?? 0}
                 </p>
-                <p className="mt-0.5 text-sm font-bold text-[#0F1E4B]">Kamar tayang</p>
-                <p className="mt-1.5 text-xs text-[#475569] leading-relaxed">
-                  Kamar aktif berstatus terverifikasi yang tampil di katalog publik.
+                <p className="mt-1 text-xs font-semibold text-[#475569]">Tersedia</p>
+              </div>
+
+              <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[var(--shadow-card)]">
+                <span className="w-9 h-9 rounded-full bg-[#FEF3C7] text-[#92400E] inline-flex items-center justify-center">
+                  <HelpCircle className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <p className="mt-4 text-3xl font-extrabold text-[#0F1E4B] tabular-nums">
+                  {summary?.unconfirmed ?? 0}
+                </p>
+                <p className="mt-1 text-xs font-semibold text-[#475569]">
+                  Belum terkonfirmasi
                 </p>
               </div>
-              <p className="mt-3 pt-2.5 border-t border-[#F1F5F9] text-[11px] font-medium text-[#475569]">
-                Total kamar aktif: <strong className="text-[#0F1E4B]">{totalActive}</strong>
-              </p>
+
+              <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[var(--shadow-card)]">
+                <span className="w-9 h-9 rounded-full bg-[#EEF2F7] text-[#475569] inline-flex items-center justify-center">
+                  <Lock className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <p className="mt-4 text-3xl font-extrabold text-[#0F1E4B] tabular-nums">
+                  {summary?.occupied ?? 0}
+                </p>
+                <p className="mt-1 text-xs font-semibold text-[#475569]">Terisi</p>
+              </div>
+
+              {/* Kartu ke-4: Sejajar saat tertutup, menggulung terbuka saat hover / klik / fokus */}
+              <div
+                className="relative"
+                onMouseEnter={() => setPublishedHover(true)}
+                onMouseLeave={() => setPublishedHover(false)}
+              >
+                <button
+                  type="button"
+                  onClick={() => setPublishedPinned((prev) => !prev)}
+                  onFocus={() => setPublishedHover(true)}
+                  onBlur={() => setPublishedHover(false)}
+                  aria-expanded={publishedHover || publishedPinned}
+                  aria-controls="published-rooms-detail"
+                  className={`w-full text-left bg-white rounded-2xl border p-5 transition-all duration-200 lg:absolute lg:inset-x-0 lg:top-0 ${
+                    publishedHover || publishedPinned
+                      ? 'border-[#93C5FD] shadow-[var(--shadow-floating)] z-20'
+                      : 'border-[#E2E8F0] shadow-[var(--shadow-card)] z-10'
+                  }`}
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="w-9 h-9 rounded-full bg-[#EEF4FF] text-[#1D4ED8] inline-flex items-center justify-center">
+                      <Globe className="w-4 h-4" aria-hidden="true" />
+                    </span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-[#475569] transition-transform duration-200 ${
+                        publishedHover || publishedPinned ? 'rotate-180 text-[#1D4ED8]' : ''
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </span>
+
+                  <span className="block mt-4 text-3xl font-extrabold text-[#0F1E4B] tabular-nums">
+                    {verifiedActiveCount}
+                  </span>
+                  <span className="block mt-1 text-xs font-semibold text-[#475569]">
+                    Kamar tayang
+                  </span>
+
+                  <span
+                    id="published-rooms-detail"
+                    className={`grid transition-[grid-template-rows,opacity,margin] duration-200 ease-out ${
+                      publishedHover || publishedPinned
+                        ? 'grid-rows-[1fr] opacity-100 mt-3'
+                        : 'grid-rows-[0fr] opacity-0 mt-0'
+                    }`}
+                  >
+                    <span className="overflow-hidden block">
+                      <span className="block pt-3 border-t border-[#F1F5F9] space-y-1.5">
+                        <span className="block text-xs text-[#475569] leading-relaxed">
+                          Kamar aktif berstatus terverifikasi yang tampil di katalog publik.
+                        </span>
+                        <span className="block text-[11px] font-medium text-[#475569]">
+                          Total kamar aktif:{' '}
+                          <strong className="text-[#0F1E4B]">{totalActive}</strong>
+                          {draftRooms.length > 0 && (
+                            <>
+                              {' · '}Draf:{' '}
+                              <strong className="text-[#92400E]">{draftRooms.length}</strong>
+                            </>
+                          )}
+                        </span>
+                      </span>
+                    </span>
+                  </span>
+                </button>
+              </div>
             </div>
+
+            <p className="mt-3 text-xs text-[#475569]">
+              {draftRooms.length === 0
+                ? 'Tidak ada draf.'
+                : `${draftRooms.length} kamar masih berstatus draf (belum tampil di katalog publik).`}
+            </p>
           </div>
 
           {/* Kartu Info Katalog & Stempel Waktu */}
