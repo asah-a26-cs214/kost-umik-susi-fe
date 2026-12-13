@@ -310,8 +310,8 @@ export default function DashboardPage() {
           )}
 
           {/* Grid Metrik Atas (3 Kartu Status + 1 Kartu Ringkasan Tayang) */}
-          <div className="mt-5 grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
-            <div className="xl:col-span-9 flex flex-col justify-between">
+          <div className="mt-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+            <div className="md:col-span-8 lg:col-span-9 flex flex-col justify-between">
               <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                 <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[var(--shadow-card)]">
                   <span className="w-9 h-9 rounded-full bg-[#ECFDF3] text-[#166534] inline-flex items-center justify-center">
@@ -354,7 +354,7 @@ export default function DashboardPage() {
             </div>
 
             {/* Kartu Samping Kanan (data nyata katalog tayang) */}
-            <div className="xl:col-span-3 bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[var(--shadow-card)] flex flex-col justify-between">
+            <div className="md:col-span-4 lg:col-span-3 bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[var(--shadow-card)] flex flex-col justify-between">
               <div>
                 <span className="w-9 h-9 rounded-xl bg-[#EEF4FF] text-[#1D4ED8] inline-flex items-center justify-center">
                   <Globe className="w-4 h-4" aria-hidden="true" />
