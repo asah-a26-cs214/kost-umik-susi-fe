@@ -42,24 +42,24 @@ const INITIAL_FORM_FILTERS = {
 const HIGHLIGHTS = [
   {
     icon: IdCard,
-    title: 'Apakah perlu menyerahkan KTP sebagai jaminan?',
-    description: 'Saat ini tidak menahan jaminan KTP; cukup menunjukkan identitas saat pendaftaran.',
+    title: 'Tanpa jaminan KTP',
+    description: 'KTP tidak ditahan oleh pengelola; cukup tunjukkan identitas saat pendaftaran.',
   },
   {
     icon: Clock,
-    title: 'Apakah ada jam malam?',
-    description: 'Tidak ada jam malam; setiap penghuni memegang kunci gerbang sendiri.',
+    title: 'Bebas jam malam (akses 24 jam)',
+    description: 'Tidak ada batasan jam pulang; setiap penghuni memegang kunci gerbang masing-masing.',
   },
   {
     icon: Zap,
     title: 'Listrik termasuk harga kamar',
     description:
-      'Ya, termasuk. Jika membawa barang elektronik tambahan berdaya besar, ada penyesuaian biaya.',
+      'Pemakaian listrik standar sudah termasuk. Perangkat berdaya besar dikenakan penyesuaian biaya.',
   },
   {
     icon: ShieldCheck,
-    title: 'Bagaimana keamanannya?',
-    description: 'Area kost dilengkapi pagar gerbang dan setiap penghuni memegang kunci gerbang.',
+    title: 'Keamanan lingkungan terjaga',
+    description: 'Area kost dilengkapi pagar gerbang terkunci dengan akses mandiri bagi setiap penghuni.',
   },
 ];
 
@@ -714,7 +714,7 @@ export default function CatalogPage() {
           </aside>
         </section>
 
-        {/* Section 2: Status Semua Kamar + Kenapa Di Sini */}
+        {/* Section 2: Status Semua Kamar + Informasi Penting Kost */}
         <section
           id="status-kamar"
           aria-labelledby="status-kamar-heading"
@@ -796,10 +796,10 @@ export default function CatalogPage() {
             </p>
           </div>
 
-          {/* Kenapa Di Sini */}
+          {/* Informasi Penting Kost */}
           <div className="lg:col-span-5">
             <h2 className="text-lg sm:text-xl font-extrabold text-[#0F1E4B] mb-3.5">
-              Kenapa di sini
+              Informasi penting kost
             </h2>
             <div className="space-y-3">
               {HIGHLIGHTS.map(({ icon: IconComp, title, description }) => (
