@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Loader2, AlertCircle, ArrowRight, RotateCcw, BedDouble, Info } from 'lucide-react';
 import { getAdminSummary } from '../api/admin';
 import { getAdminErrorMessage } from '../utils/adminError';
+import { getUnconfirmedReasons } from '../utils/summarizeRooms';
 
 const CARDS = [
   { key: 'total_active', label: 'Total Kamar Aktif', color: 'text-slate-900' },
@@ -200,7 +201,7 @@ export default function DashboardPage() {
                     Kamar Belum Terkonfirmasi ({unconfirmedRooms.length})
                   </h2>
                   <p className="text-xs text-amber-800 mt-0.5">
-                    Perbarui status kamar berikut di halaman Kelola Kamar agar informasi ketersediaan akurat.
+                    Perbarui status ketersediaan atau publikasikan kamar draft berikut di halaman Kelola Kamar agar informasi ketersediaan akurat.
                   </p>
                 </div>
                 <Link
@@ -211,15 +212,23 @@ export default function DashboardPage() {
                 </Link>
               </div>
               <div className="mt-3 flex flex-wrap gap-1.5">
-                {unconfirmedRooms.map((item) => (
-                  <span
-                    key={item.code}
-                    className="inline-flex items-center gap-1 text-xs bg-white text-amber-900 border border-amber-200 px-2.5 py-1 rounded-lg font-medium"
-                  >
-                    <strong>{item.code}</strong>
-                    <span className="text-amber-700">· {item.room_type}</span>
-                  </span>
-                ))}
+                {unconfirmedRooms.map((item) => {
+                  const reasons = getUnconfirmedReasons(item);
+                  return (
+                    <span
+                      key={item.code}
+                      className="inline-flex items-center gap-1.5 text-xs bg-white text-amber-900 border border-amber-200 px-2.5 py-1 rounded-lg font-medium"
+                    >
+                      <strong>{item.code}</strong>
+                      <span className="text-amber-700">· {item.room_type}</span>
+                      {reasons.length > 0 && (
+                        <span className="text-[11px] bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded font-semibold">
+                          {reasons.join(' · ')}
+                        </span>
+                      )}
+                    </span>
+                  );
+                })}
               </div>
             </section>
           )}

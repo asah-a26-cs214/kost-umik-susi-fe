@@ -13,3 +13,15 @@ export function summarizeRooms(rooms) {
   }
   return summary;
 }
+
+export function getUnconfirmedReasons(room) {
+  if (!room || typeof room !== 'object') return [];
+  const reasons = [];
+  if (room.verification_status && room.verification_status !== 'verified') {
+    reasons.push('Draft');
+  }
+  if (room.status && !['available', 'occupied'].includes(room.status)) {
+    reasons.push('Status belum pasti');
+  }
+  return reasons;
+}
