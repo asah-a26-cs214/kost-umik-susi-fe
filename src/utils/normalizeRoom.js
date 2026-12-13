@@ -58,16 +58,17 @@ export function normalizeRoom(raw) {
 }
 
 /**
- * Menyaring daftar kamar berdasarkan parameter filter yang sama dengan
- * query backend GET /api/rooms (status, ac, min_price, max_price).
+ * Menyaring daftar kamar berdasarkan parameter filter (status, ac, house, min_price, max_price).
  */
 export function filterRooms(rooms, filters = {}) {
   if (!Array.isArray(rooms)) return [];
 
-  const { status, ac, min_price: minPrice, max_price: maxPrice } = filters;
+  const { status, ac, house, min_price: minPrice, max_price: maxPrice } = filters;
 
   return rooms.filter((room) => {
     if (status && room.status !== status) return false;
+
+    if (house && room.house !== house) return false;
 
     if (ac === 'true' || ac === true) {
       if (!room.has_ac) return false;

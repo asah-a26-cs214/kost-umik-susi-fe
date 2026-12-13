@@ -59,16 +59,20 @@ test('getFacilityName aman untuk string maupun objek', () => {
   assert.equal(getFacilityName(null), '');
 });
 
-test('filterRooms menyaring berdasarkan status, ac, dan rentang harga', () => {
+test('filterRooms menyaring berdasarkan status, ac, bangunan, dan rentang harga', () => {
   const rooms = [
-    { code: 'D-01', status: 'available', has_ac: true, price_monthly: 850000 },
-    { code: 'B-01', status: 'available', has_ac: false, price_monthly: 600000 },
-    { code: 'D-02', status: 'occupied', has_ac: true, price_monthly: 900000 },
+    { code: 'D-01', house: 'depan', status: 'available', has_ac: true, price_monthly: 850000 },
+    { code: 'B-01', house: 'belakang', status: 'available', has_ac: false, price_monthly: 600000 },
+    { code: 'D-02', house: 'depan', status: 'occupied', has_ac: true, price_monthly: 900000 },
   ];
 
   assert.deepEqual(
     filterRooms(rooms, { status: 'available', ac: 'true' }).map((r) => r.code),
     ['D-01'],
+  );
+  assert.deepEqual(
+    filterRooms(rooms, { house: 'belakang' }).map((r) => r.code),
+    ['B-01'],
   );
   assert.deepEqual(
     filterRooms(rooms, { min_price: 600000, max_price: 850000 }).map((r) => r.code),

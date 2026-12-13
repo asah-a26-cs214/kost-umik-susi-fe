@@ -1,7 +1,7 @@
+import { useState } from 'react';
 import { MapPin, ExternalLink } from 'lucide-react';
 import propertyDummy from '../data/property.dummy.json';
 
-// Koordinat hanya dipakai jika keduanya berupa angka dalam rentang yang sah.
 function hasValidCoords(lat, lng) {
   return (
     Number.isFinite(lat) &&
@@ -12,57 +12,82 @@ function hasValidCoords(lat, lng) {
 }
 
 export default function LocationSection({ property = propertyDummy }) {
+  const [showMap, setShowMap] = useState(false);
   const { address, latitude, longitude, maps_url: mapsUrl } = property || {};
   const hasCoords = hasValidCoords(latitude, longitude);
   const query = `${latitude},${longitude}`;
-  // Utamakan tautan dari pengelola; jika kosong, buat dari koordinat
   const linkUrl =
     mapsUrl ||
     (hasCoords ? `https://www.google.com/maps/search/?api=1&query=${query}` : null);
 
   return (
     <section
+      id="lokasi"
       aria-labelledby="lokasi-heading"
-      className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5"
+      className="bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-[var(--shadow-card)] h-full flex flex-col"
     >
-      <h2 id="lokasi-heading" className="font-bold text-slate-900 text-base mb-2">
-        Lokasi Kost
-      </h2>
+      <div className="flex items-center gap-2.5 mb-3">
+        <span className="w-9 h-9 rounded-xl bg-[#EEF4FF] text-[#1D4ED8] flex items-center justify-center shrink-0">
+          <MapPin className="w-4 h-4" aria-hidden="true" />
+        </span>
+        <h2 id="lokasi-heading" className="text-lg font-extrabold text-[#0F1E4B]">
+          Lokasi
+        </h2>
+      </div>
 
-      {/* Alamat teks berada di luar peta, jadi tetap tampil jika preview gagal */}
-      <p className="flex items-start gap-2 text-sm text-slate-700">
-        <MapPin className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
+      <p className="flex items-start gap-2 text-sm text-[#334155] leading-relaxed">
+        <MapPin className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" aria-hidden="true" />
         <span>{address || 'Alamat belum tersedia'}</span>
       </p>
 
-      {hasCoords && (
-        <>
-          <iframe
-            title="Peta lokasi Kost Umik Susi"
-            src={`https://maps.google.com/maps?q=${query}&z=17&output=embed`}
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-            className="mt-3 w-full aspect-[16/10] sm:aspect-[16/7] rounded-xl border border-slate-200 bg-slate-100"
-          />
-          <p className="mt-2 text-xs text-slate-500">
-            Peta tidak muncul? Gunakan tombol di bawah atau alamat di atas.
+      <div className="mt-4 flex-1">
+        {hasCoords ? (
+          showMap ? (
+            <iframe
+              title="Peta lokasi Kost Umik Susi"
+              src={`https://maps.google.com/maps?q=${query}&z=17&output=embed`}
+              width={600}
+              height={360}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              className="w-full aspect-[16/10] rounded-xl border border-[#E2E8F0] bg-[#EEF2F7]"
+            />
+          ) : (
+            <div className="map-preview-pattern w-full aspect-[16/10] rounded-xl border border-[#E2E8F0] flex flex-col items-center justify-center p-4 text-center">
+              <span className="w-10 h-10 rounded-full bg-white text-[#0F1E4B] border border-[#E2E8F0] flex items-center justify-center mb-2.5 shadow-xs">
+                <MapPin className="w-5 h-5 text-[#2563EB]" aria-hidden="true" />
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowMap(true)}
+                className="min-h-11 px-5 py-2.5 rounded-xl bg-white hover:bg-[#F8FAFC] active:bg-[#EEF4FF] text-[#0F1E4B] text-sm font-bold border border-[#CBD5E1] shadow-xs transition-colors"
+              >
+                Tampilkan peta
+              </button>
+              <p className="mt-2 text-xs text-[#475569]">
+                Peta dimuat dari Google Maps saat tombol ditekan.
+              </p>
+            </div>
+          )
+        ) : (
+          <p className="p-3.5 rounded-xl bg-[#FEF3C7] border border-[#FDE68A] text-xs text-[#92400E]">
+            Titik peta belum dikonfirmasi pengelola.
           </p>
-        </>
-      )}
+        )}
+      </div>
 
-      {linkUrl ? (
-        <a
-          href={linkUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-3 inline-flex items-center justify-center gap-2 w-full sm:w-auto bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold py-2.5 px-4 rounded-xl transition-colors"
-        >
-          <ExternalLink className="w-4 h-4" /> Buka di Google Maps
-        </a>
-      ) : (
-        <p className="mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
-          Titik peta belum dikonfirmasi pengelola.
-        </p>
+      {linkUrl && (
+        <div className="mt-4">
+          <a
+            href={linkUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-2 min-h-11 w-full sm:w-auto px-4 py-2.5 rounded-xl bg-white hover:bg-[#EEF4FF] active:bg-[#DCE7FF] text-[#0F1E4B] hover:text-[#1D4ED8] border border-[#CBD5E1] hover:border-[#93C5FD] text-sm font-semibold transition-colors"
+          >
+            <ExternalLink className="w-4 h-4" aria-hidden="true" />
+            <span>Buka di Google Maps</span>
+          </a>
+        </div>
       )}
     </section>
   );

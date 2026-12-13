@@ -78,10 +78,10 @@ export default function WhatsAppButton({ room, className = '' }) {
       target="_blank"
       rel="noopener noreferrer"
       onClick={() => trackRoomEvent(room.code, 'wa_click')}
-      className={`inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold py-3 px-5 rounded-xl shadow-sm transition-colors ${className}`}
+      className={`inline-flex items-center justify-center gap-2 min-h-12 bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white font-bold py-3 px-5 rounded-xl shadow-xs transition-colors ${className}`}
     >
-      <MessageCircle className="w-5 h-5" />
-      <span>Tanya via WhatsApp</span>
+      <MessageCircle className="w-5 h-5" aria-hidden="true" />
+      <span>Tanya pengelola via WhatsApp</span>
     </a>
   );
 }

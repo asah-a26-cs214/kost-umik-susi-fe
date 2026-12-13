@@ -88,7 +88,61 @@ export async function getPropertySettings() {
   return result.data ?? null;
 }
 
+/**
+ * Mengambil daftar kamar paling banyak diminati/ditanyakan (GET /api/rooms/popular).
+ * Mengembalikan array kosong jika data acuan belum tersedia di backend.
+ */
+export async function getPopularRooms() {
+  if (!API_BASE_URL) {
+    return { data: [], message: 'Data acuan belum tersedia pada mode simulasi.' };
+  }
+  try {
+    const result = await fetchJson('/api/rooms/popular');
+    const list = Array.isArray(result.data) ? result.data.map(normalizeRoom).filter(Boolean) : [];
+    return { data: list, message: result.message ?? null };
+  } catch {
+    return { data: [], message: null };
+  }
+}
 
+/**
+ * Mengirim pertanyaan ke asisten chatbot (POST /api/chat).
+ */
+export async function sendChatMessage(message) {
+  const trimmed = String(message || '').trim();
+  if (!trimmed) {
+    throw new ApiError(400, 'Pertanyaan tidak boleh kosong.');
+  }
+
+  if (!API_BASE_URL) {
+    const phone = (propertyDummy?.whatsapp_number || '').replace(/[^0-9]/g, '');
+    return {
+      answer:
+        'Asisten chatbot membutuhkan koneksi ke backend aktif. Silakan hubungi pengelola lewat WhatsApp untuk info ketersediaan terbaru.',
+      fallback: true,
+      whatsapp_url: phone ? `https://wa.me/${phone}` : null,
+    };
+  }
+
+  const response = await fetch(`${API_BASE_URL}/api/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: trimmed }),
+  });
+
+  if (!response.ok) {
+    throw new ApiError(response.status, 'Gagal menghubungi asisten chatbot. Silakan coba lagi.');
+  }
+
+  const result = await response.json();
+  return (
+    result.data ?? {
+      answer: 'Maaf, asisten sedang tidak tersedia. Silakan hubungi pengelola lewat WhatsApp.',
+      fallback: true,
+      whatsapp_url: null,
+    }
+  );
+}
 
 /**
  * Mencatat interaksi publik (room_view / wa_click) ke POST /api/events (FR-10).
