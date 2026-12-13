@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Eye, EyeOff, Home, ArrowRight, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight, Loader2 } from 'lucide-react';
 import { login } from '../api/auth';
 
 export default function LoginPage({ onSuccess, initialMessage = '' }) {
@@ -35,9 +35,13 @@ export default function LoginPage({ onSuccess, initialMessage = '' }) {
         >
           {/* Identitas Brand */}
           <div className="flex items-center gap-3">
-            <span className="w-11 h-11 shrink-0 rounded-2xl bg-[#2563EB] text-white flex items-center justify-center">
-              <Home className="w-5 h-5" aria-hidden="true" />
-            </span>
+            <img
+              src="/logo-kost-umik-susi.png"
+              alt="Logo Kost Umik Susi"
+              width={44}
+              height={44}
+              className="w-11 h-11 shrink-0 rounded-2xl object-cover shadow-2xs"
+            />
             <div className="min-w-0">
               <p className="text-sm font-extrabold text-[#0F1E4B] leading-tight">
                 Kost Umik Susi

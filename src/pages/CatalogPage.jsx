@@ -296,9 +296,13 @@ export default function CatalogPage() {
       <header className="bg-white border-b border-[#E2E8F0] sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <a href="#beranda" className="flex items-center gap-2.5 min-w-0">
-            <span className="w-9 h-9 shrink-0 rounded-xl bg-[#2563EB] text-white flex items-center justify-center">
-              <Home className="w-5 h-5" aria-hidden="true" />
-            </span>
+            <img
+              src="/logo-kost-umik-susi.png"
+              alt=""
+              width={40}
+              height={40}
+              className="w-10 h-10 shrink-0 rounded-xl object-cover shadow-2xs"
+            />
             <span className="min-w-0">
               <span className="block font-extrabold text-[#0F1E4B] text-sm sm:text-base leading-tight truncate">
                 {propertyName}
@@ -990,9 +994,14 @@ export default function CatalogPage() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 md:grid-cols-12 gap-8">
           <div className="md:col-span-7">
             <div className="flex items-center gap-2.5">
-              <span className="w-9 h-9 rounded-xl bg-[#2563EB] text-white flex items-center justify-center shrink-0">
-                <Home className="w-5 h-5" aria-hidden="true" />
-              </span>
+              <img
+                src="/logo-kost-umik-susi.png"
+                alt="Logo Kost Umik Susi"
+                width={40}
+                height={40}
+                loading="lazy"
+                className="w-10 h-10 rounded-xl object-cover shrink-0"
+              />
               <span className="font-extrabold text-base text-white">{propertyName}</span>
             </div>
             <p className="mt-3 flex items-start gap-2 text-sm text-[#CBD5E1] max-w-md leading-relaxed">
