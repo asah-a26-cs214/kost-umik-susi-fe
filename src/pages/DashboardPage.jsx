@@ -495,105 +495,185 @@ export default function DashboardPage() {
               })}
             </div>
 
-            {/* Tabel Kamar */}
+            {/* Daftar Kamar: Kartu Bertumpuk di Mobile, Tabel 5 Kolom di Tablet/Desktop */}
             {filteredTableRooms.length === 0 ? (
               <p className="mt-5 py-6 text-center text-sm text-[#475569] bg-[#F8FAFC] rounded-xl border border-[#E2E8F0]">
                 Tidak ada kamar pada kategori ini.
               </p>
             ) : (
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-[#E2E8F0] text-xs font-semibold text-[#475569]">
-                      <th className="py-2.5 pr-4">Kamar</th>
-                      <th className="py-2.5 px-3">Harga</th>
-                      <th className="py-2.5 px-3">Status</th>
-                      <th className="py-2.5 px-3">Diperbarui</th>
-                      <th className="py-2.5 pl-3 text-right">
-                        <span className="sr-only">Aksi</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#F1F5F9] text-sm">
-                    {filteredTableRooms.map((room) => {
-                      const coverUrl =
-                        room.photos?.find((p) => p.is_cover)?.url || room.photos?.[0]?.url || '';
-                      const effectiveStatus = isRoomConfirmed(room) ? room.status : 'unconfirmed';
-                      const badge = STATUS_BADGE[effectiveStatus] || STATUS_BADGE.unconfirmed;
-                      const BadgeIcon = badge.Icon;
+              <>
+                {/* Tampilan Mobile (< md): tanpa scroll horizontal */}
+                <ul className="mt-4 divide-y divide-[#F1F5F9] md:hidden">
+                  {filteredTableRooms.map((room) => {
+                    const coverUrl =
+                      room.photos?.find((p) => p.is_cover)?.url || room.photos?.[0]?.url || '';
+                    const effectiveStatus = isRoomConfirmed(room) ? room.status : 'unconfirmed';
+                    const badge = STATUS_BADGE[effectiveStatus] || STATUS_BADGE.unconfirmed;
+                    const BadgeIcon = badge.Icon;
 
-                      return (
-                        <tr key={room.id} className="hover:bg-[#F8FAFC] transition-colors">
-                          <td className="py-3 pr-4 align-middle">
-                            <div className="flex items-center gap-3 min-w-[200px]">
-                              <div className="w-10 h-10 shrink-0 rounded-xl bg-[#EEF4FF] border border-[#DCE7FF] overflow-hidden flex items-center justify-center text-[#2563EB]">
-                                {coverUrl ? (
-                                  <img
-                                    src={coverUrl}
-                                    alt={`Foto kamar ${room.code}`}
-                                    width={40}
-                                    height={40}
-                                    loading="lazy"
-                                    className="w-full h-full object-cover"
-                                  />
-                                ) : (
-                                  <ImageOff className="w-4 h-4" aria-hidden="true" />
+                    return (
+                      <li key={room.id} className="py-3.5 first:pt-1 last:pb-1 space-y-2.5">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-10 h-10 shrink-0 rounded-xl bg-[#EEF4FF] border border-[#DCE7FF] overflow-hidden flex items-center justify-center text-[#2563EB]">
+                              {coverUrl ? (
+                                <img
+                                  src={coverUrl}
+                                  alt={`Foto kamar ${room.code}`}
+                                  width={40}
+                                  height={40}
+                                  loading="lazy"
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <ImageOff className="w-4 h-4" aria-hidden="true" />
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <p className="font-extrabold text-[#0F1E4B] text-sm">
+                                  {room.code}
+                                </p>
+                                {room.verification_status !== 'verified' && (
+                                  <span className="text-[10px] font-bold bg-[#FEF3C7] text-[#92400E] px-1.5 py-0.5 rounded">
+                                    Draf
+                                  </span>
                                 )}
                               </div>
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-1.5">
-                                  <p className="font-extrabold text-[#0F1E4B] text-sm">
-                                    {room.code}
-                                  </p>
-                                  {room.verification_status !== 'verified' && (
-                                    <span className="text-[10px] font-bold bg-[#FEF3C7] text-[#92400E] px-1.5 py-0.5 rounded">
-                                      Draf
-                                    </span>
+                              <p className="text-xs text-[#475569] truncate">
+                                {room.room_type} · {room.has_ac ? 'Dengan AC' : 'Tanpa AC'} ·{' '}
+                                {room.house}
+                              </p>
+                            </div>
+                          </div>
+
+                          <Link
+                            to={`/admin/kamar?edit=${room.id}`}
+                            aria-label={`Edit kamar ${room.code}`}
+                            className="min-w-10 min-h-10 shrink-0 inline-flex items-center justify-center rounded-xl bg-[#EEF4FF] hover:bg-[#DCE7FF] text-[#1D4ED8] transition-colors"
+                          >
+                            <Pencil className="w-4 h-4" aria-hidden="true" />
+                          </Link>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-xs text-[#475569]">
+                            <span className="font-extrabold text-[#1D4ED8] text-sm tabular-nums">
+                              {formatRupiahCompact(room.price_monthly)}
+                            </span>{' '}
+                            / bulan
+                          </p>
+                          <span
+                            className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full border ${badge.className}`}
+                          >
+                            <BadgeIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>{badge.label}</span>
+                          </span>
+                        </div>
+
+                        <p className="text-[11px] text-[#475569]">
+                          Diperbarui {formatShortDateTime(room.updated_at)}
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ul>
+
+                {/* Tampilan Tablet/Desktop (md+) */}
+                <div className="hidden md:block mt-4 overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-[#E2E8F0] text-xs font-semibold text-[#475569]">
+                        <th className="py-2.5 pr-4">Kamar</th>
+                        <th className="py-2.5 px-3">Harga</th>
+                        <th className="py-2.5 px-3">Status</th>
+                        <th className="py-2.5 px-3">Diperbarui</th>
+                        <th className="py-2.5 pl-3 text-right">
+                          <span className="sr-only">Aksi</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#F1F5F9] text-sm">
+                      {filteredTableRooms.map((room) => {
+                        const coverUrl =
+                          room.photos?.find((p) => p.is_cover)?.url || room.photos?.[0]?.url || '';
+                        const effectiveStatus = isRoomConfirmed(room) ? room.status : 'unconfirmed';
+                        const badge = STATUS_BADGE[effectiveStatus] || STATUS_BADGE.unconfirmed;
+                        const BadgeIcon = badge.Icon;
+
+                        return (
+                          <tr key={room.id} className="hover:bg-[#F8FAFC] transition-colors">
+                            <td className="py-3 pr-4 align-middle">
+                              <div className="flex items-center gap-3 min-w-[200px]">
+                                <div className="w-10 h-10 shrink-0 rounded-xl bg-[#EEF4FF] border border-[#DCE7FF] overflow-hidden flex items-center justify-center text-[#2563EB]">
+                                  {coverUrl ? (
+                                    <img
+                                      src={coverUrl}
+                                      alt={`Foto kamar ${room.code}`}
+                                      width={40}
+                                      height={40}
+                                      loading="lazy"
+                                      className="w-full h-full object-cover"
+                                    />
+                                  ) : (
+                                    <ImageOff className="w-4 h-4" aria-hidden="true" />
                                   )}
                                 </div>
-                                <p className="text-xs text-[#475569] truncate">
-                                  {room.room_type} · {room.has_ac ? 'Dengan AC' : 'Tanpa AC'} ·{' '}
-                                  {room.house}
-                                </p>
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5">
+                                    <p className="font-extrabold text-[#0F1E4B] text-sm">
+                                      {room.code}
+                                    </p>
+                                    {room.verification_status !== 'verified' && (
+                                      <span className="text-[10px] font-bold bg-[#FEF3C7] text-[#92400E] px-1.5 py-0.5 rounded">
+                                        Draf
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-xs text-[#475569] truncate">
+                                    {room.room_type} · {room.has_ac ? 'Dengan AC' : 'Tanpa AC'} ·{' '}
+                                    {room.house}
+                                  </p>
+                                </div>
                               </div>
-                            </div>
-                          </td>
+                            </td>
 
-                          <td className="py-3 px-3 align-middle whitespace-nowrap">
-                            <span className="font-extrabold text-[#1D4ED8] text-xs sm:text-sm tabular-nums">
-                              {formatRupiahCompact(room.price_monthly)}
-                            </span>
-                            <span className="text-xs text-[#475569]"> per bulan</span>
-                          </td>
+                            <td className="py-3 px-3 align-middle whitespace-nowrap">
+                              <span className="font-extrabold text-[#1D4ED8] text-xs sm:text-sm tabular-nums">
+                                {formatRupiahCompact(room.price_monthly)}
+                              </span>
+                              <span className="text-xs text-[#475569]"> per bulan</span>
+                            </td>
 
-                          <td className="py-3 px-3 align-middle whitespace-nowrap">
-                            <span
-                              className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full border ${badge.className}`}
-                            >
-                              <BadgeIcon className="w-3.5 h-3.5" aria-hidden="true" />
-                              <span>{badge.label}</span>
-                            </span>
-                          </td>
+                            <td className="py-3 px-3 align-middle whitespace-nowrap">
+                              <span
+                                className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full border ${badge.className}`}
+                              >
+                                <BadgeIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>{badge.label}</span>
+                              </span>
+                            </td>
 
-                          <td className="py-3 px-3 align-middle whitespace-nowrap text-xs text-[#475569]">
-                            {formatShortDateTime(room.updated_at)}
-                          </td>
+                            <td className="py-3 px-3 align-middle whitespace-nowrap text-xs text-[#475569]">
+                              {formatShortDateTime(room.updated_at)}
+                            </td>
 
-                          <td className="py-3 pl-3 align-middle text-right">
-                            <Link
-                              to={`/admin/kamar?edit=${room.id}`}
-                              aria-label={`Edit kamar ${room.code}`}
-                              className="min-w-10 min-h-10 inline-flex items-center justify-center rounded-xl bg-[#EEF4FF] hover:bg-[#DCE7FF] text-[#1D4ED8] transition-colors"
-                            >
-                              <Pencil className="w-4 h-4" aria-hidden="true" />
-                            </Link>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                            <td className="py-3 pl-3 align-middle text-right">
+                              <Link
+                                to={`/admin/kamar?edit=${room.id}`}
+                                aria-label={`Edit kamar ${room.code}`}
+                                className="min-w-10 min-h-10 inline-flex items-center justify-center rounded-xl bg-[#EEF4FF] hover:bg-[#DCE7FF] text-[#1D4ED8] transition-colors"
+                              >
+                                <Pencil className="w-4 h-4" aria-hidden="true" />
+                              </Link>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </section>
 
@@ -621,8 +701,8 @@ export default function DashboardPage() {
                           <ItemIcon className="w-4 h-4" aria-hidden="true" />
                         </span>
                         <div className="min-w-0">
-                          <p className="text-sm font-bold text-[#0F1E4B]">{title}</p>
-                          <p className="text-xs text-[#475569] mt-0.5">{subtitle}</p>
+                          <p className="text-sm font-bold text-[#0F1E4B] break-words">{title}</p>
+                          <p className="text-xs text-[#475569] mt-0.5 break-words">{subtitle}</p>
                         </div>
                       </div>
                       <ChevronRight className="w-4 h-4 text-[#475569] shrink-0" aria-hidden="true" />
@@ -634,7 +714,7 @@ export default function DashboardPage() {
                       <Link
                         key={id}
                         to={to}
-                        className="py-3 flex items-center justify-between gap-3 hover:bg-[#F8FAFC] -mx-2 px-2 rounded-xl transition-colors"
+                        className="py-3 flex items-center justify-between gap-3 hover:bg-[#F8FAFC] px-2 rounded-xl transition-colors"
                       >
                         {inner}
                       </Link>
@@ -646,7 +726,7 @@ export default function DashboardPage() {
                       key={id}
                       type="button"
                       onClick={onClick}
-                      className="w-full text-left py-3 flex items-center justify-between gap-3 hover:bg-[#F8FAFC] -mx-2 px-2 rounded-xl transition-colors"
+                      className="w-full text-left py-3 flex items-center justify-between gap-3 hover:bg-[#F8FAFC] px-2 rounded-xl transition-colors"
                     >
                       {inner}
                     </button>
