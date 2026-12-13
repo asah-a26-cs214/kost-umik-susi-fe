@@ -7,27 +7,69 @@ import {
   Loader2,
   AlertCircle,
   RotateCcw,
-  Snowflake,
   ImageOff,
   Search,
+  Check,
+  Lock,
+  HelpCircle,
 } from 'lucide-react';
 import { getAdminRooms, getAdminFacilities, updateRoomStatus, deleteAdminRoom } from '../api/admin';
 import { getAdminErrorMessage } from '../utils/adminError';
 import { ROOM_STATUS_OPTIONS } from '../utils/adminValidation';
 import RoomFormModal from '../components/RoomFormModal';
 
-const STATUS_SELECT_STYLE = {
-  available: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  occupied: 'bg-rose-50 text-rose-800 border-rose-200',
-  unconfirmed: 'bg-amber-50 text-amber-800 border-amber-200',
-};
+const STATUS_SEGMENTS = [
+  {
+    value: 'available',
+    label: 'Tersedia',
+    Icon: Check,
+    activeClass: 'bg-[#DCFCE7] text-[#166534] border-[#86EFAC] font-bold',
+  },
+  {
+    value: 'occupied',
+    label: 'Terisi',
+    Icon: Lock,
+    activeClass: 'bg-[#E2E8F0] text-[#0F1E4B] border-[#94A3B8] font-bold',
+  },
+  {
+    value: 'unconfirmed',
+    label: 'Belum',
+    Icon: HelpCircle,
+    activeClass: 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B] font-bold',
+  },
+];
 
-function formatRupiah(amount) {
+function formatRupiahCompact(amount) {
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
     currency: 'IDR',
     maximumFractionDigits: 0,
-  }).format(amount ?? 0);
+  })
+    .format(amount ?? 0)
+    .replace(/\s+/g, '');
+}
+
+function formatShortDateTime(value) {
+  if (!value) return '-';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '-';
+  const datePart = new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+  }).format(d);
+  const timePart = new Intl.DateTimeFormat('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(d);
+  return `${datePart}, ${timePart}`;
+}
+
+function isRoomConfirmed(room) {
+  return (
+    room?.verification_status === 'verified' &&
+    (room?.status === 'available' || room?.status === 'occupied')
+  );
 }
 
 export default function AdminRoomsPage() {
@@ -41,10 +83,10 @@ export default function AdminRoomsPage() {
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
 
   const [updatingStatusId, setUpdatingStatusId] = useState(null);
-  const [modalState, setModalState] = useState(null); // { mode: 'create' | 'edit', room: Room | null, initialPhotoError?: string }
+  const [modalState, setModalState] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -137,10 +179,50 @@ export default function AdminRoomsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const counts = useMemo(() => {
+    let available = 0;
+    let occupied = 0;
+    let unconfirmed = 0;
+    let verified = 0;
+    let drafts = 0;
+
+    for (const room of rooms) {
+      if (room.verification_status === 'verified') {
+        verified += 1;
+      } else {
+        drafts += 1;
+      }
+      if (!isRoomConfirmed(room)) {
+        unconfirmed += 1;
+      } else if (room.status === 'available') {
+        available += 1;
+      } else {
+        occupied += 1;
+      }
+    }
+
+    return {
+      all: rooms.length,
+      available,
+      occupied,
+      unconfirmed,
+      verified,
+      drafts,
+    };
+  }, [rooms]);
+
   const filteredRooms = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return rooms.filter((room) => {
-      if (statusFilter && room.status !== statusFilter) return false;
+      if (statusFilter === 'available' && !(isRoomConfirmed(room) && room.status === 'available')) {
+        return false;
+      }
+      if (statusFilter === 'occupied' && !(isRoomConfirmed(room) && room.status === 'occupied')) {
+        return false;
+      }
+      if (statusFilter === 'unconfirmed' && isRoomConfirmed(room)) {
+        return false;
+      }
       if (!q) return true;
       return (
         room.code.toLowerCase().includes(q) ||
@@ -151,7 +233,7 @@ export default function AdminRoomsPage() {
   }, [rooms, searchQuery, statusFilter]);
 
   async function handleStatusChange(room, nextStatus) {
-    if (nextStatus === room.status) return;
+    if (nextStatus === room.status || updatingStatusId === room.id) return;
     setActionError('');
     setNotice('');
     setUpdatingStatusId(room.id);
@@ -237,13 +319,15 @@ export default function AdminRoomsPage() {
 
   return (
     <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
+      {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F1E4B] tracking-tight">
-            Kelola kamar
+            Kamar
           </h1>
           <p className="text-sm text-[#475569] mt-0.5">
-            Tambah, ubah status, edit informasi, unggah foto, atau hapus kamar kost.
+            {counts.verified} kamar di katalog
+            {counts.drafts > 0 ? ` · ${counts.drafts} draf` : '.'}
           </p>
         </div>
 
@@ -254,7 +338,7 @@ export default function AdminRoomsPage() {
             setNotice('');
             setModalState({ mode: 'create', room: null });
           }}
-          className="inline-flex items-center gap-1.5 min-h-11 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-bold px-4 py-2.5 rounded-xl transition-colors"
+          className="inline-flex items-center gap-1.5 min-h-11 bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white text-sm font-bold px-4 py-2.5 rounded-xl transition-colors"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           <span>Tambah kamar</span>
@@ -264,7 +348,7 @@ export default function AdminRoomsPage() {
       {notice && (
         <div
           role="status"
-          className="mt-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-800"
+          className="mt-4 p-3.5 rounded-2xl bg-[#ECFDF3] border border-[#BBF7D0] text-xs sm:text-sm font-medium text-[#166534]"
         >
           {notice}
         </div>
@@ -273,224 +357,244 @@ export default function AdminRoomsPage() {
       {actionError && (
         <div
           role="alert"
-          className="mt-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-700"
+          className="mt-4 p-3.5 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] text-xs sm:text-sm font-medium text-[#991B1B]"
         >
           {actionError}
         </div>
       )}
 
-      {/* Filter & Pencarian */}
+      {/* Filter Pills + Pencarian Ringkas */}
       {!loading && !error && rooms.length > 0 && (
-        <div className="mt-4 bg-white rounded-2xl border border-slate-200 p-3.5 flex flex-col sm:flex-row gap-2.5">
-          <div className="relative flex-1">
-            <label htmlFor="admin-room-search" className="sr-only">
-              Cari kode atau tipe kamar
-            </label>
-            <Search
-              className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-              aria-hidden="true"
-            />
-            <input
-              id="admin-room-search"
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari kode kamar, tipe, atau bangunan..."
-              className="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500"
-            />
+        <div className="mt-4 space-y-3">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div role="tablist" aria-label="Filter status kamar" className="flex flex-wrap gap-2">
+              {[
+                { key: 'all', label: `Semua ${counts.all}` },
+                { key: 'available', label: `Tersedia ${counts.available}` },
+                { key: 'occupied', label: `Terisi ${counts.occupied}` },
+                { key: 'unconfirmed', label: `Belum ${counts.unconfirmed}` },
+              ].map((tab) => {
+                const selected = statusFilter === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setStatusFilter(tab.key)}
+                    className={`min-h-10 px-4 py-1.5 rounded-full text-xs font-bold border transition-colors ${
+                      selected
+                        ? 'bg-[#EEF4FF] border-[#2563EB] text-[#1D4ED8]'
+                        : 'bg-white border-[#CBD5E1] text-[#0F1E4B] hover:bg-[#F8FAFC]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="relative md:w-64">
+              <label htmlFor="admin-room-search" className="sr-only">
+                Cari kode, tipe, atau bangunan kamar
+              </label>
+              <Search
+                className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                id="admin-room-search"
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cari kode atau tipe..."
+                className="w-full min-h-10 text-xs sm:text-sm bg-white border border-[#CBD5E1] rounded-xl pl-9 pr-3 py-2 text-[#0F1E4B] placeholder:text-[#64748B] focus:border-[#2563EB]"
+              />
+            </div>
           </div>
 
-          <div className="sm:w-52">
-            <label htmlFor="admin-room-status-filter" className="sr-only">
-              Filter status kamar
-            </label>
-            <select
-              id="admin-room-status-filter"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500"
-            >
-              <option value="">Semua Status ({rooms.length})</option>
-              {ROOM_STATUS_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <p className="text-xs text-[#475569]">
+            Ketuk status untuk mengubah langsung. Ketuk tombol edit untuk ubah data dan foto.
+          </p>
         </div>
       )}
 
       {/* Konten Utama */}
       {loading ? (
-        <div className="mt-5 bg-white rounded-2xl border border-slate-200 p-10 flex flex-col items-center justify-center text-slate-500">
-          <Loader2 className="w-7 h-7 animate-spin text-sky-600 mb-2" aria-hidden="true" />
-          <p className="text-sm font-medium">Memuat data kamar...</p>
+        <div className="mt-5 bg-white rounded-2xl border border-[#E2E8F0] p-10 flex flex-col items-center justify-center text-[#475569] shadow-[var(--shadow-card)]">
+          <Loader2 className="w-7 h-7 animate-spin text-[#2563EB] mb-2" aria-hidden="true" />
+          <p className="text-sm font-semibold">Memuat data kamar...</p>
         </div>
       ) : error ? (
-        <div className="mt-5 bg-white rounded-2xl border border-rose-200 p-8 text-center">
-          <AlertCircle className="w-10 h-10 text-rose-500 mx-auto mb-2" aria-hidden="true" />
-          <p role="alert" className="font-semibold text-slate-800">
+        <div className="mt-5 bg-white rounded-2xl border border-[#FECACA] p-8 text-center shadow-[var(--shadow-card)]">
+          <AlertCircle className="w-10 h-10 text-[#DC2626] mx-auto mb-2" aria-hidden="true" />
+          <p role="alert" className="font-bold text-[#0F1E4B]">
             {error}
           </p>
           <button
             type="button"
             onClick={() => loadRooms()}
-            className="mt-4 inline-flex items-center gap-1.5 bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors cursor-pointer"
+            className="mt-4 inline-flex items-center gap-1.5 min-h-11 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-bold px-4 py-2 rounded-xl transition-colors"
           >
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
-            <span>Coba Lagi</span>
+            <span>Coba lagi</span>
           </button>
         </div>
       ) : filteredRooms.length === 0 ? (
-        <div className="mt-5 bg-white rounded-2xl border border-slate-200 p-8 text-center">
-          <p className="font-semibold text-slate-700">
+        <div className="mt-5 bg-white rounded-2xl border border-[#E2E8F0] p-8 text-center shadow-[var(--shadow-card)]">
+          <p className="font-bold text-[#0F1E4B]">
             {rooms.length === 0
               ? 'Belum ada data kamar.'
               : 'Tidak ada kamar yang cocok dengan pencarian atau filter.'}
           </p>
-          {rooms.length === 0 && (
-            <p className="text-xs text-slate-500 mt-1">
-              Klik tombol &quot;Tambah Kamar&quot; untuk menambahkan kamar pertama.
-            </p>
-          )}
+          <p className="text-xs text-[#475569] mt-1">
+            {rooms.length === 0
+              ? 'Klik tombol "Tambah kamar" untuk menambahkan kamar pertama.'
+              : 'Coba ubah tab status atau hapus kata kunci pencarian.'}
+          </p>
         </div>
       ) : (
-        <div className="mt-4 bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
-                  <th className="py-3 px-4">Kamar</th>
-                  <th className="py-3 px-4">Tipe &amp; Detail</th>
-                  <th className="py-3 px-4">Harga / Bulan</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
-                {filteredRooms.map((room) => {
-                  const coverUrl =
-                    room.photos?.find((p) => p.is_cover)?.url || room.photos?.[0]?.url || '';
-                  const isUpdating = updatingStatusId === room.id;
-                  const statusClass =
-                    STATUS_SELECT_STYLE[room.status] || STATUS_SELECT_STYLE.unconfirmed;
+        <div className="mt-4">
+          {/* Label Kolom Desktop */}
+          <div
+            aria-hidden="true"
+            className="hidden lg:grid lg:grid-cols-[minmax(200px,1.4fr)_minmax(115px,0.85fr)_minmax(265px,1.75fr)_minmax(120px,0.85fr)_auto] gap-4 px-4 pb-2 text-xs font-semibold text-[#475569]"
+          >
+            <span>Kamar</span>
+            <span>Harga</span>
+            <span>Status</span>
+            <span>Diperbarui</span>
+            <span className="w-[88px] text-right">Aksi</span>
+          </div>
 
-                  return (
-                    <tr key={room.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="py-3 px-4 align-middle">
-                        <div className="flex items-center gap-3">
-                          <div className="w-14 h-10 shrink-0 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center text-slate-400">
-                            {coverUrl ? (
-                              <img
-                                src={coverUrl}
-                                alt={`Sampul kamar ${room.code}`}
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <ImageOff className="w-4 h-4" aria-hidden="true" />
-                            )}
-                          </div>
-                          <div>
-                            <p className="font-bold text-slate-900">{room.code}</p>
-                            <p className="text-[11px] text-slate-500">
-                              {room.photos?.length || 0} foto
-                            </p>
-                          </div>
-                        </div>
-                      </td>
+          {/* Daftar Kartu Baris Kamar */}
+          <div className="space-y-2.5">
+            {filteredRooms.map((room) => {
+              const coverUrl =
+                room.photos?.find((p) => p.is_cover)?.url || room.photos?.[0]?.url || '';
+              const isUpdating = updatingStatusId === room.id;
 
-                      <td className="py-3 px-4 align-middle">
-                        <p className="font-semibold text-slate-800">{room.room_type}</p>
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
-                          <span className="capitalize text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">
-                            Bangunan {room.house}
+              return (
+                <article
+                  key={room.id}
+                  className="bg-white rounded-2xl border border-[#E2E8F0] px-4 py-3 shadow-[var(--shadow-card)] hover:border-[#BFD4FE] transition-colors grid grid-cols-1 lg:grid-cols-[minmax(200px,1.4fr)_minmax(115px,0.85fr)_minmax(265px,1.75fr)_minmax(120px,0.85fr)_auto] gap-3.5 lg:gap-4 items-start lg:items-center"
+                >
+                  {/* Kolom 1: Foto & Identitas Kamar */}
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-12 h-12 shrink-0 rounded-xl bg-[#EEF4FF] border border-[#DCE7FF] overflow-hidden flex items-center justify-center text-[#2563EB]">
+                      {coverUrl ? (
+                        <img
+                          src={coverUrl}
+                          alt={`Sampul kamar ${room.code}`}
+                          width={48}
+                          height={48}
+                          loading="lazy"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <ImageOff className="w-4 h-4" aria-hidden="true" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-extrabold text-[#0F1E4B] text-sm">{room.code}</span>
+                        <span className="text-xs text-[#475569] truncate">· {room.room_type}</span>
+                        {room.verification_status !== 'verified' && (
+                          <span className="text-[10px] font-bold bg-[#FEF3C7] text-[#92400E] px-1.5 py-0.5 rounded">
+                            Draf
                           </span>
-                          {room.has_ac && (
-                            <span className="inline-flex items-center gap-0.5 text-sky-700 bg-sky-50 px-2 py-0.5 rounded-md font-medium">
-                              <Snowflake className="w-3 h-3" aria-hidden="true" />
-                              AC
-                            </span>
-                          )}
-                          <span
-                            className={`px-2 py-0.5 rounded-md font-medium ${
-                              room.verification_status === 'verified'
-                                ? 'bg-emerald-50 text-emerald-700'
-                                : 'bg-slate-100 text-slate-600'
+                        )}
+                      </div>
+                      <p className="text-xs text-[#475569] mt-0.5 truncate">
+                        {room.has_ac ? 'Dengan AC' : 'Tanpa AC'} · {room.house}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Kolom 2: Harga */}
+                  <div className="flex items-baseline justify-between lg:block">
+                    <span className="text-xs font-semibold text-[#475569] lg:hidden">Harga</span>
+                    <div>
+                      <p className="text-sm font-extrabold text-[#1D4ED8] tabular-nums leading-tight">
+                        {formatRupiahCompact(room.price_monthly)}
+                      </p>
+                      <p className="text-[11px] font-medium text-[#475569]">per bulan</p>
+                    </div>
+                  </div>
+
+                  {/* Kolom 3: 3-Segment Quick Status Toggle */}
+                  <div className="flex items-center gap-2 w-full lg:w-auto">
+                    <div
+                      role="group"
+                      aria-label={`Ubah status kamar ${room.code}`}
+                      className="w-full sm:w-auto grid grid-cols-3 lg:inline-flex items-center p-1 rounded-xl border border-[#CBD5E1] bg-white gap-1"
+                    >
+                      {STATUS_SEGMENTS.map(({ value, label, Icon, activeClass }) => {
+                        const active = room.status === value;
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            disabled={isUpdating}
+                            aria-pressed={active}
+                            onClick={() => handleStatusChange(room, value)}
+                            className={`min-h-9 px-2.5 py-1.5 rounded-lg border text-xs inline-flex items-center justify-center gap-1 transition-colors disabled:opacity-60 ${
+                              active
+                                ? activeClass
+                                : 'border-transparent text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F1E4B] font-medium'
                             }`}
                           >
-                            {room.verification_status === 'verified' ? 'Publik' : 'Draft'}
-                          </span>
-                        </div>
-                      </td>
-
-                      <td className="py-3 px-4 align-middle whitespace-nowrap font-semibold text-slate-900">
-                        {formatRupiah(room.price_monthly)}
-                      </td>
-
-                      <td className="py-3 px-4 align-middle">
-                        <div className="inline-flex items-center gap-1.5">
-                          <label htmlFor={`status-${room.id}`} className="sr-only">
-                            Ubah status kamar {room.code}
-                          </label>
-                          <select
-                            id={`status-${room.id}`}
-                            value={room.status}
-                            disabled={isUpdating}
-                            onChange={(e) => handleStatusChange(room, e.target.value)}
-                            className={`text-xs font-semibold rounded-lg border px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-sky-500/30 disabled:opacity-60 cursor-pointer ${statusClass}`}
-                          >
-                            {ROOM_STATUS_OPTIONS.map((opt) => (
-                              <option
-                                key={opt.value}
-                                value={opt.value}
-                                className="bg-white text-slate-900"
-                              >
-                                {opt.label}
-                              </option>
-                            ))}
-                          </select>
-                          {isUpdating && (
-                            <Loader2
-                              className="w-3.5 h-3.5 animate-spin text-sky-600"
-                              aria-label="Menyimpan status"
-                            />
-                          )}
-                        </div>
-                      </td>
-
-                      <td className="py-3 px-4 align-middle text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActionError('');
-                              setNotice('');
-                              setModalState({ mode: 'edit', room });
-                            }}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 px-2.5 py-1.5 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500/30 cursor-pointer"
-                          >
-                            <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Edit</span>
+                            <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <span>{label}</span>
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActionError('');
-                              setDeleteTarget(room);
-                            }}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 bg-white hover:bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-rose-500/30 cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                            <span>Hapus</span>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        );
+                      })}
+                    </div>
+                    {isUpdating && (
+                      <Loader2
+                        className="w-4 h-4 animate-spin text-[#2563EB] shrink-0"
+                        aria-label="Menyimpan status"
+                      />
+                    )}
+                  </div>
+
+                  {/* Kolom 4: Diperbarui */}
+                  <div className="flex items-center justify-between lg:block text-xs text-[#475569]">
+                    <span className="font-semibold lg:hidden">Diperbarui</span>
+                    <span>Diperbarui {formatShortDateTime(room.updated_at)}</span>
+                  </div>
+
+                  {/* Kolom 5: Aksi Edit & Hapus */}
+                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#F1F5F9] lg:pt-0 lg:border-t-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActionError('');
+                        setNotice('');
+                        setModalState({ mode: 'edit', room });
+                      }}
+                      aria-label={`Edit kamar ${room.code}`}
+                      title={`Edit kamar ${room.code}`}
+                      className="min-w-10 min-h-10 inline-flex items-center justify-center rounded-xl bg-[#EEF4FF] hover:bg-[#DCE7FF] text-[#1D4ED8] transition-colors"
+                    >
+                      <Pencil className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActionError('');
+                        setDeleteTarget(room);
+                      }}
+                      aria-label={`Hapus kamar ${room.code}`}
+                      title={`Hapus kamar ${room.code}`}
+                      className="min-w-10 min-h-10 inline-flex items-center justify-center rounded-xl bg-white hover:bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA] transition-colors"
+                    >
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </div>
       )}
@@ -516,23 +620,23 @@ export default function AdminRoomsPage() {
       {/* Dialog Konfirmasi Hapus Kamar */}
       {deleteTarget && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0F1E4B]/50 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-room-title"
         >
-          <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 p-5 shadow-xl">
-            <h2 id="delete-room-title" className="text-base font-bold text-slate-900">
+          <div className="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[var(--shadow-floating)]">
+            <h2 id="delete-room-title" className="text-base font-extrabold text-[#0F1E4B]">
               Hapus Kamar {deleteTarget.code}?
             </h2>
-            <p className="mt-1.5 text-sm text-slate-600">
-              Data kamar <strong>{deleteTarget.code}</strong> ({deleteTarget.room_type}) beserta seluruh
-              fotonya akan dihapus secara permanen.
+            <p className="mt-1.5 text-sm text-[#475569]">
+              Data kamar <strong className="text-[#0F1E4B]">{deleteTarget.code}</strong> (
+              {deleteTarget.room_type}) beserta seluruh fotonya akan dihapus secara permanen.
             </p>
             {actionError && (
               <p
                 role="alert"
-                className="mt-3 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700"
+                className="mt-3 p-2.5 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#991B1B]"
               >
                 {actionError}
               </p>
@@ -542,7 +646,7 @@ export default function AdminRoomsPage() {
                 type="button"
                 onClick={() => setDeleteTarget(null)}
                 disabled={deleting}
-                className="text-sm font-semibold text-slate-700 hover:bg-slate-100 border border-slate-200 px-4 py-2 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500/30 cursor-pointer"
+                className="min-h-11 text-sm font-semibold text-[#0F1E4B] hover:bg-[#F8FAFC] border border-[#CBD5E1] px-4 py-2 rounded-xl transition-colors"
               >
                 Batal
               </button>
@@ -550,7 +654,7 @@ export default function AdminRoomsPage() {
                 type="button"
                 onClick={handleConfirmDelete}
                 disabled={deleting}
-                className="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-rose-500/40 cursor-pointer"
+                className="min-h-11 inline-flex items-center gap-1.5 bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-bold px-4 py-2 rounded-xl transition-colors"
               >
                 {deleting && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
                 <span>{deleting ? 'Menghapus...' : 'Hapus Kamar'}</span>
