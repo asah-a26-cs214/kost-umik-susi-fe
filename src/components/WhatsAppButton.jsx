@@ -39,7 +39,7 @@ export default function WhatsAppButton({ room, className = '', iconOnlyMobile = 
         type="button"
         disabled
         aria-label="Memuat WhatsApp"
-        className={`inline-flex items-center justify-center gap-2 ${sizeClasses} bg-[#16A34A]/60 text-white font-semibold rounded-xl cursor-wait ${className}`}
+        className={`inline-flex items-center justify-center gap-2 ${sizeClasses} bg-[#2563EB]/60 text-white font-semibold rounded-xl cursor-wait ${className}`}
       >
         <WhatsAppIcon className="w-5 h-5" />
         <span className={labelClasses}>Memuat WhatsApp...</span>
@@ -79,7 +79,7 @@ export default function WhatsAppButton({ room, className = '', iconOnlyMobile = 
       aria-label="Tanya pengelola via WhatsApp"
       title="Tanya pengelola via WhatsApp"
       onClick={() => trackRoomEvent(room.code, 'wa_click')}
-      className={`inline-flex items-center justify-center gap-2 ${sizeClasses} bg-[#16A34A] hover:bg-[#15803D] active:bg-[#166534] text-white font-bold rounded-xl shadow-xs transition-colors ${className}`}
+      className={`inline-flex items-center justify-center gap-2 ${sizeClasses} bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white font-bold rounded-xl shadow-xs transition-colors ${className}`}
     >
       <WhatsAppIcon className="w-5 h-5" />
       <span className={labelClasses}>Tanya pengelola via WhatsApp</span>
