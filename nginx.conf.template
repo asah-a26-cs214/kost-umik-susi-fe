@@ -10,6 +10,23 @@ server {
         add_header Cache-Control "public, immutable";
     }
 
+    location @share_proxy {
+        rewrite ^/(.*)$ /share/$1 break;
+        proxy_pass ${API_UPSTREAM_URL};
+        proxy_ssl_server_name on;
+        proxy_set_header Host $proxy_host;
+        proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+        proxy_set_header X-Forwarded-Host $host;
+    }
+
+    location ~ ^/(kamar/[^/]+)?$ {
+        error_page 418 = @share_proxy;
+        if ($http_user_agent ~* "(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|Discordbot|LinkedInBot)") {
+            return 418;
+        }
+        try_files $uri $uri/ /index.html;
+    }
+
     location / {
         try_files $uri $uri/ /index.html;
     }

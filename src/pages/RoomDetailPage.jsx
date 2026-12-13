@@ -89,6 +89,15 @@ export default function RoomDetailPage() {
     };
   }, [code, reloadToken]);
 
+  useEffect(() => {
+    if (!room) return;
+    const prevTitle = document.title;
+    document.title = `Kamar ${room.code} (${room.room_type}) | Kost Umik Susi`;
+    return () => {
+      document.title = prevTitle;
+    };
+  }, [room]);
+
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4 text-slate-500">
