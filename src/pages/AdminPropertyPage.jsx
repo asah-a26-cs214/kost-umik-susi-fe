@@ -131,14 +131,16 @@ export default function AdminPropertyPage() {
     : '-';
 
   const inputBase =
-    'w-full text-sm bg-white border rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500';
-  const inputBorder = (field) => (fieldErrors[field] ? 'border-rose-400' : 'border-slate-300');
+    'w-full text-sm bg-white border rounded-xl px-3.5 py-2.5 text-[#0F1E4B] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]';
+  const inputBorder = (field) => (fieldErrors[field] ? 'border-rose-400' : 'border-[#CBD5E1]');
 
   return (
-    <main className="max-w-3xl mx-auto px-4 py-6">
+    <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
       <div>
-        <h1 className="text-xl font-bold text-slate-900">Pengaturan Info Kost</h1>
-        <p className="text-sm text-slate-500 mt-0.5">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F1E4B] tracking-tight">
+          Profil kost
+        </h1>
+        <p className="text-sm text-[#475569] mt-0.5">
           Informasi nama, alamat, lokasi peta, dan kontak WhatsApp yang tampil di katalog publik.
           Terakhir diperbarui: {formattedUpdatedAt}
         </p>
@@ -358,7 +360,7 @@ export default function AdminPropertyPage() {
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500/40 cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-11 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-sm font-bold px-5 py-2.5 rounded-xl transition-colors"
             >
               {saving ? (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />

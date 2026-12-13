@@ -1,26 +1,107 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Loader2, AlertCircle, ArrowRight, RotateCcw, BedDouble, Info } from 'lucide-react';
-import { getAdminSummary } from '../api/admin';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useOutletContext } from 'react-router-dom';
+import {
+  Loader2,
+  AlertCircle,
+  RotateCcw,
+  Plus,
+  Check,
+  Lock,
+  HelpCircle,
+  Globe,
+  Pencil,
+  ImageOff,
+  ChevronRight,
+  Clock,
+  Share2,
+  ExternalLink,
+  Star,
+} from 'lucide-react';
+import { getAdminProperty, getAdminRooms, getAdminSummary } from '../api/admin';
+import { getPopularRooms } from '../services/api';
 import { getAdminErrorMessage } from '../utils/adminError';
 import { getUnconfirmedReasons } from '../utils/summarizeRooms';
 
-const CARDS = [
-  { key: 'total_active', label: 'Total Kamar Aktif', color: 'text-slate-900' },
-  { key: 'available', label: 'Tersedia', color: 'text-emerald-700' },
-  { key: 'occupied', label: 'Terisi', color: 'text-rose-700' },
-  { key: 'unconfirmed', label: 'Belum Terkonfirmasi', color: 'text-amber-700' },
-];
+const STATUS_BADGE = {
+  available: {
+    label: 'Tersedia',
+    className: 'bg-[#ECFDF3] text-[#166534] border-[#BBF7D0]',
+    Icon: Check,
+  },
+  occupied: {
+    label: 'Terisi',
+    className: 'bg-[#EEF2F7] text-[#475569] border-[#CBD5E1]',
+    Icon: Lock,
+  },
+  unconfirmed: {
+    label: 'Belum terkonfirmasi',
+    className: 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]',
+    Icon: HelpCircle,
+  },
+};
 
-const CHART_SEGMENTS = [
-  { key: 'available', label: 'Tersedia', barClass: 'bg-emerald-500', dotClass: 'bg-emerald-500' },
-  { key: 'occupied', label: 'Terisi', barClass: 'bg-rose-500', dotClass: 'bg-rose-500' },
-  { key: 'unconfirmed', label: 'Belum Terkonfirmasi', barClass: 'bg-amber-400', dotClass: 'bg-amber-400' },
-];
+function formatRupiahCompact(amount) {
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0,
+  })
+    .format(amount ?? 0)
+    .replace(/\s+/g, '');
+}
+
+function formatLongDateTime(value) {
+  if (!value) return '-';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '-';
+  const datePart = new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(d);
+  const timePart = new Intl.DateTimeFormat('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(d);
+  return `${datePart} pukul ${timePart} WIB`;
+}
+
+function formatShortDateTime(value) {
+  if (!value) return '-';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '-';
+  const datePart = new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+  }).format(d);
+  const timePart = new Intl.DateTimeFormat('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(d);
+  return `${datePart}, ${timePart}`;
+}
+
+function isRoomConfirmed(room) {
+  return (
+    room?.verification_status === 'verified' &&
+    (room?.status === 'available' || room?.status === 'occupied')
+  );
+}
 
 export default function DashboardPage() {
+  const outletContext = useOutletContext() || {};
+  const openShareModal = outletContext.openShareModal;
+
   const [summary, setSummary] = useState(null);
   const [unconfirmedRooms, setUnconfirmedRooms] = useState([]);
+  const [rooms, setRooms] = useState([]);
+  const [property, setProperty] = useState(null);
+  const [popularRooms, setPopularRooms] = useState([]);
+  const [popularMeta, setPopularMeta] = useState(null);
+  const [computedAt, setComputedAt] = useState(null);
+  const [activeTab, setActiveTab] = useState('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadToken, setReloadToken] = useState(0);
@@ -28,12 +109,28 @@ export default function DashboardPage() {
   useEffect(() => {
     let active = true;
 
-    async function loadSummary() {
+    async function loadDashboard() {
       try {
-        const result = await getAdminSummary();
+        const [summaryRes, roomsData, propertyData, popularRes] = await Promise.all([
+          getAdminSummary(),
+          getAdminRooms().catch(() => []),
+          getAdminProperty().catch(() => null),
+          getPopularRooms().catch(() => ({ rooms: [], meta: null })),
+        ]);
+
         if (active) {
-          setSummary(result.summary);
-          setUnconfirmedRooms(result.unconfirmedRooms);
+          setSummary(summaryRes.summary);
+          setUnconfirmedRooms(summaryRes.unconfirmedRooms);
+          setRooms(Array.isArray(roomsData) ? roomsData : []);
+          setProperty(propertyData);
+          const popList = Array.isArray(popularRes?.rooms)
+            ? popularRes.rooms
+            : Array.isArray(popularRes?.data)
+              ? popularRes.data
+              : [];
+          setPopularRooms(popList);
+          setPopularMeta(popularRes?.meta ?? null);
+          setComputedAt(new Date().toISOString());
           setError('');
         }
       } catch (err) {
@@ -47,7 +144,7 @@ export default function DashboardPage() {
       }
     }
 
-    loadSummary();
+    loadDashboard();
     return () => {
       active = false;
     };
@@ -59,179 +156,540 @@ export default function DashboardPage() {
     setReloadToken((prev) => prev + 1);
   }
 
+  const activeRooms = useMemo(
+    () => rooms.filter((r) => r.is_active !== false),
+    [rooms],
+  );
+
+  const draftRooms = useMemo(
+    () => activeRooms.filter((r) => r.verification_status !== 'verified'),
+    [activeRooms],
+  );
+
+  const verifiedActiveCount = useMemo(() => {
+    if (activeRooms.length > 0) {
+      return activeRooms.filter((r) => r.verification_status === 'verified').length;
+    }
+    return (summary?.available ?? 0) + (summary?.occupied ?? 0);
+  }, [activeRooms, summary]);
+
+  const sortedRooms = useMemo(() => {
+    return [...activeRooms].sort((a, b) => {
+      const ta = a.updated_at ? new Date(a.updated_at).getTime() : 0;
+      const tb = b.updated_at ? new Date(b.updated_at).getTime() : 0;
+      return tb - ta;
+    });
+  }, [activeRooms]);
+
+  const tabCounts = useMemo(() => {
+    let available = 0;
+    let occupied = 0;
+    let unconfirmed = 0;
+    for (const r of activeRooms) {
+      if (!isRoomConfirmed(r)) {
+        unconfirmed += 1;
+      } else if (r.status === 'available') {
+        available += 1;
+      } else {
+        occupied += 1;
+      }
+    }
+    return { all: activeRooms.length, available, occupied, unconfirmed };
+  }, [activeRooms]);
+
+  const filteredTableRooms = useMemo(() => {
+    return sortedRooms
+      .filter((r) => {
+        if (activeTab === 'available') return isRoomConfirmed(r) && r.status === 'available';
+        if (activeTab === 'occupied') return isRoomConfirmed(r) && r.status === 'occupied';
+        if (activeTab === 'unconfirmed') return !isRoomConfirmed(r);
+        return true;
+      })
+      .slice(0, 6);
+  }, [sortedRooms, activeTab]);
+
+  const attentionItems = useMemo(() => {
+    const items = [];
+    if (unconfirmedRooms.length > 0) {
+      const previewCodes = unconfirmedRooms
+        .slice(0, 3)
+        .map((item) => {
+          const reasons = getUnconfirmedReasons(item);
+          return reasons.length > 0 ? `${item.code} (${reasons.join(', ')})` : item.code;
+        })
+        .join(', ');
+      const extra = unconfirmedRooms.length > 3 ? ` +${unconfirmedRooms.length - 3} lainnya` : '';
+      items.push({
+        id: 'unconfirmed',
+        icon: HelpCircle,
+        title: `${unconfirmedRooms.length} kamar belum terkonfirmasi`,
+        subtitle: `Perbarui status atau publikasikan draf di halaman Kamar: ${previewCodes}${extra}.`,
+        to: '/admin/kamar',
+      });
+    }
+    if (property && (!property.whatsapp_number || !property.maps_url)) {
+      items.push({
+        id: 'property-incomplete',
+        icon: Clock,
+        title: 'Profil kost belum lengkap',
+        subtitle: 'Lengkapi nomor WhatsApp atau tautan Google Maps di Profil kost.',
+        to: '/admin/properti',
+      });
+    }
+    if ((summary?.available ?? 0) > 0 && openShareModal) {
+      items.push({
+        id: 'share-available',
+        icon: Share2,
+        title: `${summary.available} kamar tersedia siap dibagikan`,
+        subtitle: 'Bagikan tautan atau kode QR katalog ke calon penghuni.',
+        onClick: openShareModal,
+      });
+    }
+    return items;
+  }, [unconfirmedRooms, property, summary, openShareModal]);
+
+  const maxPopularScore = useMemo(() => {
+    const vals = popularRooms
+      .map((r) => Number(r.popularity?.value ?? 0))
+      .filter((n) => Number.isFinite(n) && n > 0);
+    return vals.length > 0 ? Math.max(...vals) : 0;
+  }, [popularRooms]);
+
   const totalActive = summary?.total_active ?? 0;
-  const updatedAt = summary?.last_updated
-    ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(
-        new Date(summary.last_updated),
-      )
-    : '-';
 
   return (
-    <main className="max-w-5xl mx-auto px-4 py-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
+      {/* Header Baris Atas */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Dashboard Ringkasan</h1>
-          <p className="text-sm text-slate-500 mt-0.5">Terakhir diperbarui: {updatedAt}</p>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F1E4B] tracking-tight">
+            Ringkasan kamar
+          </h1>
+          <p className="text-sm text-[#475569] mt-0.5">Kamar yang tampil di katalog.</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            to="/admin/kamar"
-            className="inline-flex items-center gap-1.5 bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500/40"
-          >
-            <BedDouble className="w-4 h-4" aria-hidden="true" />
-            <span>Kelola Kamar</span>
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
-          </Link>
-          <Link
-            to="/admin/properti"
-            className="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-semibold px-4 py-2 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500/30"
-          >
-            <Info className="w-4 h-4" aria-hidden="true" />
-            <span>Info Kost</span>
-          </Link>
-        </div>
+        <Link
+          to="/admin/kamar?tambah=1"
+          className="inline-flex items-center justify-center gap-1.5 min-h-11 bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white text-sm font-bold px-4 py-2.5 rounded-xl transition-colors"
+        >
+          <Plus className="w-4 h-4" aria-hidden="true" />
+          <span>Tambah kamar</span>
+        </Link>
       </div>
 
       {loading ? (
-        <div className="mt-5 bg-white rounded-2xl border border-slate-200 p-10 flex flex-col items-center justify-center text-slate-500">
-          <Loader2 className="w-7 h-7 animate-spin text-sky-600 mb-2" aria-hidden="true" />
-          <p className="text-sm font-medium">Memuat ringkasan kamar...</p>
+        <div className="mt-6 bg-white rounded-2xl border border-[#E2E8F0] p-12 flex flex-col items-center justify-center text-[#475569] shadow-[var(--shadow-card)]">
+          <Loader2 className="w-7 h-7 animate-spin text-[#2563EB] mb-2" aria-hidden="true" />
+          <p className="text-sm font-semibold">Memuat ringkasan kamar...</p>
         </div>
       ) : error ? (
-        <div className="mt-5 bg-white rounded-2xl border border-rose-200 p-8 text-center">
-          <AlertCircle className="w-10 h-10 text-rose-500 mx-auto mb-2" aria-hidden="true" />
-          <p role="alert" className="font-semibold text-slate-800">
+        <div className="mt-6 bg-white rounded-2xl border border-[#FECACA] p-8 text-center shadow-[var(--shadow-card)]">
+          <AlertCircle className="w-10 h-10 text-[#DC2626] mx-auto mb-2" aria-hidden="true" />
+          <p role="alert" className="font-bold text-[#0F1E4B]">
             {error}
           </p>
           <button
             type="button"
             onClick={handleRetry}
-            className="mt-4 inline-flex items-center gap-1.5 bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500/40 cursor-pointer"
+            className="mt-4 inline-flex items-center gap-1.5 min-h-11 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-bold px-4 py-2 rounded-xl transition-colors"
           >
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
-            <span>Coba Lagi</span>
+            <span>Coba lagi</span>
           </button>
         </div>
       ) : (
         <>
           {totalActive === 0 && (
-            <p className="mt-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+            <div className="mt-5 p-4 rounded-2xl bg-[#FEF3C7] border border-[#FDE68A] text-sm text-[#92400E]">
               Belum ada data kamar aktif. Mulai tambahkan kamar melalui halaman{' '}
-              <Link to="/admin/kamar" className="font-semibold underline">
-                Kelola Kamar
+              <Link to="/admin/kamar?tambah=1" className="font-bold underline">
+                Kamar
               </Link>
               .
-            </p>
+            </div>
           )}
 
-          {/* 4 Kartu Ringkasan */}
-          <dl className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {CARDS.map(({ key, label, color }) => (
-              <div key={key} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
-                <dt className="text-xs text-slate-500">{label}</dt>
-                <dd className={`mt-1 text-3xl font-extrabold ${color}`}>{summary?.[key] ?? 0}</dd>
-              </div>
-            ))}
-          </dl>
+          {/* Grid Metrik Atas (3 Kartu Status + 1 Kartu Ringkasan Tayang) */}
+          <div className="mt-5 grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
+            <div className="xl:col-span-9 flex flex-col justify-between">
+              <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[var(--shadow-card)]">
+                  <span className="w-9 h-9 rounded-full bg-[#ECFDF3] text-[#166534] inline-flex items-center justify-center">
+                    <Check className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <dd className="mt-4 text-3xl font-extrabold text-[#0F1E4B] tabular-nums">
+                    {summary?.available ?? 0}
+                  </dd>
+                  <dt className="mt-1 text-xs font-semibold text-[#475569]">Tersedia</dt>
+                </div>
 
-          {/* Grafik Sederhana Komposisi Status Kamar */}
-          {totalActive > 0 && (
+                <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[var(--shadow-card)]">
+                  <span className="w-9 h-9 rounded-full bg-[#FEF3C7] text-[#92400E] inline-flex items-center justify-center">
+                    <HelpCircle className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <dd className="mt-4 text-3xl font-extrabold text-[#0F1E4B] tabular-nums">
+                    {summary?.unconfirmed ?? 0}
+                  </dd>
+                  <dt className="mt-1 text-xs font-semibold text-[#475569]">
+                    Belum terkonfirmasi
+                  </dt>
+                </div>
+
+                <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[var(--shadow-card)]">
+                  <span className="w-9 h-9 rounded-full bg-[#EEF2F7] text-[#475569] inline-flex items-center justify-center">
+                    <Lock className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <dd className="mt-4 text-3xl font-extrabold text-[#0F1E4B] tabular-nums">
+                    {summary?.occupied ?? 0}
+                  </dd>
+                  <dt className="mt-1 text-xs font-semibold text-[#475569]">Terisi</dt>
+                </div>
+              </dl>
+
+              <p className="mt-3 text-xs text-[#475569]">
+                {draftRooms.length === 0
+                  ? 'Tidak ada draf.'
+                  : `${draftRooms.length} kamar masih berstatus draf (belum tampil di katalog publik).`}
+              </p>
+            </div>
+
+            {/* Kartu Samping Kanan (data nyata katalog tayang) */}
+            <div className="xl:col-span-3 bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[var(--shadow-card)] flex flex-col justify-between">
+              <div>
+                <span className="w-9 h-9 rounded-xl bg-[#EEF4FF] text-[#1D4ED8] inline-flex items-center justify-center">
+                  <Globe className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <p className="mt-3 text-3xl font-extrabold text-[#0F1E4B] tabular-nums">
+                  {verifiedActiveCount}
+                </p>
+                <p className="mt-0.5 text-sm font-bold text-[#0F1E4B]">Kamar tayang</p>
+                <p className="mt-1.5 text-xs text-[#475569] leading-relaxed">
+                  Kamar aktif berstatus terverifikasi yang tampil di katalog publik.
+                </p>
+              </div>
+              <p className="mt-3 pt-2.5 border-t border-[#F1F5F9] text-[11px] font-medium text-[#475569]">
+                Total kamar aktif: <strong className="text-[#0F1E4B]">{totalActive}</strong>
+              </p>
+            </div>
+          </div>
+
+          {/* Kartu Info Katalog & Stempel Waktu */}
+          <section
+            aria-label="Informasi katalog aktif"
+            className="mt-5 bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[var(--shadow-card)]"
+          >
+            <p className="text-base font-extrabold text-[#0F1E4B]">
+              <span className="text-xl tabular-nums">{verifiedActiveCount}</span> kamar di katalog
+            </p>
+            <p className="mt-0.5 text-xs text-[#475569]">
+              Kamar aktif yang sudah terverifikasi. Draf dan kamar tidak aktif tidak dihitung.
+            </p>
+
+            <div className="mt-4 pt-4 border-t border-[#F1F5F9] grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div>
+                <p className="text-[#475569]">Status terakhir diperbarui</p>
+                <p className="mt-0.5 font-bold text-[#0F1E4B]">
+                  {formatLongDateTime(summary?.last_updated)}
+                </p>
+              </div>
+              <div>
+                <p className="text-[#475569]">Angka dihitung</p>
+                <p className="mt-0.5 font-bold text-[#0F1E4B]">
+                  {formatLongDateTime(computedAt)}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* Kartu Daftar Kamar + Tab Filter */}
+          <section
+            aria-labelledby="dashboard-rooms-heading"
+            className="mt-5 bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-[var(--shadow-card)]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="dashboard-rooms-heading" className="text-base sm:text-lg font-extrabold text-[#0F1E4B]">
+                Kamar
+              </h2>
+              <Link
+                to="/admin/kamar"
+                className="min-h-11 inline-flex items-center text-sm font-bold text-[#1D4ED8] hover:text-[#1E40AF] hover:underline underline-offset-2"
+              >
+                Lihat semua
+              </Link>
+            </div>
+
+            {/* Pill Filter Tabs */}
+            <div role="tablist" aria-label="Filter status kamar" className="mt-2 flex flex-wrap gap-2">
+              {[
+                { key: 'all', label: `Semua ${tabCounts.all}` },
+                { key: 'available', label: `Tersedia ${tabCounts.available}` },
+                { key: 'occupied', label: `Terisi ${tabCounts.occupied}` },
+                { key: 'unconfirmed', label: `Belum ${tabCounts.unconfirmed}` },
+              ].map((tab) => {
+                const selected = activeTab === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setActiveTab(tab.key)}
+                    className={`min-h-10 px-3.5 py-1.5 rounded-full text-xs font-bold border transition-colors ${
+                      selected
+                        ? 'bg-[#EEF4FF] border-[#0F1E4B] text-[#0F1E4B]'
+                        : 'bg-white border-[#CBD5E1] text-[#334155] hover:bg-[#F8FAFC]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Tabel Kamar */}
+            {filteredTableRooms.length === 0 ? (
+              <p className="mt-5 py-6 text-center text-sm text-[#475569] bg-[#F8FAFC] rounded-xl border border-[#E2E8F0]">
+                Tidak ada kamar pada kategori ini.
+              </p>
+            ) : (
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-[#E2E8F0] text-xs font-semibold text-[#475569]">
+                      <th className="py-2.5 pr-4">Kamar</th>
+                      <th className="py-2.5 px-3">Harga</th>
+                      <th className="py-2.5 px-3">Status</th>
+                      <th className="py-2.5 px-3">Diperbarui</th>
+                      <th className="py-2.5 pl-3 text-right">
+                        <span className="sr-only">Aksi</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F1F5F9] text-sm">
+                    {filteredTableRooms.map((room) => {
+                      const coverUrl =
+                        room.photos?.find((p) => p.is_cover)?.url || room.photos?.[0]?.url || '';
+                      const effectiveStatus = isRoomConfirmed(room) ? room.status : 'unconfirmed';
+                      const badge = STATUS_BADGE[effectiveStatus] || STATUS_BADGE.unconfirmed;
+                      const BadgeIcon = badge.Icon;
+
+                      return (
+                        <tr key={room.id} className="hover:bg-[#F8FAFC] transition-colors">
+                          <td className="py-3 pr-4 align-middle">
+                            <div className="flex items-center gap-3 min-w-[200px]">
+                              <div className="w-10 h-10 shrink-0 rounded-xl bg-[#EEF4FF] border border-[#DCE7FF] overflow-hidden flex items-center justify-center text-[#2563EB]">
+                                {coverUrl ? (
+                                  <img
+                                    src={coverUrl}
+                                    alt={`Foto kamar ${room.code}`}
+                                    width={40}
+                                    height={40}
+                                    loading="lazy"
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <ImageOff className="w-4 h-4" aria-hidden="true" />
+                                )}
+                              </div>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <p className="font-extrabold text-[#0F1E4B] text-sm">
+                                    {room.code}
+                                  </p>
+                                  {room.verification_status !== 'verified' && (
+                                    <span className="text-[10px] font-bold bg-[#FEF3C7] text-[#92400E] px-1.5 py-0.5 rounded">
+                                      Draf
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-xs text-[#475569] truncate">
+                                  {room.room_type} · {room.has_ac ? 'Dengan AC' : 'Tanpa AC'} ·{' '}
+                                  {room.house}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+
+                          <td className="py-3 px-3 align-middle whitespace-nowrap">
+                            <span className="font-extrabold text-[#1D4ED8] text-xs sm:text-sm tabular-nums">
+                              {formatRupiahCompact(room.price_monthly)}
+                            </span>
+                            <span className="text-xs text-[#475569]"> per bulan</span>
+                          </td>
+
+                          <td className="py-3 px-3 align-middle whitespace-nowrap">
+                            <span
+                              className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full border ${badge.className}`}
+                            >
+                              <BadgeIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>{badge.label}</span>
+                            </span>
+                          </td>
+
+                          <td className="py-3 px-3 align-middle whitespace-nowrap text-xs text-[#475569]">
+                            {formatShortDateTime(room.updated_at)}
+                          </td>
+
+                          <td className="py-3 pl-3 align-middle text-right">
+                            <Link
+                              to={`/admin/kamar?edit=${room.id}`}
+                              aria-label={`Edit kamar ${room.code}`}
+                              className="min-w-10 min-h-10 inline-flex items-center justify-center rounded-xl bg-[#EEF4FF] hover:bg-[#DCE7FF] text-[#1D4ED8] transition-colors"
+                            >
+                              <Pencil className="w-4 h-4" aria-hidden="true" />
+                            </Link>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          {/* Kartu Perlu Perhatian */}
+          {attentionItems.length > 0 && (
             <section
-              aria-label="Komposisi status kamar aktif"
-              className="mt-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs"
+              aria-labelledby="attention-heading"
+              className="mt-5 bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-[var(--shadow-card)]"
             >
               <div className="flex items-center justify-between gap-2 mb-3">
-                <h2 className="text-sm font-bold text-slate-900">Komposisi Status Kamar Aktif</h2>
-                <span className="text-xs text-slate-500">{totalActive} kamar aktif</span>
+                <h2 id="attention-heading" className="text-base sm:text-lg font-extrabold text-[#0F1E4B]">
+                  Perlu perhatian
+                </h2>
+                <span className="inline-flex items-center justify-center min-w-6 h-6 px-2 rounded-full bg-[#FACC15] text-[#0F1E4B] text-xs font-extrabold">
+                  {attentionItems.length}
+                </span>
               </div>
 
-              <div
-                className="w-full h-4 rounded-full bg-slate-100 overflow-hidden flex"
-                role="img"
-                aria-label={`Tersedia ${summary.available}, Terisi ${summary.occupied}, Belum Terkonfirmasi ${summary.unconfirmed} dari ${totalActive} kamar aktif`}
-              >
-                {CHART_SEGMENTS.map(({ key, label, barClass }) => {
-                  const count = summary?.[key] ?? 0;
-                  if (count <= 0) return null;
-                  const pct = (count / totalActive) * 100;
-                  return (
-                    <div
-                      key={key}
-                      style={{ width: `${pct}%` }}
-                      className={`${barClass} transition-all`}
-                      title={`${label}: ${count} kamar (${Math.round(pct)}%)`}
-                    />
-                  );
-                })}
-              </div>
-
-              <ul className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                {CHART_SEGMENTS.map(({ key, label, dotClass }) => {
-                  const count = summary?.[key] ?? 0;
-                  const pct = totalActive > 0 ? Math.round((count / totalActive) * 100) : 0;
-                  return (
-                    <li
-                      key={key}
-                      className="flex items-center justify-between rounded-xl bg-slate-50 border border-slate-100 px-3 py-2 text-xs"
-                    >
-                      <span className="inline-flex items-center gap-2 text-slate-700 font-medium">
-                        <span className={`w-2.5 h-2.5 rounded-full ${dotClass}`} aria-hidden="true" />
-                        {label}
-                      </span>
-                      <span className="font-bold text-slate-900">
-                        {count} <span className="font-normal text-slate-500">({pct}%)</span>
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
-
-          {/* Daftar Kamar Belum Terkonfirmasi (jika ada) */}
-          {unconfirmedRooms.length > 0 && (
-            <section
-              aria-label="Kamar perlu konfirmasi status"
-              className="mt-5 bg-amber-50 rounded-2xl border border-amber-200 p-4"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-sm font-bold text-amber-900">
-                    Kamar Belum Terkonfirmasi ({unconfirmedRooms.length})
-                  </h2>
-                  <p className="text-xs text-amber-800 mt-0.5">
-                    Perbarui status ketersediaan atau publikasikan kamar draft berikut di halaman Kelola Kamar agar informasi ketersediaan akurat.
-                  </p>
-                </div>
-                <Link
-                  to="/admin/kamar"
-                  className="text-xs font-semibold text-amber-900 hover:text-amber-950 underline"
-                >
-                  Perbarui sekarang
-                </Link>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {unconfirmedRooms.map((item) => {
-                  const reasons = getUnconfirmedReasons(item);
-                  return (
-                    <span
-                      key={item.code}
-                      className="inline-flex items-center gap-1.5 text-xs bg-white text-amber-900 border border-amber-200 px-2.5 py-1 rounded-lg font-medium"
-                    >
-                      <strong>{item.code}</strong>
-                      <span className="text-amber-700">· {item.room_type}</span>
-                      {reasons.length > 0 && (
-                        <span className="text-[11px] bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded font-semibold">
-                          {reasons.join(' · ')}
+              <div className="divide-y divide-[#F1F5F9]">
+                {attentionItems.map(({ id, icon: ItemIcon, title, subtitle, to, onClick }) => {
+                  const inner = (
+                    <>
+                      <div className="flex items-start gap-3 min-w-0">
+                        <span className="w-9 h-9 rounded-full bg-[#EEF4FF] text-[#1D4ED8] flex items-center justify-center shrink-0">
+                          <ItemIcon className="w-4 h-4" aria-hidden="true" />
                         </span>
-                      )}
-                    </span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-[#0F1E4B]">{title}</p>
+                          <p className="text-xs text-[#475569] mt-0.5">{subtitle}</p>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-[#475569] shrink-0" aria-hidden="true" />
+                    </>
+                  );
+
+                  if (to) {
+                    return (
+                      <Link
+                        key={id}
+                        to={to}
+                        className="py-3 flex items-center justify-between gap-3 hover:bg-[#F8FAFC] -mx-2 px-2 rounded-xl transition-colors"
+                      >
+                        {inner}
+                      </Link>
+                    );
+                  }
+
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={onClick}
+                      className="w-full text-left py-3 flex items-center justify-between gap-3 hover:bg-[#F8FAFC] -mx-2 px-2 rounded-xl transition-colors"
+                    >
+                      {inner}
+                    </button>
                   );
                 })}
               </div>
             </section>
           )}
+
+          {/* Kartu Paling Banyak Ditanyakan (hanya tampil jika data acuan resmi tersedia) */}
+          {popularRooms.length > 0 && (
+            <section
+              aria-labelledby="admin-popular-heading"
+              className="mt-5 bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-[var(--shadow-card)]"
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="w-8 h-8 rounded-full bg-[#FEF3C7] text-[#92400E] flex items-center justify-center shrink-0">
+                  <Star className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <h2 id="admin-popular-heading" className="text-base sm:text-lg font-extrabold text-[#0F1E4B]">
+                  Paling banyak ditanyakan
+                </h2>
+              </div>
+              <p className="mt-1.5 text-xs text-[#475569]">
+                Berdasarkan data acuan resmi yang disetujui pengelola
+                {popularMeta?.period ? ` (Periode ${popularMeta.period})` : ''}.
+              </p>
+
+              <div className="mt-4 space-y-3">
+                {popularRooms.map((room) => {
+                  const val = Number(room.popularity?.value ?? 0);
+                  const pct =
+                    maxPopularScore > 0 && val > 0
+                      ? Math.max(12, Math.round((val / maxPopularScore) * 100))
+                      : 100;
+                  return (
+                    <div key={room.id ?? room.code} className="flex items-center gap-3">
+                      <Link
+                        to={`/kamar/${room.code}`}
+                        className="w-12 shrink-0 text-xs font-extrabold text-[#0F1E4B] hover:text-[#1D4ED8]"
+                      >
+                        {room.code}
+                      </Link>
+                      <div className="flex-1 h-2.5 rounded-full bg-[#EEF4FF] overflow-hidden">
+                        <div
+                          style={{ width: `${pct}%` }}
+                          className="h-full rounded-full bg-[#2563EB]"
+                        />
+                      </div>
+                      <span className="w-16 shrink-0 text-right text-xs font-semibold text-[#475569] tabular-nums">
+                        {val > 0 ? `Skor ${val}` : `#${room.popularity?.rank ?? 1}`}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* Banner Promosikan Kamar Tersedia */}
+          <section
+            aria-labelledby="promo-heading"
+            className="mt-5 bg-gradient-to-r from-[#225CE6] to-[#1D4ED8] rounded-3xl p-6 text-white"
+          >
+            <h2 id="promo-heading" className="text-lg font-extrabold text-white">
+              Promosikan kamar tersedia
+            </h2>
+            <p className="mt-1 text-sm text-[#EFF6FF]">
+              Kirim daftar kamar tersedia ke grup kampus atau unduh kode QR katalog.
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-2.5">
+              {openShareModal && (
+                <button
+                  type="button"
+                  onClick={openShareModal}
+                  className="inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/30 text-sm font-bold transition-colors"
+                >
+                  <Share2 className="w-4 h-4" aria-hidden="true" />
+                  <span>Bagikan</span>
+                </button>
+              )}
+              <a
+                href="/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2 rounded-xl bg-white hover:bg-[#F8FAFC] text-[#0F1E4B] text-sm font-bold transition-colors"
+              >
+                <ExternalLink className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
+                <span>Lihat katalog</span>
+              </a>
+            </div>
+          </section>
         </>
       )}
     </main>
