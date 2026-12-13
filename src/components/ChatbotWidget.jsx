@@ -58,8 +58,19 @@ function createSessionId() {
   return `web-${Date.now()}`;
 }
 
-export default function ChatbotWidget({ roomCode = null }) {
-  const [open, setOpen] = useState(false);
+export default function ChatbotWidget({
+  roomCode = null,
+  open: controlledOpen,
+  onOpenChange,
+}) {
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const isControlled = typeof controlledOpen === 'boolean';
+  const open = isControlled ? controlledOpen : uncontrolledOpen;
+  const setOpen = (next) => {
+    const value = typeof next === 'function' ? next(open) : next;
+    if (!isControlled) setUncontrolledOpen(value);
+    onOpenChange?.(value);
+  };
   const [sessionId] = useState(createSessionId);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
@@ -85,6 +96,18 @@ export default function ChatbotWidget({ roomCode = null }) {
       listEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
   }, [messages, open, sending]);
+
+  useEffect(() => {
+    if (!open) return;
+    function handleKeyDown(e) {
+      if (e.key === 'Escape') {
+        if (!isControlled) setUncontrolledOpen(false);
+        onOpenChange?.(false);
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, isControlled, onOpenChange]);
 
   const handleSend = async (rawText) => {
     const text = (rawText ?? input).trim();
@@ -144,20 +167,20 @@ export default function ChatbotWidget({ roomCode = null }) {
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Buka asisten chatbot Kost Umik Susi"
-          className="inline-flex items-center gap-2 bg-sky-600 hover:bg-sky-700 text-white font-semibold text-sm px-4 py-3 rounded-full shadow-lg transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-500/40"
+          className="inline-flex items-center gap-2 min-h-12 bg-white hover:bg-[#EEF4FF] active:bg-[#DCE7FF] text-[#0F1E4B] border border-[#BFD4FE] font-bold text-sm px-4 py-2.5 rounded-full shadow-[var(--shadow-floating)] transition-colors"
         >
-          <MessageCircle className="w-5 h-5" />
-          <span className="hidden sm:inline">Tanya Asisten Kost</span>
+          <MessageCircle className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
+          <span>Tanya chatbot</span>
         </button>
       ) : (
         <section
           aria-label="Asisten Chatbot Kost Umik Susi"
-          className="w-[360px] max-w-[calc(100vw-2rem)] h-[520px] max-h-[calc(100vh-3rem)] bg-white rounded-2xl border border-slate-200 shadow-2xl flex flex-col overflow-hidden"
+          className="w-[360px] max-w-[calc(100vw-2rem)] h-[520px] max-h-[calc(100vh-3rem)] bg-white rounded-2xl border border-[#E2E8F0] shadow-[var(--shadow-floating)] flex flex-col overflow-hidden"
         >
-          <header className="bg-sky-600 text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+          <header className="bg-[#2563EB] text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
             <div className="min-w-0">
               <h2 className="font-bold text-sm leading-tight truncate">Asisten Kost Umik Susi</h2>
-              <p className="text-[11px] text-sky-100 truncate">
+              <p className="text-[11px] text-[#DBEAFE] truncate">
                 {roomCode ? `Konteks: Kamar ${roomCode}` : 'Data Aktual DB + Knowledge Base'}
               </p>
             </div>
@@ -165,9 +188,9 @@ export default function ChatbotWidget({ roomCode = null }) {
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Tutup chatbot"
-              className="p-1.5 rounded-lg hover:bg-sky-700/70 transition-colors cursor-pointer"
+              className="min-w-9 min-h-9 inline-flex items-center justify-center rounded-lg hover:bg-white/15 transition-colors"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </header>
 

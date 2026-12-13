@@ -1,7 +1,100 @@
 @import "tailwindcss";
 
+:root {
+  --bg-page: #f4f7fe;
+  --bg-surface: #ffffff;
+  --bg-tint: #eef4ff;
+  --bg-tint-border: #dce7ff;
+  --bg-footer: #0f1e4b;
+
+  --brand-primary: #2563eb;
+  --brand-primary-hover: #1d4ed8;
+  --brand-hero-start: #225ce6;
+  --brand-hero-end: #1d4ed8;
+  --accent-warm: #facc15;
+  --accent-warm-hover: #eab308;
+
+  --ink-primary: #0f1e4b;
+  --ink-body: #334155;
+  --ink-muted: #475569;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  --status-available-bg: #ecfdf3;
+  --status-available-border: #22c55e;
+  --status-available-ink: #166534;
+  --status-occupied-bg: #eef2f7;
+  --status-occupied-border: #cbd5e1;
+  --status-occupied-ink: #475569;
+  --status-unconfirmed-bg: #fef3c7;
+  --status-unconfirmed-border: #f59e0b;
+  --status-unconfirmed-ink: #92400e;
+
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --shadow-card: 0 2px 12px rgba(15, 30, 75, 0.04);
+  --shadow-floating: 0 12px 30px rgba(15, 30, 75, 0.1);
+}
+
 @layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    color: var(--ink-body);
+    background-color: var(--bg-page);
+  }
+
   body {
-    @apply bg-slate-50 text-slate-800 antialiased;
+    background-color: var(--bg-page);
+    color: var(--ink-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+  }
+}
+
+.map-preview-pattern {
+  background-color: #ebe6db;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.32),
+    rgba(255, 255, 255, 0.32) 10px,
+    transparent 10px,
+    transparent 20px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

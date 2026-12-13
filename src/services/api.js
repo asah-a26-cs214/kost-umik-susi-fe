@@ -108,8 +108,6 @@ export async function getPropertySettings() {
   return result.data ?? null;
 }
 
-
-
 /**
  * Mencatat interaksi publik (room_view / wa_click) ke POST /api/events (FR-10).
  * Gagal diam-diam agar tidak mengganggu pengalaman pengguna.
