@@ -15,7 +15,9 @@ test('resolveAutoRoomType mengisi dan mengganti tipe default tanpa menimpa tipe 
 
   // Kasus default
   assert.equal(resolveAutoRoomType('Kamar Non-AC', true), 'Kamar AC');
+  assert.equal(resolveAutoRoomType('Non AC', true), 'Kamar AC');
   assert.equal(resolveAutoRoomType('Kamar AC', false), 'Kamar Non-AC');
+  assert.equal(resolveAutoRoomType('AC', false), 'Kamar Non-AC');
 
   // Kasus tipe manual (tidak boleh tertimpa)
   assert.equal(

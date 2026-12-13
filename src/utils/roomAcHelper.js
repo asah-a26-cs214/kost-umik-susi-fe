@@ -34,6 +34,9 @@ export function mergeLegacyAcFacilityId(facilityIds, roomHasAc, facilities) {
   return [...base, acId];
 }
 
+const AC_DEFAULT_TYPES = new Set(['kamar ac', 'ac']);
+const NON_AC_DEFAULT_TYPES = new Set(['kamar non-ac', 'kamar non ac', 'non-ac', 'non ac']);
+
 /**
  * Menentukan nilai otomatis kolom "Tipe Kamar" ketika fasilitas AC dicentang / dihapus.
  * Tidak menimpa tipe yang sudah diketik manual oleh admin.
@@ -43,13 +46,13 @@ export function resolveAutoRoomType(currentRoomType, isAcChecked) {
   const normalized = raw.trim().toLowerCase();
 
   if (isAcChecked) {
-    if (normalized === '' || normalized === DEFAULT_NON_AC_ROOM_TYPE.toLowerCase()) {
+    if (normalized === '' || NON_AC_DEFAULT_TYPES.has(normalized)) {
       return DEFAULT_AC_ROOM_TYPE;
     }
     return raw;
   }
 
-  if (normalized === DEFAULT_AC_ROOM_TYPE.toLowerCase()) {
+  if (AC_DEFAULT_TYPES.has(normalized)) {
     return DEFAULT_NON_AC_ROOM_TYPE;
   }
   return raw;
