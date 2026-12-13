@@ -458,13 +458,13 @@ export default function AdminRoomsPage() {
           {/* Label Kolom Desktop */}
           <div
             aria-hidden="true"
-            className="hidden lg:grid lg:grid-cols-[minmax(200px,1.4fr)_minmax(115px,0.85fr)_minmax(265px,1.75fr)_minmax(120px,0.85fr)_auto] gap-4 px-4 pb-2 text-xs font-semibold text-[#475569]"
+            className="hidden lg:grid lg:grid-cols-[minmax(200px,1.4fr)_minmax(115px,0.85fr)_minmax(265px,1.75fr)_minmax(120px,0.85fr)_88px] gap-4 px-4 py-2.5 mb-3 rounded-xl bg-[#EEF4FF] border border-[#DCE7FF] text-xs font-bold text-[#1E3A8A] text-center"
           >
             <span>Kamar</span>
             <span>Harga</span>
             <span>Status</span>
             <span>Diperbarui</span>
-            <span className="w-[88px] text-right">Aksi</span>
+            <span>Aksi</span>
           </div>
 
           {/* Daftar Kartu Baris Kamar */}
@@ -477,7 +477,7 @@ export default function AdminRoomsPage() {
               return (
                 <article
                   key={room.id}
-                  className="bg-white rounded-2xl border border-[#E2E8F0] px-4 py-3 shadow-[var(--shadow-card)] hover:border-[#BFD4FE] transition-colors grid grid-cols-1 lg:grid-cols-[minmax(200px,1.4fr)_minmax(115px,0.85fr)_minmax(265px,1.75fr)_minmax(120px,0.85fr)_auto] gap-3.5 lg:gap-4 items-start lg:items-center"
+                  className="bg-white rounded-2xl border border-[#E2E8F0] px-4 py-3 shadow-[var(--shadow-card)] hover:border-[#BFD4FE] transition-colors grid grid-cols-1 lg:grid-cols-[minmax(200px,1.4fr)_minmax(115px,0.85fr)_minmax(265px,1.75fr)_minmax(120px,0.85fr)_88px] gap-3.5 lg:gap-4 items-start lg:items-center"
                 >
                   {/* Kolom 1: Foto & Identitas Kamar */}
                   <div className="flex items-center gap-3 min-w-0">
@@ -512,7 +512,7 @@ export default function AdminRoomsPage() {
                   </div>
 
                   {/* Kolom 2: Harga */}
-                  <div className="flex items-baseline justify-between lg:block">
+                  <div className="flex items-baseline justify-between lg:block lg:text-center">
                     <span className="text-xs font-semibold text-[#475569] lg:hidden">Harga</span>
                     <div>
                       <p className="text-sm font-extrabold text-[#1D4ED8] tabular-nums leading-tight">
@@ -523,7 +523,7 @@ export default function AdminRoomsPage() {
                   </div>
 
                   {/* Kolom 3: 3-Segment Quick Status Toggle */}
-                  <div className="flex items-center gap-2 w-full lg:w-auto">
+                  <div className="flex items-center lg:justify-center gap-2 w-full lg:w-auto">
                     <div
                       role="group"
                       aria-label={`Ubah status kamar ${room.code}`}
@@ -559,13 +559,13 @@ export default function AdminRoomsPage() {
                   </div>
 
                   {/* Kolom 4: Diperbarui */}
-                  <div className="flex items-center justify-between lg:block text-xs text-[#475569]">
+                  <div className="flex items-center justify-between lg:block lg:text-center text-xs text-[#475569]">
                     <span className="font-semibold lg:hidden">Diperbarui</span>
                     <span>Diperbarui {formatShortDateTime(room.updated_at)}</span>
                   </div>
 
                   {/* Kolom 5: Aksi Edit & Hapus */}
-                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#F1F5F9] lg:pt-0 lg:border-t-0">
+                  <div className="flex items-center justify-end lg:justify-center gap-2 pt-2 border-t border-[#F1F5F9] lg:pt-0 lg:border-t-0">
                     <button
                       type="button"
                       onClick={() => {
