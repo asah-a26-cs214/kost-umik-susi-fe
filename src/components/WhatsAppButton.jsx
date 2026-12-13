@@ -3,7 +3,7 @@ import WhatsAppIcon from './WhatsAppIcon';
 import { getPropertySettings, trackRoomEvent } from '../services/api';
 import { buildRoomWhatsAppUrl } from '../utils/whatsapp';
 
-export default function WhatsAppButton({ room, className = '' }) {
+export default function WhatsAppButton({ room, className = '', iconOnlyMobile = false }) {
   const serverWaUrl = room?.whatsapp_url || null;
   const [property, setProperty] = useState(null);
   const [loaded, setLoaded] = useState(Boolean(serverWaUrl));
@@ -28,15 +28,21 @@ export default function WhatsAppButton({ room, className = '' }) {
     };
   }, [serverWaUrl]);
 
+  const sizeClasses = iconOnlyMobile
+    ? 'w-12 h-12 sm:w-auto sm:min-h-12 sm:py-3 sm:px-5'
+    : 'min-h-12 py-3 px-5';
+  const labelClasses = iconOnlyMobile ? 'hidden sm:inline' : '';
+
   if (!loaded) {
     return (
       <button
         type="button"
         disabled
-        className={`inline-flex items-center justify-center gap-2 bg-emerald-600/60 text-white font-semibold py-3 px-5 rounded-xl cursor-wait ${className}`}
+        aria-label="Memuat WhatsApp"
+        className={`inline-flex items-center justify-center gap-2 ${sizeClasses} bg-[#16A34A]/60 text-white font-semibold rounded-xl cursor-wait ${className}`}
       >
         <WhatsAppIcon className="w-5 h-5" />
-        <span>Memuat WhatsApp...</span>
+        <span className={labelClasses}>Memuat WhatsApp...</span>
       </button>
     );
   }
@@ -56,10 +62,11 @@ export default function WhatsAppButton({ room, className = '' }) {
       <button
         type="button"
         disabled
-        className={`inline-flex items-center justify-center gap-2 bg-slate-300 text-slate-600 font-semibold py-3 px-5 rounded-xl cursor-not-allowed ${className}`}
+        aria-label="Nomor WhatsApp belum tersedia"
+        className={`inline-flex items-center justify-center gap-2 ${sizeClasses} bg-slate-300 text-slate-600 font-semibold rounded-xl cursor-not-allowed ${className}`}
       >
         <WhatsAppIcon className="w-5 h-5" />
-        <span>Nomor WhatsApp belum tersedia</span>
+        <span className={labelClasses}>Nomor WhatsApp belum tersedia</span>
       </button>
     );
   }
@@ -69,11 +76,13 @@ export default function WhatsAppButton({ room, className = '' }) {
       href={waUrl}
       target="_blank"
       rel="noopener noreferrer"
+      aria-label="Tanya pengelola via WhatsApp"
+      title="Tanya pengelola via WhatsApp"
       onClick={() => trackRoomEvent(room.code, 'wa_click')}
-      className={`inline-flex items-center justify-center gap-2 min-h-12 bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white font-bold py-3 px-5 rounded-xl shadow-xs transition-colors ${className}`}
+      className={`inline-flex items-center justify-center gap-2 ${sizeClasses} bg-[#16A34A] hover:bg-[#15803D] active:bg-[#166534] text-white font-bold rounded-xl shadow-xs transition-colors ${className}`}
     >
       <WhatsAppIcon className="w-5 h-5" />
-      <span>Tanya pengelola via WhatsApp</span>
+      <span className={labelClasses}>Tanya pengelola via WhatsApp</span>
     </a>
   );
 }

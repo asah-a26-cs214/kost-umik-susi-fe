@@ -10,6 +10,7 @@ import {
   AlertCircle,
   Loader2,
   QrCode,
+  Bot,
 } from 'lucide-react';
 import { getRoomByCode, trackRoomEvent } from '../services/api';
 import { getFacilityName } from '../utils/normalizeRoom';
@@ -49,6 +50,7 @@ export default function RoomDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showShare, setShowShare] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
 
   const handleRetry = () => {
@@ -273,14 +275,31 @@ export default function RoomDetailPage() {
         </section>
       </main>
 
-      {/* Sticky Bottom Bar CTA WhatsApp */}
-      <div className="fixed bottom-0 inset-x-0 bg-white border-t border-[#E2E8F0] p-3 z-20 shadow-[var(--shadow-card)]">
+      {/* Sticky Bottom Bar CTA Chatbot & WhatsApp */}
+      <div className="fixed bottom-0 inset-x-0 bg-white border-t border-[#E2E8F0] px-4 py-3 z-30 shadow-[var(--shadow-card)]">
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
-          <div className="hidden sm:block">
-            <p className="text-xs text-[#475569]">Tertarik dengan kamar {room.code}?</p>
-            <p className="text-sm font-extrabold text-[#0F1E4B] tabular-nums">{formattedPrice} / bulan</p>
+          <div className="min-w-0">
+            <p className="text-base sm:text-sm font-extrabold text-[#1D4ED8] sm:text-[#0F1E4B] tabular-nums leading-tight truncate">
+              {formattedPrice}
+            </p>
+            <p className="text-xs text-[#475569] truncate">
+              per bulan, {statusInfo.label.toLowerCase()}
+            </p>
           </div>
-          <WhatsAppButton room={room} className="w-full sm:w-auto" />
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setChatOpen(true)}
+              aria-label="Tanya chatbot"
+              title="Tanya chatbot"
+              className="inline-flex items-center justify-center gap-2 w-12 h-12 sm:w-auto sm:px-4 rounded-xl bg-[#EEF4FF] hover:bg-[#DCE7FF] active:bg-[#BFD4FE] text-[#1D4ED8] border border-[#BFD4FE] font-bold text-sm transition-colors"
+            >
+              <Bot className="w-5 h-5 text-[#2563EB]" aria-hidden="true" />
+              <span className="hidden sm:inline">Tanya chatbot</span>
+            </button>
+            <WhatsAppButton room={room} iconOnlyMobile />
+          </div>
         </div>
       </div>
 
@@ -291,7 +310,12 @@ export default function RoomDetailPage() {
         path={`/kamar/${room.code}`}
       />
 
-      <ChatbotWidget roomCode={room.code} />
+      <ChatbotWidget
+        roomCode={room.code}
+        open={chatOpen}
+        onOpenChange={setChatOpen}
+        hideTrigger
+      />
     </div>
   );
 }

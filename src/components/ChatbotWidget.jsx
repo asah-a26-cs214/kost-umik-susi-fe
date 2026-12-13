@@ -62,6 +62,7 @@ export default function ChatbotWidget({
   roomCode = null,
   open: controlledOpen,
   onOpenChange,
+  hideTrigger = false,
 }) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const isControlled = typeof controlledOpen === 'boolean';
@@ -160,17 +161,22 @@ export default function ChatbotWidget({
     }
   };
 
+  if (!open && hideTrigger) {
+    return null;
+  }
+
   return (
-    <div className="fixed bottom-5 right-5 z-40">
+    <div className="fixed bottom-5 right-4 sm:right-5 z-50">
       {!open ? (
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Buka asisten chatbot Kost Umik Susi"
-          className="inline-flex items-center gap-2 min-h-12 bg-white hover:bg-[#EEF4FF] active:bg-[#DCE7FF] text-[#0F1E4B] border border-[#BFD4FE] font-bold text-sm px-4 py-2.5 rounded-full shadow-[var(--shadow-floating)] transition-colors"
+          title="Tanya chatbot"
+          className="inline-flex items-center justify-center gap-2 w-12 h-12 sm:w-auto sm:min-h-12 bg-white hover:bg-[#EEF4FF] active:bg-[#DCE7FF] text-[#0F1E4B] border border-[#BFD4FE] font-bold text-sm sm:px-4 sm:py-2.5 rounded-full shadow-[var(--shadow-floating)] transition-colors"
         >
-          <Bot className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
-          <span>Tanya chatbot</span>
+          <Bot className="w-5 h-5 sm:w-4 sm:h-4 text-[#2563EB]" aria-hidden="true" />
+          <span className="hidden sm:inline">Tanya chatbot</span>
         </button>
       ) : (
         <section
