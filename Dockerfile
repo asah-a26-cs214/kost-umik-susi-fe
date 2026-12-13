@@ -14,9 +14,9 @@ RUN npm run build
 
 FROM nginx:1.27-alpine
 
-ARG VITE_API_BASE_URL=""
+ARG API_UPSTREAM_URL="https://kost-umik-api-occyelso6q-et.a.run.app"
 ENV PORT=8080
-ENV API_UPSTREAM_URL=${VITE_API_BASE_URL:-https://kost-umik-api-occyelso6q-et.a.run.app}
+ENV API_UPSTREAM_URL=${API_UPSTREAM_URL}
 
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=builder /app/dist /usr/share/nginx/html
