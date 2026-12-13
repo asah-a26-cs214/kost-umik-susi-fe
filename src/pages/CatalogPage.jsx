@@ -24,7 +24,6 @@ import {
   X,
   TrendingUp,
   ChevronRight,
-  Calculator,
 } from 'lucide-react';
 import { getRooms, getPropertySettings, getPopularRooms } from '../services/api';
 import { filterRooms } from '../utils/normalizeRoom';
@@ -279,9 +278,7 @@ export default function CatalogPage() {
 
   const allFaqOpen = openFaqIds.length === RULES_FAQ.length;
   const toggleFaqItem = (id) => {
-    setOpenFaqIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    );
+    setOpenFaqIds((prev) => (prev.length === 1 && prev[0] === id ? [] : [id]));
   };
   const toggleAllFaq = () => {
     setOpenFaqIds(allFaqOpen ? [] : RULES_FAQ.map((item) => item.id));
@@ -315,7 +312,7 @@ export default function CatalogPage() {
 
           <nav
             aria-label="Navigasi utama"
-            className="hidden lg:flex items-center gap-5 text-sm font-semibold text-[#334155]"
+            className="hidden md:flex items-center gap-6 text-sm font-semibold text-[#334155]"
           >
             <a href="#beranda" className="hover:text-[#1D4ED8] transition-colors py-2">
               Beranda
@@ -329,23 +326,9 @@ export default function CatalogPage() {
             <a href="#biaya-aturan" className="hover:text-[#1D4ED8] transition-colors py-2">
               Biaya &amp; aturan
             </a>
-            <Link
-              to="/prediksi-harga"
-              className="inline-flex items-center gap-1.5 hover:text-[#1D4ED8] transition-colors py-2"
-            >
-              <Calculator className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
-              <span>Prediksi harga</span>
-            </Link>
           </nav>
 
-          <div className="hidden lg:flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setChatOpen(true)}
-              className="min-h-11 px-4 py-2 rounded-xl bg-white hover:bg-[#EEF4FF] text-[#1D4ED8] border border-[#BFD4FE] text-sm font-semibold transition-colors"
-            >
-              Tanya chatbot
-            </button>
+          <div className="hidden md:flex items-center gap-2.5 shrink-0">
             {waGeneralUrl ? (
               <a
                 href={waGeneralUrl}
@@ -371,7 +354,7 @@ export default function CatalogPage() {
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-nav-menu"
-            className="lg:hidden inline-flex items-center gap-1.5 min-h-11 px-3.5 py-2 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0F1E4B] text-sm font-semibold"
+            className="md:hidden inline-flex items-center gap-1.5 min-h-11 px-3.5 py-2 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0F1E4B] text-sm font-semibold"
           >
             {mobileMenuOpen ? (
               <X className="w-4 h-4" aria-hidden="true" />
@@ -382,11 +365,11 @@ export default function CatalogPage() {
           </button>
         </div>
 
-        {/* Menu Navigasi Mobile & Tablet */}
+        {/* Menu Navigasi Mobile */}
         {mobileMenuOpen && (
           <div
             id="mobile-nav-menu"
-            className="lg:hidden bg-white border-t border-[#E2E8F0] px-4 py-3 space-y-2"
+            className="md:hidden bg-white border-t border-[#E2E8F0] px-4 py-3 space-y-2"
           >
             <nav aria-label="Navigasi mobile" className="grid grid-cols-2 gap-2">
               {[
@@ -404,39 +387,21 @@ export default function CatalogPage() {
                   {item.label}
                 </a>
               ))}
-              <Link
-                to="/prediksi-harga"
-                onClick={() => setMobileMenuOpen(false)}
-                className="col-span-2 min-h-11 px-3.5 rounded-xl bg-[#F8FAFC] hover:bg-[#EEF4FF] text-[#0F1E4B] hover:text-[#1D4ED8] text-sm font-semibold flex items-center gap-2"
-              >
-                <Calculator className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
-                <span>Prediksi harga</span>
-              </Link>
             </nav>
-            <div className="pt-2 border-t border-[#F1F5F9] grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setChatOpen(true);
-                }}
-                className="min-h-11 px-3 rounded-xl bg-[#EEF4FF] text-[#1D4ED8] text-sm font-semibold"
-              >
-                Tanya chatbot
-              </button>
-              {waGeneralUrl && (
+            {waGeneralUrl && (
+              <div className="pt-2 border-t border-[#F1F5F9]">
                 <a
                   href={waGeneralUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="min-h-11 px-3 rounded-xl bg-[#2563EB] text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5"
+                  className="w-full min-h-11 px-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5"
                 >
                   <MessageCircle className="w-4 h-4" aria-hidden="true" />
-                  <span>WhatsApp</span>
+                  <span>Tanya pengelola via WhatsApp</span>
                 </a>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         )}
       </header>
@@ -930,7 +895,7 @@ export default function CatalogPage() {
                 onClick={toggleAllFaq}
                 className="min-h-11 px-2 text-sm font-bold text-[#1D4ED8] hover:text-[#1E40AF]"
               >
-                {allFaqOpen ? 'Tutup semua' : 'Lihat semua'}
+                {allFaqOpen ? 'Tutup semua' : 'Buka semua'}
               </button>
             </div>
 
@@ -958,14 +923,19 @@ export default function CatalogPage() {
                         )}
                       </span>
                     </button>
-                    {isOpen && (
-                      <div
-                        id={`faq-panel-${item.id}`}
-                        className="px-4 sm:px-5 pb-4 text-sm text-[#475569] leading-relaxed border-t border-[#F1F5F9] pt-3"
-                      >
-                        {item.answer}
+                    <div
+                      id={`faq-panel-${item.id}`}
+                      aria-hidden={!isOpen}
+                      className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+                        isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                        <div className="px-4 sm:px-5 pb-4 text-sm text-[#475569] leading-relaxed border-t border-[#F1F5F9] pt-3">
+                          {item.answer}
+                        </div>
                       </div>
-                    )}
+                    </div>
                   </div>
                 );
               })}
@@ -1055,14 +1025,6 @@ export default function CatalogPage() {
                   <a href="#lokasi" className="hover:text-white underline-offset-2 hover:underline">
                     Lokasi
                   </a>
-                </li>
-                <li>
-                  <Link
-                    to="/prediksi-harga"
-                    className="hover:text-white underline-offset-2 hover:underline"
-                  >
-                    Prediksi harga
-                  </Link>
                 </li>
               </ul>
             </div>
