@@ -334,9 +334,9 @@ export default function CatalogPage() {
                 href={waGeneralUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 min-h-11 px-4 py-2 rounded-xl bg-white hover:bg-[#F0FDF4] text-[#0F1E4B] hover:text-[#15803D] border border-[#CBD5E1] hover:border-[#86EFAC] text-sm font-semibold transition-colors"
+                className="inline-flex items-center gap-1.5 min-h-11 px-4 py-2 rounded-xl bg-white hover:bg-[#EEF4FF] text-[#0F1E4B] hover:text-[#1D4ED8] border border-[#CBD5E1] hover:border-[#93C5FD] text-sm font-semibold transition-colors"
               >
-                <WhatsAppIcon className="w-4 h-4 text-[#16A34A]" />
+                <WhatsAppIcon className="w-4 h-4 text-[#2563EB]" />
                 <span>Tanya pengelola</span>
               </a>
             ) : (
@@ -395,7 +395,7 @@ export default function CatalogPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="w-full min-h-11 px-3 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5"
+                  className="w-full min-h-11 px-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5"
                 >
                   <WhatsAppIcon className="w-4 h-4" />
                   <span>Tanya pengelola via WhatsApp</span>
@@ -694,9 +694,9 @@ export default function CatalogPage() {
                   href={waGeneralUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2.5 rounded-xl bg-white hover:bg-[#F0FDF4] text-[#0F1E4B] hover:text-[#15803D] border border-[#CBD5E1] hover:border-[#86EFAC] text-sm font-bold transition-colors w-full sm:w-auto lg:w-full"
+                  className="inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2.5 rounded-xl bg-white hover:bg-[#EEF4FF] text-[#0F1E4B] hover:text-[#1D4ED8] border border-[#CBD5E1] hover:border-[#93C5FD] text-sm font-bold transition-colors w-full sm:w-auto lg:w-full"
                 >
-                  <WhatsAppIcon className="w-4 h-4 text-[#16A34A]" />
+                  <WhatsAppIcon className="w-4 h-4 text-[#2563EB]" />
                   <span>Tanya pengelola</span>
                 </a>
               )}
