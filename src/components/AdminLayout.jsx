@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home,
@@ -17,7 +17,8 @@ import { getCurrentAdmin, logout } from '../api/auth';
 import { setAdminUnauthorizedHandler } from '../api/admin';
 import { ADMIN_ERROR_MESSAGES } from '../utils/adminError';
 import { resolveAdminSession } from '../utils/adminAuthGuard';
-import ShareQRModal from './ShareQRModal';
+
+const ShareQRModal = lazy(() => import('./ShareQRModal'));
 
 const NAV_ITEMS = [
   { to: '/admin', label: 'Beranda', icon: Home, end: true },
@@ -138,7 +139,7 @@ export default function AdminLayout() {
       {/* Brand */}
       <div className="flex items-center gap-3 px-4 py-5 border-b border-[#F1F5F9]">
         <img
-          src="/logo-kost-umik-susi.png"
+          src="/logo-kost-umik-susi.webp"
           alt="Logo Kost Umik Susi"
           width={40}
           height={40}
@@ -230,7 +231,7 @@ export default function AdminLayout() {
       <header className="lg:hidden sticky top-0 z-30 w-full bg-white border-b border-[#E2E8F0] px-4 h-16 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <img
-            src="/logo-kost-umik-susi.png"
+            src="/logo-kost-umik-susi.webp"
             alt="Logo Kost Umik Susi"
             width={36}
             height={36}
@@ -298,12 +299,16 @@ export default function AdminLayout() {
         />
       </div>
 
-      <ShareQRModal
-        isOpen={shareOpen}
-        onClose={() => setShareOpen(false)}
-        title="Katalog Kost Umik Susi"
-        path="/"
-      />
+      {shareOpen && (
+        <Suspense fallback={null}>
+          <ShareQRModal
+            isOpen={shareOpen}
+            onClose={() => setShareOpen(false)}
+            title="Katalog Kost Umik Susi"
+            path="/"
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

@@ -13,6 +13,7 @@ import {
 import { uploadRoomPhotos, updateRoomPhoto, deleteRoomPhoto } from '../api/admin';
 import { getAdminErrorMessage } from '../utils/adminError';
 import { ROOM_LIMITS, validatePhotoFiles } from '../utils/adminValidation';
+import { compressImageFiles, formatCompressionSavings } from '../utils/imageCompress';
 
 function formatFileSize(bytes) {
   if (bytes < 1024) return `${bytes} B`;
@@ -28,7 +29,8 @@ export default function RoomPhotoManager({
 }) {
   const sectionRef = useRef(null);
   const fileInputRef = useRef(null);
-  const [selectedFiles, setSelectedFiles] = useState([]);
+  const [selectedEntries, setSelectedEntries] = useState([]);
+  const [compressing, setCompressing] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [busyPhotoId, setBusyPhotoId] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
@@ -45,7 +47,8 @@ export default function RoomPhotoManager({
   const photos = [...(room.photos || [])].sort(
     (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.id - b.id,
   );
-  const isAnyBusy = uploading || busyPhotoId !== null;
+  const selectedFiles = selectedEntries.map((entry) => entry.file);
+  const isAnyBusy = compressing || uploading || busyPhotoId !== null;
 
   function handleApiError(err, fallback) {
     if (err?.status === 401) return;
@@ -57,21 +60,40 @@ export default function RoomPhotoManager({
     setErrors([getAdminErrorMessage(err, fallback)]);
   }
 
-  function handleFileChange(e) {
+  async function handleFileChange(e) {
     setErrors([]);
     setNotice('');
     const list = Array.from(e.target.files || []);
-    setSelectedFiles(list);
-    if (list.length > 0) {
-      const check = validatePhotoFiles(list);
-      if (!check.valid) {
-        setErrors(check.errors);
+    if (list.length === 0) {
+      setSelectedEntries([]);
+      return;
+    }
+
+    const rawCheck = validatePhotoFiles(list);
+    if (!rawCheck.valid) {
+      setSelectedEntries([]);
+      setErrors(rawCheck.errors);
+      return;
+    }
+
+    setCompressing(true);
+    try {
+      const compressedEntries = await compressImageFiles(list, {
+        maxBytes: ROOM_LIMITS.MAX_PHOTO_SIZE_BYTES,
+      });
+      setSelectedEntries(compressedEntries);
+      const finalFiles = compressedEntries.map((entry) => entry.file);
+      const finalCheck = validatePhotoFiles(finalFiles);
+      if (!finalCheck.valid) {
+        setErrors(finalCheck.errors);
       }
+    } finally {
+      setCompressing(false);
     }
   }
 
   function handleClearSelection() {
-    setSelectedFiles([]);
+    setSelectedEntries([]);
     setErrors([]);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
@@ -92,7 +114,7 @@ export default function RoomPhotoManager({
     try {
       const uploaded = await uploadRoomPhotos(room.id, selectedFiles);
       const nextPhotos = [...photos, ...uploaded];
-      setSelectedFiles([]);
+      setSelectedEntries([]);
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
@@ -183,7 +205,7 @@ export default function RoomPhotoManager({
         </h3>
         <p className="text-xs text-slate-500 mt-0.5">
           Format JPG, PNG, atau WEBP. Maksimal {ROOM_LIMITS.MAX_PHOTOS_PER_UPLOAD} foto sekaligus,
-          ukuran maksimal 5 MB per file.
+          ukuran maksimal 5 MB per file (semua foto tetap otomatis dikompresi sebelum diunggah).
         </p>
       </div>
 
@@ -270,21 +292,40 @@ export default function RoomPhotoManager({
           )}
         </div>
 
-        {selectedFiles.length > 0 ? (
-          <ul className="mt-3 space-y-1 text-xs text-slate-700 bg-white rounded-lg border border-slate-200 p-2.5">
-            {selectedFiles.map((file, idx) => (
-              <li key={`${file.name}-${idx}`} className="flex items-center justify-between gap-2">
-                <span className="truncate font-medium">{file.name}</span>
-                <span className="shrink-0 text-[11px] text-slate-500">
-                  {formatFileSize(file.size)}
-                </span>
-              </li>
-            ))}
+        {compressing ? (
+          <div className="mt-3 flex items-center gap-2 text-xs text-sky-700 bg-sky-50 border border-sky-200 rounded-lg p-2.5">
+            <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+            <span>Mengompresi foto agar ukuran lebih ringan...</span>
+          </div>
+        ) : selectedEntries.length > 0 ? (
+          <ul className="mt-3 space-y-1.5 text-xs text-slate-700 bg-white rounded-lg border border-slate-200 p-2.5">
+            {selectedEntries.map((entry, idx) => {
+              const { savedPercent } = formatCompressionSavings(entry.originalSize, entry.compressedSize);
+              return (
+                <li key={`${entry.file.name}-${idx}`} className="flex items-center justify-between gap-2">
+                  <span className="truncate font-medium">{entry.file.name}</span>
+                  <span className="shrink-0 text-[11px] text-slate-500">
+                    {entry.compressed && savedPercent > 0 ? (
+                      <>
+                        <span className="line-through text-slate-400 mr-1">
+                          {formatFileSize(entry.originalSize)}
+                        </span>
+                        <span className="font-semibold text-emerald-700">
+                          {formatFileSize(entry.compressedSize)} (-{savedPercent}%)
+                        </span>
+                      </>
+                    ) : (
+                      formatFileSize(entry.compressedSize)
+                    )}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p className="mt-2.5 text-xs text-slate-500">
-            Klik <strong>Pilih Foto</strong> untuk memilih satu atau beberapa gambar, lalu klik{' '}
-            <strong>Unggah</strong>.
+            Klik <strong>Pilih Foto</strong> untuk memilih satu atau beberapa gambar (otomatis
+            dikompresi), lalu klik <strong>Unggah</strong>.
           </p>
         )}
       </div>

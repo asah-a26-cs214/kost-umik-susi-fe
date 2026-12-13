@@ -37,6 +37,8 @@ export default function RoomGallery({ photos = [], fallbackCover = '', roomCode,
           <img
             src={currentUrl}
             alt={`Foto ${activeIndex + 1} Kamar ${roomCode}`}
+            decoding="async"
+            fetchPriority="high"
             onError={() => markFailed(activeIndex)}
             className="w-full h-full object-cover"
           />
@@ -104,6 +106,8 @@ export default function RoomGallery({ photos = [], fallbackCover = '', roomCode,
                 <img
                   src={url}
                   alt={`Thumbnail ${idx + 1}`}
+                  loading="lazy"
+                  decoding="async"
                   onError={() => markFailed(idx)}
                   className="w-full h-full object-cover"
                 />

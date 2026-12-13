@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { Suspense, lazy, useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -16,8 +16,9 @@ import { getRoomByCode, trackRoomEvent } from '../services/api';
 import { getFacilityName } from '../utils/normalizeRoom';
 import WhatsAppButton from '../components/WhatsAppButton';
 import RoomGallery from '../components/RoomGallery';
-import ShareQRModal from '../components/ShareQRModal';
-import ChatbotWidget from '../components/ChatbotWidget';
+
+const ShareQRModal = lazy(() => import('../components/ShareQRModal'));
+const ChatbotWidget = lazy(() => import('../components/ChatbotWidget'));
 
 const STATUS_CONFIG = {
   available: {
@@ -303,19 +304,27 @@ export default function RoomDetailPage() {
         </div>
       </div>
 
-      <ShareQRModal
-        isOpen={showShare}
-        onClose={() => setShowShare(false)}
-        title={`Kamar ${room.code}`}
-        path={`/kamar/${room.code}`}
-      />
+      {showShare && (
+        <Suspense fallback={null}>
+          <ShareQRModal
+            isOpen={showShare}
+            onClose={() => setShowShare(false)}
+            title={`Kamar ${room.code}`}
+            path={`/kamar/${room.code}`}
+          />
+        </Suspense>
+      )}
 
-      <ChatbotWidget
-        roomCode={room.code}
-        open={chatOpen}
-        onOpenChange={setChatOpen}
-        hideTrigger
-      />
+      {chatOpen && (
+        <Suspense fallback={null}>
+          <ChatbotWidget
+            roomCode={room.code}
+            open={chatOpen}
+            onOpenChange={setChatOpen}
+            hideTrigger
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

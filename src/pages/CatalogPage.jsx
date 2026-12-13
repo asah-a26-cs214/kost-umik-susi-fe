@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { Suspense, lazy, useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   MapPin,
@@ -29,8 +29,9 @@ import { filterRooms } from '../utils/normalizeRoom';
 import RoomCard from '../components/RoomCard';
 import LocationSection from '../components/LocationSection';
 import InlineShareSection from '../components/InlineShareSection';
-import ChatbotWidget from '../components/ChatbotWidget';
 import WhatsAppIcon from '../components/WhatsAppIcon';
+
+const ChatbotWidget = lazy(() => import('../components/ChatbotWidget'));
 
 const INITIAL_FORM_FILTERS = {
   ac: '',
@@ -297,10 +298,11 @@ export default function CatalogPage() {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <a href="#beranda" className="flex items-center gap-2.5 min-w-0">
             <img
-              src="/logo-kost-umik-susi.png"
+              src="/logo-kost-umik-susi.webp"
               alt=""
               width={40}
               height={40}
+              decoding="async"
               className="w-10 h-10 shrink-0 rounded-xl object-cover shadow-2xs"
             />
             <span className="min-w-0">
@@ -668,7 +670,7 @@ export default function CatalogPage() {
             ) : (
               <div className="space-y-4">
                 {displayedRooms.map((room, idx) => (
-                  <RoomCard key={room.id ?? room.code} room={room} priority={idx === 0} />
+                  <RoomCard key={room.id ?? room.code} room={room} priority={idx < 2} />
                 ))}
               </div>
             )}
@@ -995,11 +997,12 @@ export default function CatalogPage() {
           <div className="md:col-span-7">
             <div className="flex items-center gap-2.5">
               <img
-                src="/logo-kost-umik-susi.png"
+                src="/logo-kost-umik-susi.webp"
                 alt="Logo Kost Umik Susi"
                 width={40}
                 height={40}
                 loading="lazy"
+                decoding="async"
                 className="w-10 h-10 rounded-xl object-cover shrink-0"
               />
               <span className="font-extrabold text-base text-white">{propertyName}</span>
@@ -1076,7 +1079,9 @@ export default function CatalogPage() {
         </div>
       </footer>
 
-      <ChatbotWidget open={chatOpen} onOpenChange={setChatOpen} />
+      <Suspense fallback={null}>
+        <ChatbotWidget open={chatOpen} onOpenChange={setChatOpen} />
+      </Suspense>
     </div>
   );
 }

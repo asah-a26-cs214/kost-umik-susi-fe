@@ -36,7 +36,7 @@ export default function LoginPage({ onSuccess, initialMessage = '' }) {
           {/* Identitas Brand */}
           <div className="flex items-center gap-3">
             <img
-              src="/logo-kost-umik-susi.png"
+              src="/logo-kost-umik-susi.webp"
               alt="Logo Kost Umik Susi"
               width={44}
               height={44}

@@ -70,6 +70,7 @@ export default function RoomCard({ room, priority = false }) {
               width={640}
               height={480}
               loading={priority ? 'eager' : 'lazy'}
+              decoding="async"
               fetchPriority={priority ? 'high' : 'auto'}
               onError={() => setImgError(true)}
               className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"

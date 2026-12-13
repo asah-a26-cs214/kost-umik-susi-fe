@@ -1,13 +1,26 @@
+import { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import CatalogPage from './pages/CatalogPage';
-import RoomDetailPage from './pages/RoomDetailPage';
-import LoginPage from './pages/LoginPage';
-import DashboardPage from './pages/DashboardPage';
-import AdminRoomsPage from './pages/AdminRoomsPage';
-import AdminPropertyPage from './pages/AdminPropertyPage';
-import AdminLayout from './components/AdminLayout';
-import PricePredictionPage from './pages/PricePredictionPage';
-import NotFoundPage from './pages/NotFoundPage';
+
+const RoomDetailPage = lazy(() => import('./pages/RoomDetailPage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const AdminRoomsPage = lazy(() => import('./pages/AdminRoomsPage'));
+const AdminPropertyPage = lazy(() => import('./pages/AdminPropertyPage'));
+const AdminLayout = lazy(() => import('./components/AdminLayout'));
+const PricePredictionPage = lazy(() => import('./pages/PricePredictionPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+
+function PageLoader() {
+  return (
+    <div className="min-h-[60vh] flex items-center justify-center p-6 text-sm text-[#475569]">
+      <div className="inline-flex items-center gap-2.5 bg-white border border-[#E2E8F0] px-4 py-2.5 rounded-xl shadow-xs">
+        <span className="w-4 h-4 rounded-full border-2 border-[#2563EB] border-t-transparent animate-spin" />
+        <span>Memuat halaman...</span>
+      </div>
+    </div>
+  );
+}
 
 // Wrapper agar LoginPage bisa memakai navigate dari React Router
 function AdminLoginRoute() {
@@ -28,26 +41,28 @@ function AdminLoginRoute() {
 export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        {/* Rute Publik */}
-        <Route path="/" element={<CatalogPage />} />
-        <Route path="/kamar/:code" element={<RoomDetailPage />} />
-        <Route path="/prediksi-harga" element={<PricePredictionPage />} />
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          {/* Rute Publik */}
+          <Route path="/" element={<CatalogPage />} />
+          <Route path="/kamar/:code" element={<RoomDetailPage />} />
+          <Route path="/prediksi-harga" element={<PricePredictionPage />} />
 
-        {/* Rute Login Admin */}
-        <Route path="/admin/login" element={<AdminLoginRoute />} />
+          {/* Rute Login Admin */}
+          <Route path="/admin/login" element={<AdminLoginRoute />} />
 
-        {/* Rute Admin Terproteksi */}
-        <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<DashboardPage />} />
-          <Route path="kamar" element={<AdminRoomsPage />} />
-          <Route path="properti" element={<AdminPropertyPage />} />
-          <Route path="prediksi-harga" element={<PricePredictionPage embedded />} />
-        </Route>
+          {/* Rute Admin Terproteksi */}
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<DashboardPage />} />
+            <Route path="kamar" element={<AdminRoomsPage />} />
+            <Route path="properti" element={<AdminPropertyPage />} />
+            <Route path="prediksi-harga" element={<PricePredictionPage embedded />} />
+          </Route>
 
-        {/* Tautan tidak valid */}
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
+          {/* Tautan tidak valid */}
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

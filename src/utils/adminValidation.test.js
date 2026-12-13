@@ -124,6 +124,11 @@ test('validatePhotoFiles memvalidasi tipe MIME, ukuran 5 MB, dan batas 10 file d
   const tooMany = validatePhotoFiles(eleven);
   assert.equal(tooMany.valid, false);
   assert.match(tooMany.errors[0], /Maksimal 10/);
+
+  assert.equal(
+    validatePhotoFiles([{ name: 'empat-mb.jpg', type: 'image/jpeg', size: 4 * 1024 * 1024 }]).valid,
+    true,
+  );
 });
 
 test('validatePropertyForm memvalidasi format WhatsApp, koordinat, dan URL', () => {

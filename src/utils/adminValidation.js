@@ -134,7 +134,7 @@ export function validateRoomForm(values) {
 }
 
 /**
- * Validasi file foto sebelum dikirim ke POST /api/admin/rooms/:id/photos.
+ * Validasi file foto sebelum kompresi & sebelum dikirim ke POST /api/admin/rooms/:id/photos.
  * Mengembalikan pesan error per file agar semua pelanggaran terlihat jelas.
  */
 export function validatePhotoFiles(files) {
