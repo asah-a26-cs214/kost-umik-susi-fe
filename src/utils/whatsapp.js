@@ -1,5 +1,7 @@
+export const DEFAULT_PUBLIC_WEB_URL = 'https://kost-umik-web-occyelso6q-et.a.run.app';
+
 export const DEFAULT_ROOM_WA_TEMPLATE =
-  'Halo, saya ingin bertanya tentang kamar {kode} ({tipe}) di {kost}. Apakah kamar ini masih tersedia?';
+  'Halo pengelola *{kost}* 👋\n\nSaya tertarik dengan kamar berikut dari katalog online:\n• *Kode Kamar:* {kode}\n• *Tipe:* {tipe}{bangunan}\n• *Harga:* {harga}\n\nApakah kamar *{kode}* masih tersedia dan boleh info jadwal survei lokasinya? Terima kasih 🙏';
 
 function parseWaMeUrl(rawUrl) {
   if (!rawUrl || typeof rawUrl !== 'string') return { phone: '', text: '' };
@@ -14,6 +16,41 @@ function parseWaMeUrl(rawUrl) {
   }
 }
 
+function isLocalOrigin(url) {
+  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(String(url || '').trim());
+}
+
+function formatPriceMonthly(price) {
+  if (!Number.isFinite(Number(price))) return '-';
+  return `Rp${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(price))} / bulan`;
+}
+
+function formatHouseSuffix(house) {
+  if (!house) return '';
+  const clean = String(house).trim();
+  if (!clean) return '';
+  const capitalized = clean.charAt(0).toUpperCase() + clean.slice(1);
+  return ` (Bangunan ${capitalized})`;
+}
+
+export function resolveShareOrigin({ pageOrigin = '', publicWebUrl = '', apiBaseUrl = '' } = {}) {
+  const configured = String(publicWebUrl || '').trim().replace(/\/$/, '');
+  if (configured) return configured;
+
+  const cleanPageOrigin = String(pageOrigin || '').trim().replace(/\/$/, '');
+  if (cleanPageOrigin && !isLocalOrigin(cleanPageOrigin)) {
+    return cleanPageOrigin;
+  }
+
+  // Saat dijalankan di localhost namun terhubung ke API publik HTTPS,
+  // arahkan tautan kamar ke URL publik agar WhatsApp dapat membuat rich preview.
+  if (apiBaseUrl && /^https:\/\//i.test(apiBaseUrl) && !isLocalOrigin(apiBaseUrl)) {
+    return DEFAULT_PUBLIC_WEB_URL;
+  }
+
+  return cleanPageOrigin;
+}
+
 export function buildRoomDetailUrl(code, origin = '') {
   const cleanOrigin = String(origin || '').trim().replace(/\/$/, '');
   if (!cleanOrigin || !code) return '';
@@ -21,15 +58,17 @@ export function buildRoomDetailUrl(code, origin = '') {
 }
 
 /**
- * Membentuk URL wa.me yang selalu hidup dan informatif:
- * memuat kode kamar, tipe kamar, nama kost, dan tautan halaman detail kamar
- * (agar WhatsApp dapat menampilkan kartu pratinjau foto & deskripsi kamar).
+ * Membentuk URL wa.me yang ramah, terstruktur, dan informatif:
+ * memuat kode kamar, tipe, bangunan, harga, nama kost, serta tautan halaman detail
+ * agar WhatsApp dapat menampilkan kartu pratinjau foto & deskripsi kamar.
  */
 export function buildRoomWhatsAppUrl({
   serverWaUrl = null,
   property = null,
   room = null,
   pageOrigin = '',
+  publicWebUrl = '',
+  apiBaseUrl = '',
 }) {
   if (!room?.code) return null;
 
@@ -39,7 +78,8 @@ export function buildRoomWhatsAppUrl({
   if (!phone) return null;
 
   const propertyName = property?.name?.trim() || 'Kost Umik Susi';
-  const roomUrl = buildRoomDetailUrl(room.code, pageOrigin);
+  const shareOrigin = resolveShareOrigin({ pageOrigin, publicWebUrl, apiBaseUrl });
+  const roomUrl = buildRoomDetailUrl(room.code, shareOrigin);
   const hasCodeInServerText =
     parsedServer.text &&
     parsedServer.text.toLowerCase().includes(String(room.code).toLowerCase());
@@ -51,12 +91,16 @@ export function buildRoomWhatsAppUrl({
     const rawTemplate = (property?.wa_message_template || '').trim();
     const hasPlaceholders = /\{(kode|code|tipe|room_type)\}/i.test(rawTemplate);
     const template = hasPlaceholders ? rawTemplate : DEFAULT_ROOM_WA_TEMPLATE;
+    const priceText = formatPriceMonthly(room.price_monthly);
+    const houseSuffix = formatHouseSuffix(room.house);
 
     text = template
       .replaceAll('{kode}', room.code)
       .replaceAll('{code}', room.code)
       .replaceAll('{tipe}', room.room_type || '')
       .replaceAll('{room_type}', room.room_type || '')
+      .replaceAll('{bangunan}', houseSuffix)
+      .replaceAll('{harga}', priceText)
       .replaceAll('{kost}', propertyName)
       .replaceAll('{nama_kost}', propertyName)
       .replaceAll('{url}', roomUrl)

@@ -42,7 +42,14 @@ export default function WhatsAppButton({ room, className = '' }) {
   }
 
   const pageOrigin = typeof window !== 'undefined' ? window.location.origin : '';
-  const waUrl = buildRoomWhatsAppUrl({ serverWaUrl, property, room, pageOrigin });
+  const waUrl = buildRoomWhatsAppUrl({
+    serverWaUrl,
+    property,
+    room,
+    pageOrigin,
+    publicWebUrl: import.meta.env.VITE_PUBLIC_WEB_URL || '',
+    apiBaseUrl: import.meta.env.VITE_API_BASE_URL || '',
+  });
 
   if (!waUrl) {
     return (
