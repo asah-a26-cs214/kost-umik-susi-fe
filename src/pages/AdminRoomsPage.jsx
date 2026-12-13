@@ -538,7 +538,7 @@ export default function AdminRoomsPage() {
                             disabled={isUpdating}
                             aria-pressed={active}
                             onClick={() => handleStatusChange(room, value)}
-                            className={`min-h-9 px-2.5 py-1.5 rounded-lg border text-xs inline-flex items-center justify-center gap-1 transition-colors disabled:opacity-60 ${
+                            className={`min-h-9 px-1.5 sm:px-2.5 py-1.5 rounded-lg border text-[11px] sm:text-xs inline-flex items-center justify-center gap-1 transition-colors disabled:opacity-60 ${
                               active
                                 ? activeClass
                                 : 'border-transparent text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F1E4B] font-medium'

@@ -41,11 +41,15 @@
     scroll-behavior: smooth;
     color: var(--ink-body);
     background-color: var(--bg-page);
+    max-width: 100%;
+    overflow-x: clip;
   }
 
   body {
     background-color: var(--bg-page);
     color: var(--ink-body);
+    max-width: 100%;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }

@@ -221,9 +221,9 @@ export default function AdminLayout() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F4F7FE] text-[#334155] flex flex-col lg:flex-row">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[#F4F7FE] text-[#334155] flex flex-col lg:flex-row">
       {/* Header Mobile / Tablet */}
-      <header className="lg:hidden sticky top-0 z-30 bg-white border-b border-[#E2E8F0] px-4 h-16 flex items-center justify-between gap-3">
+      <header className="lg:hidden sticky top-0 z-30 w-full bg-white border-b border-[#E2E8F0] px-4 h-16 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="w-9 h-9 shrink-0 rounded-xl bg-[#2563EB] text-white flex items-center justify-center">
             <Home className="w-5 h-5" aria-hidden="true" />
@@ -281,7 +281,7 @@ export default function AdminLayout() {
       </aside>
 
       {/* Konten Utama */}
-      <div className="flex-1 min-w-0 pb-12">
+      <div className="flex-1 w-full min-w-0 max-w-full pb-12">
         <Outlet
           context={{
             admin: session.admin,
