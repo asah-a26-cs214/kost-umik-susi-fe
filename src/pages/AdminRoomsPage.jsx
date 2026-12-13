@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Plus,
   Pencil,
@@ -30,6 +31,7 @@ function formatRupiah(amount) {
 }
 
 export default function AdminRoomsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [rooms, setRooms] = useState([]);
   const [facilities, setFacilities] = useState([]);
   const [facilitiesLoading, setFacilitiesLoading] = useState(true);
@@ -74,6 +76,8 @@ export default function AdminRoomsPage() {
 
   useEffect(() => {
     let active = true;
+    const wantCreate = searchParams.get('tambah') === '1';
+    const editId = searchParams.get('edit');
 
     async function initRooms() {
       try {
@@ -81,6 +85,20 @@ export default function AdminRoomsPage() {
         if (active) {
           setRooms(data);
           setError('');
+          if (wantCreate) {
+            setModalState({ mode: 'create', room: null });
+            const next = new URLSearchParams(searchParams);
+            next.delete('tambah');
+            setSearchParams(next, { replace: true });
+          } else if (editId) {
+            const target = data.find((r) => String(r.id) === String(editId));
+            if (target) {
+              setModalState({ mode: 'edit', room: target });
+            }
+            const next = new URLSearchParams(searchParams);
+            next.delete('edit');
+            setSearchParams(next, { replace: true });
+          }
         }
       } catch (err) {
         if (active && err?.status !== 401) {
@@ -116,6 +134,7 @@ export default function AdminRoomsPage() {
     return () => {
       active = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const filteredRooms = useMemo(() => {
@@ -217,11 +236,13 @@ export default function AdminRoomsPage() {
   }
 
   return (
-    <main className="max-w-5xl mx-auto px-4 py-6">
+    <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">Kelola Data Kamar</h1>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F1E4B] tracking-tight">
+            Kelola kamar
+          </h1>
+          <p className="text-sm text-[#475569] mt-0.5">
             Tambah, ubah status, edit informasi, unggah foto, atau hapus kamar kost.
           </p>
         </div>
@@ -233,10 +254,10 @@ export default function AdminRoomsPage() {
             setNotice('');
             setModalState({ mode: 'create', room: null });
           }}
-          className="inline-flex items-center gap-1.5 bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500/40 cursor-pointer"
+          className="inline-flex items-center gap-1.5 min-h-11 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-bold px-4 py-2.5 rounded-xl transition-colors"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
-          <span>Tambah Kamar</span>
+          <span>Tambah kamar</span>
         </button>
       </div>
 
