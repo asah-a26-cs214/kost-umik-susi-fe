@@ -1,6 +1,10 @@
 import roomsDummy from '../data/rooms.dummy.json';
 import propertyDummy from '../data/property.dummy.json';
 import { normalizeRoom, filterRooms } from '../utils/normalizeRoom';
+import {
+  normalizePopularResponse,
+  DEFAULT_UNAVAILABLE_POPULAR_MESSAGE,
+} from '../utils/popularRooms';
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL?.trim() || '').replace(/\/$/, '');
 
@@ -78,6 +82,22 @@ export async function getRoomByCode(code) {
 }
 
 /**
+ * Mengambil daftar kamar paling diminati dari data acuan resmi (GET /api/rooms/popular).
+ * Pada mode simulasi (tanpa backend), peringkat tidak dibuat dari data dummy.
+ */
+export async function getPopularRooms() {
+  if (!API_BASE_URL) {
+    return {
+      rooms: [],
+      meta: null,
+      message: DEFAULT_UNAVAILABLE_POPULAR_MESSAGE,
+    };
+  }
+  const result = await fetchJson('/api/rooms/popular');
+  return normalizePopularResponse(result);
+}
+
+/**
  * Mengambil informasi pengaturan kost & WhatsApp (GET /api/property)
  */
 export async function getPropertySettings() {
@@ -86,62 +106,6 @@ export async function getPropertySettings() {
   }
   const result = await fetchJson('/api/property');
   return result.data ?? null;
-}
-
-/**
- * Mengambil daftar kamar paling banyak diminati/ditanyakan (GET /api/rooms/popular).
- * Mengembalikan array kosong jika data acuan belum tersedia di backend.
- */
-export async function getPopularRooms() {
-  if (!API_BASE_URL) {
-    return { data: [], message: 'Data acuan belum tersedia pada mode simulasi.' };
-  }
-  try {
-    const result = await fetchJson('/api/rooms/popular');
-    const list = Array.isArray(result.data) ? result.data.map(normalizeRoom).filter(Boolean) : [];
-    return { data: list, message: result.message ?? null };
-  } catch {
-    return { data: [], message: null };
-  }
-}
-
-/**
- * Mengirim pertanyaan ke asisten chatbot (POST /api/chat).
- */
-export async function sendChatMessage(message) {
-  const trimmed = String(message || '').trim();
-  if (!trimmed) {
-    throw new ApiError(400, 'Pertanyaan tidak boleh kosong.');
-  }
-
-  if (!API_BASE_URL) {
-    const phone = (propertyDummy?.whatsapp_number || '').replace(/[^0-9]/g, '');
-    return {
-      answer:
-        'Asisten chatbot membutuhkan koneksi ke backend aktif. Silakan hubungi pengelola lewat WhatsApp untuk info ketersediaan terbaru.',
-      fallback: true,
-      whatsapp_url: phone ? `https://wa.me/${phone}` : null,
-    };
-  }
-
-  const response = await fetch(`${API_BASE_URL}/api/chat`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message: trimmed }),
-  });
-
-  if (!response.ok) {
-    throw new ApiError(response.status, 'Gagal menghubungi asisten chatbot. Silakan coba lagi.');
-  }
-
-  const result = await response.json();
-  return (
-    result.data ?? {
-      answer: 'Maaf, asisten sedang tidak tersedia. Silakan hubungi pengelola lewat WhatsApp.',
-      fallback: true,
-      whatsapp_url: null,
-    }
-  );
 }
 
 /**
@@ -158,4 +122,60 @@ export function trackRoomEvent(roomCode, eventType) {
     keepalive: true,
     body: JSON.stringify({ room_code: roomCode, event_type: eventType }),
   }).catch(() => {});
+}
+
+async function postJson(endpoint, body) {
+  if (!API_BASE_URL) {
+    throw new ApiError(503, 'VITE_API_BASE_URL belum dikonfigurasi untuk terhubung ke backend.');
+  }
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  let json;
+  try {
+    json = await response.json();
+  } catch {
+    json = null;
+  }
+  if (!response.ok) {
+    throw new ApiError(
+      response.status,
+      json?.error || `HTTP ${response.status}: Permintaan ke ${endpoint} gagal.`,
+    );
+  }
+  return json;
+}
+
+/**
+ * Mengambil opsi wilayah, kampus, dan fitur model AI (GET /api/price-options).
+ */
+export async function getPriceOptions() {
+  if (!API_BASE_URL) {
+    throw new ApiError(503, 'VITE_API_BASE_URL belum dikonfigurasi untuk terhubung ke backend.');
+  }
+  const result = await fetchJson('/api/price-options');
+  return result.data ?? result;
+}
+
+/**
+ * Mengirim fitur kamar & wilayah ke POST /api/predict-price untuk prediksi harga AI.
+ */
+export async function predictRoomPrice(payload) {
+  const result = await postJson('/api/predict-price', payload);
+  return result.data ?? result;
+}
+
+/**
+ * Mengirim pertanyaan chatbot ke POST /api/chat (gabungan Dynamic DB + Static KB RAG).
+ */
+export async function sendChatMessage({ message, history = [], session_id, context = null }) {
+  const result = await postJson('/api/chat', {
+    message,
+    history,
+    session_id,
+    context,
+  });
+  return result.data ?? result;
 }

@@ -24,13 +24,14 @@ import {
   X,
   TrendingUp,
   ChevronRight,
+  Calculator,
 } from 'lucide-react';
 import { getRooms, getPropertySettings, getPopularRooms } from '../services/api';
 import { filterRooms } from '../utils/normalizeRoom';
 import RoomCard from '../components/RoomCard';
 import LocationSection from '../components/LocationSection';
 import InlineShareSection from '../components/InlineShareSection';
-import ChatbotDrawer from '../components/ChatbotDrawer';
+import ChatbotWidget from '../components/ChatbotWidget';
 
 const INITIAL_FORM_FILTERS = {
   ac: '',
@@ -117,6 +118,7 @@ function buildGeneralWaUrl(property, text) {
 export default function CatalogPage() {
   const [allRooms, setAllRooms] = useState([]);
   const [popularRooms, setPopularRooms] = useState([]);
+  const [popularMeta, setPopularMeta] = useState(null);
   const [property, setProperty] = useState(undefined);
   const [formFilters, setFormFilters] = useState(INITIAL_FORM_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(INITIAL_FORM_FILTERS);
@@ -140,12 +142,20 @@ export default function CatalogPage() {
 
     getPopularRooms()
       .then((res) => {
-        if (active && Array.isArray(res?.data)) {
-          setPopularRooms(res.data);
-        }
+        if (!active) return;
+        const list = Array.isArray(res?.rooms)
+          ? res.rooms
+          : Array.isArray(res?.data)
+            ? res.data
+            : [];
+        setPopularRooms(list);
+        setPopularMeta(res?.meta ?? null);
       })
       .catch(() => {
-        if (active) setPopularRooms([]);
+        if (active) {
+          setPopularRooms([]);
+          setPopularMeta(null);
+        }
       });
 
     return () => {
@@ -163,7 +173,6 @@ export default function CatalogPage() {
           const list = Array.isArray(data) ? data : [];
           setAllRooms(list);
           setError('');
-          // Jika tidak ada kamar tersedia saat muat pertama, langsung tampilkan semua kamar agar tidak kosong membingungkan
           if (list.length > 0 && !list.some((r) => r.status === 'available')) {
             setFormFilters((prev) => ({ ...prev, onlyAvailable: false }));
             setAppliedFilters((prev) => ({ ...prev, onlyAvailable: false }));
@@ -306,7 +315,7 @@ export default function CatalogPage() {
 
           <nav
             aria-label="Navigasi utama"
-            className="hidden md:flex items-center gap-6 text-sm font-semibold text-[#334155]"
+            className="hidden lg:flex items-center gap-5 text-sm font-semibold text-[#334155]"
           >
             <a href="#beranda" className="hover:text-[#1D4ED8] transition-colors py-2">
               Beranda
@@ -320,9 +329,16 @@ export default function CatalogPage() {
             <a href="#biaya-aturan" className="hover:text-[#1D4ED8] transition-colors py-2">
               Biaya &amp; aturan
             </a>
+            <Link
+              to="/prediksi-harga"
+              className="inline-flex items-center gap-1.5 hover:text-[#1D4ED8] transition-colors py-2"
+            >
+              <Calculator className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
+              <span>Prediksi harga</span>
+            </Link>
           </nav>
 
-          <div className="hidden md:flex items-center gap-2.5 shrink-0">
+          <div className="hidden lg:flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => setChatOpen(true)}
@@ -355,7 +371,7 @@ export default function CatalogPage() {
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-nav-menu"
-            className="md:hidden inline-flex items-center gap-1.5 min-h-11 px-3.5 py-2 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0F1E4B] text-sm font-semibold"
+            className="lg:hidden inline-flex items-center gap-1.5 min-h-11 px-3.5 py-2 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0F1E4B] text-sm font-semibold"
           >
             {mobileMenuOpen ? (
               <X className="w-4 h-4" aria-hidden="true" />
@@ -366,11 +382,11 @@ export default function CatalogPage() {
           </button>
         </div>
 
-        {/* Menu Navigasi Mobile */}
+        {/* Menu Navigasi Mobile & Tablet */}
         {mobileMenuOpen && (
           <div
             id="mobile-nav-menu"
-            className="md:hidden bg-white border-t border-[#E2E8F0] px-4 py-3 space-y-2"
+            className="lg:hidden bg-white border-t border-[#E2E8F0] px-4 py-3 space-y-2"
           >
             <nav aria-label="Navigasi mobile" className="grid grid-cols-2 gap-2">
               {[
@@ -388,6 +404,14 @@ export default function CatalogPage() {
                   {item.label}
                 </a>
               ))}
+              <Link
+                to="/prediksi-harga"
+                onClick={() => setMobileMenuOpen(false)}
+                className="col-span-2 min-h-11 px-3.5 rounded-xl bg-[#F8FAFC] hover:bg-[#EEF4FF] text-[#0F1E4B] hover:text-[#1D4ED8] text-sm font-semibold flex items-center gap-2"
+              >
+                <Calculator className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
+                <span>Prediksi harga</span>
+              </Link>
             </nav>
             <div className="pt-2 border-t border-[#F1F5F9] grid grid-cols-2 gap-2">
               <button
@@ -420,14 +444,13 @@ export default function CatalogPage() {
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 sm:pt-7 pb-14">
         {!import.meta.env.VITE_API_BASE_URL && (
           <div className="mb-4 p-3.5 rounded-2xl bg-[#FEF3C7] border border-[#FDE68A] text-xs sm:text-sm text-[#92400E]">
-            <strong>Mode simulasi lokal:</strong> Data yang tampil menggunakan data contoh sementara karena `VITE_API_BASE_URL` belum diisi.
+            <strong>Mode simulasi lokal:</strong> Data yang tampil menggunakan data contoh sementara karena VITE_API_BASE_URL belum diisi.
           </div>
         )}
 
         {/* Hero Banner + Overlapping Floating Filter Bar */}
         <section id="beranda" aria-labelledby="hero-heading">
           <div className="relative bg-gradient-to-br from-[#225CE6] to-[#1D4ED8] rounded-3xl px-5 pt-7 pb-12 sm:px-10 sm:pt-10 sm:pb-16 text-white overflow-hidden">
-            {/* Bentuk dekoratif halus sudut kanan atas sesuai referensi */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -top-12 -right-12 w-56 h-56 rounded-full bg-white/10"
@@ -435,7 +458,6 @@ export default function CatalogPage() {
 
             <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
               <div className="lg:col-span-8">
-                {/* Badge ketersediaan nyata dari data API (alasan R-09: membawa angka ketersediaan dinamis yang tidak tertulis di H1) */}
                 <span className="inline-flex items-center gap-1.5 bg-[#FACC15] text-[#0F1E4B] text-xs font-bold px-3.5 py-1.5 rounded-full">
                   <Check className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>
@@ -497,7 +519,6 @@ export default function CatalogPage() {
             className="-mt-7 sm:-mt-9 mx-1 sm:mx-6 relative z-20 bg-white rounded-2xl border border-[#E2E8F0] p-3.5 sm:p-4 shadow-[var(--shadow-floating)]"
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto_auto] gap-3 items-end">
-              {/* Filter Pendingin */}
               <div className="rounded-xl border border-[#CBD5E1] bg-white px-3 py-2 flex items-center gap-2.5 focus-within:border-[#2563EB]">
                 <span className="w-8 h-8 rounded-lg bg-[#EEF4FF] text-[#1D4ED8] flex items-center justify-center shrink-0">
                   <Wind className="w-4 h-4" aria-hidden="true" />
@@ -519,7 +540,6 @@ export default function CatalogPage() {
                 </div>
               </div>
 
-              {/* Filter Bangunan */}
               <div className="rounded-xl border border-[#CBD5E1] bg-white px-3 py-2 flex items-center gap-2.5 focus-within:border-[#2563EB]">
                 <span className="w-8 h-8 rounded-lg bg-[#EEF4FF] text-[#1D4ED8] flex items-center justify-center shrink-0">
                   <Home className="w-4 h-4" aria-hidden="true" />
@@ -541,7 +561,6 @@ export default function CatalogPage() {
                 </div>
               </div>
 
-              {/* Filter Harga Maksimal */}
               <div className="rounded-xl border border-[#CBD5E1] bg-white px-3 py-2 flex items-center gap-2.5 focus-within:border-[#2563EB]">
                 <span className="w-8 h-8 rounded-lg bg-[#EEF4FF] text-[#1D4ED8] flex items-center justify-center shrink-0">
                   <Wallet className="w-4 h-4" aria-hidden="true" />
@@ -567,7 +586,6 @@ export default function CatalogPage() {
                 </div>
               </div>
 
-              {/* Checkbox Hanya Tersedia */}
               <label
                 htmlFor="filter-only-available"
                 className="min-h-[54px] px-3.5 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] flex items-center gap-2.5 text-sm font-semibold text-[#0F1E4B] whitespace-nowrap"
@@ -584,7 +602,6 @@ export default function CatalogPage() {
                 <span>Hanya yang tersedia</span>
               </label>
 
-              {/* Tombol Cari Kamar */}
               <button
                 type="submit"
                 className="min-h-[54px] px-6 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white text-sm font-bold transition-colors sm:col-span-2 lg:col-span-1"
@@ -836,46 +853,59 @@ export default function CatalogPage() {
           </div>
         </section>
 
-        {/* Section 3: Paling Banyak Ditanyakan (hanya tampil jika backend memiliki data acuan nyata) */}
+        {/* Section 3: Paling Banyak Ditanyakan (hanya tampil jika backend memiliki data acuan resmi) */}
         {popularRooms.length > 0 && (
           <section
             aria-labelledby="populer-heading"
             className="mt-10 bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-[var(--shadow-card)]"
           >
-            <div className="flex items-center gap-2.5 mb-1.5">
-              <span className="w-9 h-9 rounded-xl bg-[#EEF4FF] text-[#1D4ED8] flex items-center justify-center shrink-0">
-                <TrendingUp className="w-4 h-4" aria-hidden="true" />
-              </span>
-              <h2 id="populer-heading" className="text-lg sm:text-xl font-extrabold text-[#0F1E4B]">
-                Paling banyak ditanyakan
-              </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <div className="flex items-center gap-2.5">
+                <span className="w-9 h-9 rounded-xl bg-[#EEF4FF] text-[#1D4ED8] flex items-center justify-center shrink-0">
+                  <TrendingUp className="w-4 h-4" aria-hidden="true" />
+                </span>
+                <h2 id="populer-heading" className="text-lg sm:text-xl font-extrabold text-[#0F1E4B]">
+                  Paling banyak ditanyakan
+                </h2>
+              </div>
+              {popularMeta?.period && (
+                <span className="text-xs font-semibold bg-[#EEF4FF] text-[#1D4ED8] px-2.5 py-1 rounded-full">
+                  Periode: {popularMeta.period}
+                </span>
+              )}
             </div>
             <p className="text-xs sm:text-sm text-[#475569] mb-4">
-              Daftar kamar berdasarkan data acuan minat calon penghuni di Kost Umik Susi.
+              Daftar kamar berdasarkan data acuan resmi yang disetujui pengelola Kost Umik Susi.
             </p>
 
             <ol className="divide-y divide-[#F1F5F9] border border-[#E2E8F0] rounded-xl overflow-hidden">
-              {popularRooms.map((room, index) => (
-                <li key={room.id ?? room.code}>
-                  <Link
-                    to={`/kamar/${room.code}`}
-                    className="flex items-center justify-between gap-3 px-4 py-3.5 bg-white hover:bg-[#F8FAFC] transition-colors"
-                  >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <span className="w-7 h-7 rounded-lg bg-[#EEF4FF] text-[#1D4ED8] text-xs font-extrabold flex items-center justify-center shrink-0">
-                        {index + 1}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-sm font-extrabold text-[#0F1E4B]">Kamar {room.code}</p>
-                        <p className="text-xs text-[#475569] truncate">
-                          {room.room_type} · {formatRupiahCompact(room.price_monthly)} / bulan
-                        </p>
+              {popularRooms.map((room, index) => {
+                const rank = room.popularity?.rank ?? index + 1;
+                return (
+                  <li key={room.id ?? room.code}>
+                    <Link
+                      to={`/kamar/${room.code}`}
+                      className="flex items-center justify-between gap-3 px-4 py-3.5 bg-white hover:bg-[#F8FAFC] transition-colors"
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <span className="w-7 h-7 rounded-lg bg-[#EEF4FF] text-[#1D4ED8] text-xs font-extrabold flex items-center justify-center shrink-0">
+                          {rank}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-sm font-extrabold text-[#0F1E4B]">Kamar {room.code}</p>
+                          <p className="text-xs text-[#475569] truncate">
+                            {room.room_type} · {formatRupiahCompact(room.price_monthly)} / bulan
+                            {typeof room.popularity?.value === 'number'
+                              ? ` · Skor acuan ${room.popularity.value}`
+                              : ''}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-[#475569] shrink-0" aria-hidden="true" />
-                  </Link>
-                </li>
-              ))}
+                      <ChevronRight className="w-4 h-4 text-[#475569] shrink-0" aria-hidden="true" />
+                    </Link>
+                  </li>
+                );
+              })}
             </ol>
           </section>
         )}
@@ -1026,6 +1056,14 @@ export default function CatalogPage() {
                     Lokasi
                   </a>
                 </li>
+                <li>
+                  <Link
+                    to="/prediksi-harga"
+                    className="hover:text-white underline-offset-2 hover:underline"
+                  >
+                    Prediksi harga
+                  </Link>
+                </li>
               </ul>
             </div>
 
@@ -1067,21 +1105,7 @@ export default function CatalogPage() {
         </div>
       </footer>
 
-      {/* Tombol Mengambang Tanya Chatbot */}
-      <button
-        type="button"
-        onClick={() => setChatOpen(true)}
-        className="fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 min-h-12 px-4 py-2.5 rounded-full bg-white hover:bg-[#EEF4FF] active:bg-[#DCE7FF] text-[#0F1E4B] border border-[#BFD4FE] shadow-[var(--shadow-floating)] text-sm font-bold transition-colors"
-      >
-        <MessageSquare className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
-        <span>Tanya chatbot</span>
-      </button>
-
-      <ChatbotDrawer
-        isOpen={chatOpen}
-        onClose={() => setChatOpen(false)}
-        waFallbackUrl={waGeneralUrl}
-      />
+      <ChatbotWidget open={chatOpen} onOpenChange={setChatOpen} />
     </div>
   );
 }
