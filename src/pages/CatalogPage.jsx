@@ -279,9 +279,7 @@ export default function CatalogPage() {
 
   const allFaqOpen = openFaqIds.length === RULES_FAQ.length;
   const toggleFaqItem = (id) => {
-    setOpenFaqIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    );
+    setOpenFaqIds((prev) => (prev.length === 1 && prev[0] === id ? [] : [id]));
   };
   const toggleAllFaq = () => {
     setOpenFaqIds(allFaqOpen ? [] : RULES_FAQ.map((item) => item.id));
@@ -930,7 +928,7 @@ export default function CatalogPage() {
                 onClick={toggleAllFaq}
                 className="min-h-11 px-2 text-sm font-bold text-[#1D4ED8] hover:text-[#1E40AF]"
               >
-                {allFaqOpen ? 'Tutup semua' : 'Lihat semua'}
+                {allFaqOpen ? 'Tutup semua' : 'Buka semua'}
               </button>
             </div>
 
@@ -958,14 +956,19 @@ export default function CatalogPage() {
                         )}
                       </span>
                     </button>
-                    {isOpen && (
-                      <div
-                        id={`faq-panel-${item.id}`}
-                        className="px-4 sm:px-5 pb-4 text-sm text-[#475569] leading-relaxed border-t border-[#F1F5F9] pt-3"
-                      >
-                        {item.answer}
+                    <div
+                      id={`faq-panel-${item.id}`}
+                      aria-hidden={!isOpen}
+                      className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+                        isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                        <div className="px-4 sm:px-5 pb-4 text-sm text-[#475569] leading-relaxed border-t border-[#F1F5F9] pt-3">
+                          {item.answer}
+                        </div>
                       </div>
-                    )}
+                    </div>
                   </div>
                 );
               })}
