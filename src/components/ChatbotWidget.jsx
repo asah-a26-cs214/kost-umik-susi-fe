@@ -7,6 +7,7 @@ import {
   Loader2,
   AlertTriangle,
   ExternalLink,
+  RotateCcw,
 } from 'lucide-react';
 import { getPropertySettings, sendChatMessage } from '../services/api';
 import {
@@ -14,6 +15,14 @@ import {
   parseMarkdownBlocks,
   shouldShowFallbackWhatsapp,
 } from '../utils/chatMessage';
+import {
+  DEFAULT_WELCOME_MESSAGE,
+  clearChatSession,
+  createChatMessageId,
+  createChatSessionId,
+  loadChatSession,
+  saveChatSession,
+} from '../utils/chatStorage';
 
 const STARTER_PROMPTS = [
   'Kamar AC apa saja yang tersedia?',
@@ -28,13 +37,6 @@ function formatRupiah(value) {
     currency: 'IDR',
     maximumFractionDigits: 0,
   }).format(Number(value) || 0);
-}
-
-function createSessionId() {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return `web-${crypto.randomUUID()}`;
-  }
-  return `web-${Date.now()}`;
 }
 
 function buildFallbackWaUrl(property) {
@@ -137,6 +139,7 @@ export default function ChatbotWidget({
   open: controlledOpen,
   onOpenChange,
   hideTrigger = false,
+  triggerBottomClass = 'bottom-5',
 }) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const isControlled = typeof controlledOpen === 'boolean';
@@ -146,26 +149,28 @@ export default function ChatbotWidget({
     if (!isControlled) setUncontrolledOpen(value);
     onOpenChange?.(value);
   };
-  const [sessionId] = useState(createSessionId);
+  const [initialSession] = useState(loadChatSession);
+  const [sessionId, setSessionId] = useState(initialSession.sessionId);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
-  const [messages, setMessages] = useState([
-    {
-      id: 'welcome',
-      role: 'assistant',
-      content:
-        'Halo! Saya asisten Kost Umik Susi. Tanyakan ketersediaan kamar, filter budget/fasilitas, perbandingan kamar, atau aturan kost.',
-      source_type: 'static_kb',
-      fallback: false,
-      matched_rooms: [],
-      whatsapp_url: null,
-    },
-  ]);
+  const [messages, setMessages] = useState(initialSession.messages);
 
   const listEndRef = useRef(null);
-  const msgCounterRef = useRef(1);
   const fallbackWaUrlRef = useRef(null);
+
+  useEffect(() => {
+    saveChatSession({ sessionId, messages });
+  }, [sessionId, messages]);
+
+  const handleResetChat = () => {
+    if (sending) return;
+    clearChatSession();
+    setError('');
+    setInput('');
+    setSessionId(createChatSessionId());
+    setMessages([DEFAULT_WELCOME_MESSAGE]);
+  };
 
   useEffect(() => {
     if (open) {
@@ -204,8 +209,8 @@ export default function ChatbotWidget({
     setError('');
     setInput('');
 
-    const userMsgId = `user-${msgCounterRef.current++}`;
-    const botMsgId = `bot-${msgCounterRef.current++}`;
+    const userMsgId = createChatMessageId('user');
+    const botMsgId = createChatMessageId('bot');
 
     const userMsg = {
       id: userMsgId,
@@ -269,7 +274,9 @@ export default function ChatbotWidget({
   }
 
   return (
-    <div className="fixed bottom-5 right-4 sm:right-5 z-50">
+    <div
+      className={`fixed ${open ? 'bottom-5' : triggerBottomClass} right-4 sm:right-5 z-50`}
+    >
       {!open ? (
         <button
           type="button"
@@ -298,14 +305,28 @@ export default function ChatbotWidget({
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Tutup chatbot"
-              className="min-w-9 min-h-9 inline-flex items-center justify-center rounded-lg hover:bg-white/15 transition-colors"
-            >
-              <X className="w-4 h-4" aria-hidden="true" />
-            </button>
+            <div className="flex items-center gap-1 shrink-0">
+              {messages.length > 1 && (
+                <button
+                  type="button"
+                  onClick={handleResetChat}
+                  disabled={sending}
+                  aria-label="Hapus riwayat chat"
+                  title="Mulai chat baru"
+                  className="min-w-9 min-h-9 inline-flex items-center justify-center rounded-lg hover:bg-white/15 disabled:opacity-40 transition-colors"
+                >
+                  <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Tutup chatbot"
+                className="min-w-9 min-h-9 inline-flex items-center justify-center rounded-lg hover:bg-white/15 transition-colors"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
           </header>
 
           <div className="flex-1 overflow-y-auto p-3 space-y-3 bg-slate-50" aria-live="polite">

@@ -10,7 +10,6 @@ import {
   AlertCircle,
   Loader2,
   QrCode,
-  Bot,
 } from 'lucide-react';
 import { getRoomByCode, trackRoomEvent } from '../services/api';
 import { getFacilityName } from '../utils/normalizeRoom';
@@ -276,7 +275,7 @@ export default function RoomDetailPage() {
         </section>
       </main>
 
-      {/* Sticky Bottom Bar CTA Chatbot & WhatsApp */}
+      {/* Sticky Bottom Bar Harga & WhatsApp */}
       <div className="fixed bottom-0 inset-x-0 bg-white border-t border-[#E2E8F0] px-4 py-3 z-30 shadow-[var(--shadow-card)]">
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
           <div className="min-w-0">
@@ -289,17 +288,7 @@ export default function RoomDetailPage() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setChatOpen(true)}
-              aria-label="Tanya chatbot"
-              title="Tanya chatbot"
-              className="inline-flex items-center justify-center gap-2 w-12 h-12 sm:w-auto sm:px-4 rounded-xl bg-[#EEF4FF] hover:bg-[#DCE7FF] active:bg-[#BFD4FE] text-[#1D4ED8] border border-[#BFD4FE] font-bold text-sm transition-colors"
-            >
-              <Bot className="w-5 h-5 text-[#2563EB]" aria-hidden="true" />
-              <span className="hidden sm:inline">Tanya chatbot</span>
-            </button>
-            <WhatsAppButton room={room} iconOnlyMobile />
+            <WhatsAppButton room={room} />
           </div>
         </div>
       </div>
@@ -315,16 +304,14 @@ export default function RoomDetailPage() {
         </Suspense>
       )}
 
-      {chatOpen && (
-        <Suspense fallback={null}>
-          <ChatbotWidget
-            roomCode={room.code}
-            open={chatOpen}
-            onOpenChange={setChatOpen}
-            hideTrigger
-          />
-        </Suspense>
-      )}
+      <Suspense fallback={null}>
+        <ChatbotWidget
+          roomCode={room.code}
+          open={chatOpen}
+          onOpenChange={setChatOpen}
+          triggerBottomClass="bottom-24"
+        />
+      </Suspense>
     </div>
   );
 }

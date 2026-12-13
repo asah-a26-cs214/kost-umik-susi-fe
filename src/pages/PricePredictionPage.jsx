@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -12,6 +12,8 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { getPriceOptions, predictRoomPrice } from '../services/api';
+
+const ChatbotWidget = lazy(() => import('../components/ChatbotWidget'));
 
 function formatRupiah(value) {
   return new Intl.NumberFormat('id-ID', {
@@ -758,6 +760,12 @@ export default function PricePredictionPage({ embedded = false }) {
           </div>
         )}
       </main>
+
+      {!embedded && (
+        <Suspense fallback={null}>
+          <ChatbotWidget />
+        </Suspense>
+      )}
     </div>
   );
 }
