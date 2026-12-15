@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import CatalogPage from './pages/CatalogPage';
+import CanonicalLink from './components/CanonicalLink';
 
 const RoomDetailPage = lazy(() => import('./pages/RoomDetailPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
@@ -41,6 +42,7 @@ function AdminLoginRoute() {
 export default function App() {
   return (
     <BrowserRouter>
+      <CanonicalLink />
       <Suspense fallback={<PageLoader />}>
         <Routes>
           {/* Rute Publik */}
