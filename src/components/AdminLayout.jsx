@@ -17,6 +17,7 @@ import {
   LoadingIcon,
   LogOutIcon,
   ShareIcon,
+  SlidersIcon,
 } from './ui/Icons';
 import { buttonClass } from './ui/buttonClass';
 
@@ -26,6 +27,7 @@ const NAV_ITEMS = [
   { to: '/admin', label: 'Beranda', Icon: HomeIcon, end: true },
   { to: '/admin/kamar', label: 'Kamar', Icon: BedIcon, end: false },
   { to: '/admin/faq', label: 'Biaya & aturan', Icon: InfoIcon, end: false },
+  { to: '/admin/perawatan', label: 'Perawatan', Icon: SlidersIcon, end: false },
   { to: '/admin/properti', label: 'Profil kost', Icon: HousesIcon, end: false },
   { to: '/admin/prediksi-harga', label: 'Prediksi harga', Icon: BanknoteIcon, end: false },
 ];
