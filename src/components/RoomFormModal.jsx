@@ -21,6 +21,7 @@ import {
 import { compressImageFiles, formatCompressionSavings } from '../utils/imageCompress';
 import { addCalendarMonthsIso, wibTodayIso } from '../utils/availableFrom';
 import RoomPhotoManager from './RoomPhotoManager';
+import RoomPriceEstimatePanel from './RoomPriceEstimatePanel';
 
 const ROOM_FORM_FIELDS = [
   'code',
@@ -85,6 +86,11 @@ export default function RoomFormModal({
   facilities = [],
   facilitiesLoading = false,
   facilitiesError = '',
+  property = null,
+  propertyStatus = 'idle',
+  priceOptions = null,
+  priceOptionsStatus = 'idle',
+  onRetryPriceContext,
   initialPhotoError = '',
   onClose,
   onSaved,
@@ -888,6 +894,17 @@ export default function RoomFormModal({
               </div>
             )}
           </form>
+
+          <RoomPriceEstimatePanel
+            values={values}
+            facilityIds={effectiveFacilityIds}
+            facilities={facilities}
+            property={property}
+            propertyStatus={propertyStatus}
+            priceOptions={priceOptions}
+            priceOptionsStatus={priceOptionsStatus}
+            onRetryContext={onRetryPriceContext}
+          />
 
           {mode === 'edit' && room && (
             <RoomPhotoManager
