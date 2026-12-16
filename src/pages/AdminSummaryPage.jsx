@@ -1,10 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { getAdminOwnerSummary } from '../api/admin';
 import { getAdminErrorMessage } from '../utils/adminError';
 import {
-  OWNER_ACTION_DEMO,
-  OWNER_DEMO_LABEL,
   OWNER_SUMMARY_INVALID_MONTH_MESSAGE,
   OWNER_SUMMARY_MAINTENANCE_NOTE,
   OWNER_SUMMARY_MOVES_NOTE,
@@ -20,6 +18,8 @@ import {
   summaryMonthHref,
   trialNoteText,
 } from '../utils/ownerSummary';
+import { getOwnerSummaryDemoData } from '../utils/panelDemo';
+import DemoBanner from '../components/panel/DemoBanner';
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -81,6 +81,7 @@ export default function AdminSummaryPage() {
   const [reloadToken, setReloadToken] = useState(0);
   const requestKey = `${requestedMonth}#${reloadToken}`;
   const isLoading = !isDemo && state.key !== requestKey;
+  const demoSummary = useMemo(() => (isDemo ? getOwnerSummaryDemoData() : null), [isDemo]);
 
   useEffect(() => {
     if (isDemo) return undefined;
@@ -113,49 +114,6 @@ export default function AdminSummaryPage() {
     setReloadToken((n) => n + 1);
   }
 
-  if (isDemo) {
-    const returnHref = requestedMonth ? summaryMonthHref(requestedMonth) : '/admin/ringkasan';
-    return (
-      <main className="mx-auto max-w-4xl px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8">
-        <article className="space-y-5 print:space-y-3">
-          <header className="space-y-2">
-            <p className="w-fit rounded-lg bg-primary-soft px-3 py-1.5 text-sm font-bold text-primary-strong print:border">
-              Data simulasi
-            </p>
-            <h1 className="text-[24px] leading-8 font-bold tracking-tight text-ink">
-              Contoh tindakan pemilik
-            </h1>
-            <p className="text-sm text-ink-2">{OWNER_DEMO_LABEL}</p>
-          </header>
-
-          <section className="space-y-4 rounded-2xl border border-card-line bg-surface p-4 text-sm text-ink shadow-card">
-            <h2 className={HEADING_CLASS}>Bahan pertimbangan pemilik</h2>
-            <p className="text-sm text-ink-2">
-              Periode contoh {formatWibCalendarDate(OWNER_ACTION_DEMO.start)} sampai{' '}
-              {formatWibCalendarDate(OWNER_ACTION_DEMO.end)} (WIB).
-            </p>
-            <ActionList actions={OWNER_ACTION_DEMO.actions} isCurrent={false} />
-          </section>
-
-          <nav aria-label="Pilihan demo" className="flex flex-wrap gap-3 print:hidden">
-            <Link to={returnHref} className={buttonClass({ variant: 'outline', size: 'md' })}>
-              <ArrowLeftIcon className="h-4 w-4" />
-              <span>Kembali ke data usaha</span>
-            </Link>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className={buttonClass({ variant: 'outline', size: 'md' })}
-            >
-              <PrinterIcon className="h-4 w-4" />
-              <span>{OWNER_SUMMARY_PRINT_LABEL}</span>
-            </button>
-          </nav>
-        </article>
-      </main>
-    );
-  }
-
   if (isLoading) {
     return (
       <main className="mx-auto max-w-4xl px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8">
@@ -170,7 +128,9 @@ export default function AdminSummaryPage() {
     );
   }
 
-  if (state.error || !state.summary) {
+  const activeSummary = isDemo ? demoSummary : state.summary;
+
+  if (!isDemo && (state.error || !activeSummary)) {
     return (
       <main className="mx-auto max-w-4xl px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8">
         <div className="space-y-4 rounded-2xl border border-card-line bg-surface p-6 text-center shadow-card">
@@ -201,16 +161,18 @@ export default function AdminSummaryPage() {
     );
   }
 
-  const summary = state.summary;
+  const summary = activeSummary;
+  const returnFromDemoHref = requestedMonth ? summaryMonthHref(requestedMonth) : '/admin/ringkasan';
   const { month, rooms, movements, longest_vacant: longestVacant, traffic, chat, action_brief: brief } = summary;
   const referenceText = month.is_current
     ? `saat ini (${formatWibCalendarDate(month.reference_day)})`
     : `akhir bulan (${formatWibCalendarDate(month.reference_day)})`;
-  const trialText = trialNoteText(summary);
+  const trialText = isDemo ? '' : trialNoteText(summary);
 
   return (
     <main className="mx-auto max-w-4xl px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8 print:max-w-none print:p-0">
       <article className="space-y-4 print:space-y-2">
+        {isDemo && <DemoBanner returnTo={returnFromDemoHref} />}
         <header className="flex flex-wrap items-center justify-between gap-3 print:block">
           <div className="space-y-1">
             <p className="text-sm font-semibold text-ink-3 print:text-xs">
@@ -225,28 +187,32 @@ export default function AdminSummaryPage() {
             aria-label="Pilih bulan"
             className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:gap-2.5 print:hidden"
           >
-            <Link
-              to={summaryMonthHref(month.previous)}
-              className={buttonClass({ variant: 'outline', size: 'md' })}
-            >
-              <ArrowLeftIcon className="h-4 w-4" />
-              <span>Bulan sebelumnya</span>
-            </Link>
-            {month.next && (
-              <Link
-                to={summaryMonthHref(month.next)}
-                className={buttonClass({ variant: 'outline', size: 'md' })}
-              >
-                <span>Bulan berikutnya</span>
-                <ArrowRightIcon className="h-4 w-4" />
-              </Link>
+            {!isDemo && (
+              <>
+                <Link
+                  to={summaryMonthHref(month.previous)}
+                  className={buttonClass({ variant: 'outline', size: 'md' })}
+                >
+                  <ArrowLeftIcon className="h-4 w-4" />
+                  <span>Bulan sebelumnya</span>
+                </Link>
+                {month.next && (
+                  <Link
+                    to={summaryMonthHref(month.next)}
+                    className={buttonClass({ variant: 'outline', size: 'md' })}
+                  >
+                    <span>Bulan berikutnya</span>
+                    <ArrowRightIcon className="h-4 w-4" />
+                  </Link>
+                )}
+                <Link
+                  to={`${summaryMonthHref(month.month)}&demo=1`}
+                  className={buttonClass({ variant: 'outline', size: 'md' })}
+                >
+                  <span>Lihat mode demo</span>
+                </Link>
+              </>
             )}
-            <Link
-              to={`${summaryMonthHref(month.month)}&demo=1`}
-              className={buttonClass({ variant: 'outline', size: 'md' })}
-            >
-              <span>Lihat demo tindakan</span>
-            </Link>
             <button
               type="button"
               onClick={() => window.print()}

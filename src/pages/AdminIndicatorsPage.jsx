@@ -24,6 +24,12 @@ import {
 import { DownloadIcon, InfoIcon, LoadingIcon, RotateIcon } from '../components/ui/Icons';
 import { buttonClass } from '../components/ui/buttonClass';
 import OccupancyCyclesView from '../components/indicators/OccupancyCyclesView';
+import DemoBanner from '../components/panel/DemoBanner';
+import {
+  PANEL_DEMO_CSV_DISABLED_NOTE,
+  getIndicatorsDemoData,
+  getOccupancyCyclesDemoData,
+} from '../utils/panelDemo';
 
 const FIELD_LABEL_CLASS = 'block text-[13px] leading-[18px] font-semibold text-ink';
 const FIELD_INPUT_CLASS =
@@ -32,6 +38,7 @@ const FIELD_INPUT_CLASS =
 export default function AdminIndicatorsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const isCyclesView = searchParams.get('siklus') === '1';
+  const isDemo = searchParams.get('demo') === '1';
   const filter = useMemo(() => parseIndicatorSearchParams(searchParams), [searchParams]);
   const nonDefault = hasNonDefaultIndicatorFilter(filter);
 
@@ -44,11 +51,14 @@ export default function AdminIndicatorsPage() {
   const [downloading, setDownloading] = useState('');
   const [downloadError, setDownloadError] = useState('');
 
+  const demoIndicators = useMemo(() => (isDemo && !isCyclesView ? getIndicatorsDemoData() : null), [isDemo, isCyclesView]);
+  const demoCycles = useMemo(() => (isDemo && isCyclesView ? getOccupancyCyclesDemoData() : null), [isDemo, isCyclesView]);
+
   const requestKey = `${filter.rumah}|${filter.ac}|${filter.periode}|${reloadToken}`;
-  const isLoading = !isCyclesView && state.key !== requestKey;
+  const isLoading = !isCyclesView && !isDemo && state.key !== requestKey;
 
   useEffect(() => {
-    if (isCyclesView) return undefined;
+    if (isCyclesView || isDemo) return undefined;
     let active = true;
     async function load() {
       try {
@@ -70,7 +80,7 @@ export default function AdminIndicatorsPage() {
     return () => {
       active = false;
     };
-  }, [filter, requestKey, isCyclesView]);
+  }, [filter, requestKey, isCyclesView, isDemo]);
 
   function handleFilterSubmit(e) {
     e.preventDefault();
@@ -109,16 +119,24 @@ export default function AdminIndicatorsPage() {
     }
   }
 
-  const occupancy = state.data?.occupancy;
-  const traffic = state.data?.traffic;
-  const chat = state.data?.chat;
+  const activeData = isDemo ? demoIndicators : state.data;
+  const occupancy = activeData?.occupancy;
+  const traffic = activeData?.traffic;
+  const chat = activeData?.chat;
 
   if (isCyclesView) {
-    return <OccupancyCyclesView />;
+    return (
+      <OccupancyCyclesView
+        demoData={demoCycles}
+        backHref={isDemo ? '/admin/indikator?demo=1' : '/admin/indikator'}
+      />
+    );
   }
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8">
+      {isDemo && <DemoBanner returnTo="/admin/indikator" />}
+
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h1 className="text-[24px] leading-8 font-bold tracking-tight text-ink">
@@ -129,8 +147,16 @@ export default function AdminIndicatorsPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {!isDemo && (
+            <Link
+              to="/admin/indikator?demo=1"
+              className={buttonClass({ variant: 'outline', size: 'md' })}
+            >
+              <span>Lihat mode demo</span>
+            </Link>
+          )}
           <Link
-            to="/admin/indikator?siklus=1"
+            to={isDemo ? '/admin/indikator?siklus=1&demo=1' : '/admin/indikator?siklus=1'}
             className={buttonClass({ variant: 'outline', size: 'md' })}
           >
             <span>Siklus dan perawatan per kamar</span>
@@ -503,7 +529,9 @@ export default function AdminIndicatorsPage() {
               {INDICATOR_DOWNLOAD_TITLE}
             </h2>
             <div className="space-y-3 rounded-2xl border border-card-line bg-surface p-4 shadow-card">
-              <p className="text-[13px] text-ink-2">{INDICATOR_CSV_PRIVACY_NOTE}</p>
+              <p className="text-[13px] text-ink-2">
+                {isDemo ? PANEL_DEMO_CSV_DISABLED_NOTE : INDICATOR_CSV_PRIVACY_NOTE}
+              </p>
               {downloadError && (
                 <p role="alert" className="text-xs font-semibold text-error-ink">
                   {downloadError}
@@ -512,7 +540,7 @@ export default function AdminIndicatorsPage() {
               <div className="flex flex-wrap gap-3">
                 <button
                   type="button"
-                  disabled={Boolean(downloading)}
+                  disabled={isDemo || Boolean(downloading)}
                   onClick={() => handleDownloadCsv('status')}
                   className={buttonClass({ variant: 'outline', size: 'md' })}
                 >
@@ -523,7 +551,7 @@ export default function AdminIndicatorsPage() {
                 </button>
                 <button
                   type="button"
-                  disabled={Boolean(downloading)}
+                  disabled={isDemo || Boolean(downloading)}
                   onClick={() => handleDownloadCsv('harian')}
                   className={buttonClass({ variant: 'outline', size: 'md' })}
                 >

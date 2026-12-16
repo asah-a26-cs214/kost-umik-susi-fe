@@ -16,6 +16,7 @@ import {
 } from '../../utils/occupancyCycles';
 import { ArrowLeftIcon, InfoIcon, LoadingIcon, RotateIcon } from '../ui/Icons';
 import { buttonClass } from '../ui/buttonClass';
+import DemoBanner from '../panel/DemoBanner';
 
 function coverageChipClass(tone) {
   if (tone === 'annual') {
@@ -27,7 +28,12 @@ function coverageChipClass(tone) {
   return 'bg-page text-ink-2 border-card-line';
 }
 
-export default function OccupancyCyclesView({ backHref = '/admin/indikator', demoData = null }) {
+export default function OccupancyCyclesView({
+  backHref = '/admin/indikator',
+  demoData = null,
+  demoHref = '/admin/indikator?siklus=1&demo=1',
+  returnFromDemoHref = '/admin/indikator?siklus=1',
+}) {
   const [reloadToken, setReloadToken] = useState(0);
   const [state, setState] = useState({ key: null, data: null, error: '' });
 
@@ -66,6 +72,7 @@ export default function OccupancyCyclesView({ backHref = '/admin/indikator', dem
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8">
+      {demoData && <DemoBanner returnTo={returnFromDemoHref} />}
       <header className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
@@ -74,10 +81,17 @@ export default function OccupancyCyclesView({ backHref = '/admin/indikator', dem
             </h1>
             <p className="text-sm text-ink-2">{OCCUPANCY_CYCLES_SUBTITLE}</p>
           </div>
-          <Link to={backHref} className={buttonClass({ variant: 'outline', size: 'md' })}>
-            <ArrowLeftIcon className="h-4 w-4" />
-            <span>Kembali ke Indikator</span>
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            {!demoData && (
+              <Link to={demoHref} className={buttonClass({ variant: 'outline', size: 'md' })}>
+                <span>Lihat mode demo</span>
+              </Link>
+            )}
+            <Link to={backHref} className={buttonClass({ variant: 'outline', size: 'md' })}>
+              <ArrowLeftIcon className="h-4 w-4" />
+              <span>Kembali ke Indikator</span>
+            </Link>
+          </div>
         </div>
       </header>
 
