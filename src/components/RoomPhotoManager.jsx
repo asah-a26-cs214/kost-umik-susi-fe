@@ -199,10 +199,10 @@ export default function RoomPhotoManager({
           />
           <label
             htmlFor="room-photo-upload"
-            className={`inline-flex items-center justify-center gap-1.5 text-xs font-semibold px-4 py-2.5 rounded-xl border transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-sky-500/50 peer-focus-visible:outline-none ${
+            className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border-[1.5px] px-4 py-2 text-xs font-semibold transition-colors peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink ${
               isAnyBusy || maxReached
-                ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed pointer-events-none'
-                : 'bg-white hover:bg-sky-50 text-sky-700 border-sky-300 cursor-pointer shadow-2xs'
+                ? 'pointer-events-none cursor-not-allowed border-card-line bg-inactive-bg text-ink-3'
+                : 'cursor-pointer border-primary bg-surface text-primary hover:bg-primary-soft hover:text-primary-strong'
             }`}
           >
             <ImagePlus className="w-4 h-4" aria-hidden="true" />
@@ -213,7 +213,7 @@ export default function RoomPhotoManager({
             <button
               type="button"
               onClick={onClearPendingPhotos}
-              className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 px-2.5 py-2 rounded-lg hover:bg-slate-200/70 transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500/30 cursor-pointer"
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 py-2 text-xs font-medium text-ink-2 transition-colors hover:bg-card-line/60 hover:text-ink"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Batal Pilih</span>
@@ -226,7 +226,7 @@ export default function RoomPhotoManager({
         </div>
 
         {compressing && (
-          <div className="mt-3 flex items-center gap-2 text-xs text-sky-700 bg-sky-50 border border-sky-200 rounded-lg p-2.5">
+          <div className="mt-3 flex items-center gap-2 rounded-lg bg-primary-soft p-2.5 text-xs text-primary-strong">
             <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
             <span>Mengompresi foto agar ukuran lebih ringan...</span>
           </div>
@@ -351,7 +351,7 @@ export default function RoomPhotoManager({
                       disabled={isAnyBusy || index === 0}
                       aria-label={`Geser foto ${index + 1} ke kiri`}
                       title="Geser ke kiri"
-                      className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-50 disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-sky-500/30 cursor-pointer disabled:cursor-not-allowed"
+                      className="rounded-lg border border-card-line bg-surface p-1.5 text-ink-2 hover:bg-page hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
@@ -361,7 +361,7 @@ export default function RoomPhotoManager({
                       disabled={isAnyBusy || index === photos.length - 1}
                       aria-label={`Geser foto ${index + 1} ke kanan`}
                       title="Geser ke kanan"
-                      className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-50 disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-sky-500/30 cursor-pointer disabled:cursor-not-allowed"
+                      className="rounded-lg border border-card-line bg-surface p-1.5 text-ink-2 hover:bg-page hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>

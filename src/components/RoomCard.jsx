@@ -1,30 +1,23 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Lock, HelpCircle, ImageOff, Camera } from 'lucide-react';
 import { getFacilityName } from '../utils/normalizeRoom';
+import {
+  formatLongWibDateTime,
+  formatRupiahCompact,
+  formatShortStatusDate,
+  houseLabel,
+  normalizeStatus,
+} from '../utils/roomStatus';
+import { ImageIcon } from './ui/Icons';
+import StatusPill from './ui/StatusPill';
+import { buttonClass } from './ui/buttonClass';
 
-const STATUS_CONFIG = {
-  available: {
-    label: 'Tersedia',
-    badgeClass: 'bg-[#ECFDF3] text-[#166534] border-[#BBF7D0]',
-    Icon: Check,
-  },
-  occupied: {
-    label: 'Terisi',
-    badgeClass: 'bg-[#EEF2F7] text-[#475569] border-[#CBD5E1]',
-    Icon: Lock,
-  },
-  unconfirmed: {
-    label: 'Belum terkonfirmasi',
-    badgeClass: 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]',
-    Icon: HelpCircle,
-  },
-};
+const CHIP_CLASS =
+  'inline-flex items-center rounded-full bg-primary-soft px-2.5 py-1 text-[12px] leading-4 font-medium text-primary-strong';
 
 export default function RoomCard({ room, priority = false }) {
   const [imgError, setImgError] = useState(false);
-  const statusInfo = STATUS_CONFIG[room.status] || STATUS_CONFIG.unconfirmed;
-  const StatusIcon = statusInfo.Icon;
+  const status = normalizeStatus(room.status);
 
   const coverPhoto =
     room.cover_photo ||
@@ -32,128 +25,128 @@ export default function RoomCard({ room, priority = false }) {
     room.photos?.[0]?.url ||
     '';
 
-  const photoCount = Array.isArray(room.photos) ? room.photos.length : coverPhoto ? 1 : 0;
-
-  const formattedPrice = new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  })
-    .format(room.price_monthly ?? 0)
-    .replace(/\s+/g, '');
-
-  const houseLabel = room.house === 'belakang' ? 'Rumah belakang' : 'Rumah depan';
+  const statusDate = formatShortStatusDate(room.status, room.updated_at);
+  const fullDate = formatLongWibDateTime(room.updated_at);
 
   const facilityLabels = (room.facilities ?? [])
     .map((item) => getFacilityName(item))
-    .filter(Boolean);
+    .filter((label) => Boolean(label) && label.toLowerCase() !== 'ac');
 
-  const acTag = room.has_ac ? 'Dengan AC' : 'Tanpa AC';
-  const tags = [
-    acTag,
-    ...facilityLabels.filter((label) => label.toLowerCase() !== 'ac'),
-  ];
+  const facilitySummary =
+    facilityLabels.length === 0
+      ? null
+      : facilityLabels.length <= 3
+        ? facilityLabels.join(', ')
+        : `${facilityLabels.slice(0, 3).join(', ')} dan ${facilityLabels.length - 3} lainnya`;
+
+  const hasPrice = Number.isFinite(Number(room.price_monthly)) && Number(room.price_monthly) > 0;
 
   return (
-    <article className="group bg-white rounded-2xl border border-[#E2E8F0] p-3.5 sm:p-4 shadow-[var(--shadow-card)] hover:border-[#BFD4FE] transition-colors">
-      <div className="flex flex-col sm:flex-row gap-4">
-        {/* Foto Sampul */}
-        <Link
-          to={`/kamar/${room.code}`}
-          aria-label={`Lihat foto dan detail Kamar ${room.code}`}
-          className="relative block sm:w-56 md:w-64 shrink-0 aspect-[4/3] sm:aspect-auto sm:min-h-[200px] rounded-xl bg-[#EEF2F7] overflow-hidden"
-        >
+    <div className="room-entry" data-motion-section="">
+      <Link
+        to={`/kamar/${encodeURIComponent(room.code)}`}
+        data-testid="room-card"
+        data-code={room.code}
+        data-status={status}
+        className="room-card group flex w-full flex-col gap-3 rounded-[20px] border border-card-line bg-surface p-3 text-ink shadow-card transition-colors hover:border-primary active:border-primary lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-5 xl:grid-cols-[340px_minmax(0,1fr)]"
+      >
+        <div className="relative overflow-hidden rounded-2xl bg-photo lg:self-start">
           {coverPhoto && !imgError ? (
             <img
               src={coverPhoto}
-              alt={`Kamar ${room.code} ${room.room_type}`}
+              alt={`Foto Kamar ${room.code} ${room.room_type || ''}`.trim()}
               width={640}
               height={480}
+              sizes="(min-width: 1280px) 340px, (min-width: 1024px) 260px, (min-width: 768px) 45vw, 100vw"
               loading={priority ? 'eager' : 'lazy'}
               decoding="async"
               fetchPriority={priority ? 'high' : 'auto'}
               onError={() => setImgError(true)}
-              className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+              className="h-[180px] w-full rounded-2xl object-cover lg:h-[260px] lg:w-[260px] xl:w-[340px]"
             />
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center text-[#475569] p-4">
-              <ImageOff className="w-7 h-7 mb-1.5" aria-hidden="true" />
-              <span className="text-xs font-medium">Foto belum tersedia</span>
+            <div className="flex h-[180px] w-full flex-col items-center justify-center gap-1.5 rounded-2xl bg-photo p-4 text-photo-ink lg:h-[260px] lg:w-[260px] xl:w-[340px]">
+              <ImageIcon className="h-7 w-7" />
+              <span className="text-[12px] leading-4 font-medium">Foto belum tersedia</span>
             </div>
           )}
 
-          {/* Badge Status */}
-          <span
-            className={`absolute top-2.5 left-2.5 inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full border ${statusInfo.badgeClass}`}
-          >
-            <StatusIcon className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{statusInfo.label}</span>
+          <span className="absolute top-3 left-3">
+            <StatusPill status={room.status} />
           </span>
 
-          {/* Jumlah Foto */}
-          {photoCount > 0 && (
-            <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 bg-white/95 text-[#0F1E4B] text-[11px] font-semibold px-2 py-1 rounded-full border border-[#E2E8F0]">
-              <Camera className="w-3 h-3 text-[#2563EB]" aria-hidden="true" />
-              <span>{photoCount} foto</span>
-            </span>
-          )}
-        </Link>
+          <span
+            data-testid="card-code"
+            className="absolute top-3 right-3 max-w-[50%] truncate rounded-lg bg-surface px-2.5 py-1 text-[13px] leading-[18px] font-semibold tracking-[0.02em] text-primary shadow-front"
+            translate="no"
+          >
+            {room.code}
+          </span>
+        </div>
 
-        {/* Detail & Aksi */}
-        <div className="flex-1 min-w-0 flex flex-col">
-          <div>
-            <h3 className="text-lg font-extrabold text-[#0F1E4B] leading-snug">
-              <Link
-                to={`/kamar/${room.code}`}
-                className="hover:text-[#1D4ED8] transition-colors"
-              >
-                Kamar {room.code}
-              </Link>
-            </h3>
-            <p className="mt-0.5 text-sm text-[#475569]">
-              {room.room_type}
-              {room.size_m2 ? ` · ${room.size_m2} m²` : ''}
-            </p>
-            <p className="mt-1 text-xs font-medium text-[#475569]">
-              {houseLabel}
-            </p>
+        <div className="flex min-w-0 flex-col gap-2 px-1 pb-1 lg:py-1">
+          <h3 className="text-[18px] leading-[26px] font-semibold text-ink group-hover:underline">
+            Kamar <span translate="no">{room.code}</span>
+          </h3>
 
-            {/* Chip Fasilitas */}
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {tags.slice(0, 4).map((label) => (
-                <span
-                  key={label}
-                  className="text-xs font-medium bg-[#EEF4FF] text-[#1D4ED8] px-2.5 py-1 rounded-lg"
+          <p data-testid="card-type" className="text-[13px] leading-5 break-words text-ink-3">
+            {room.room_type}
+          </p>
+
+          <p data-testid="card-facts" className="text-[13px] leading-5 text-ink-3">
+            {houseLabel(room.house)}
+            {statusDate && room.updated_at && (
+              <>
+                {', '}
+                <time
+                  data-testid="status-date"
+                  dateTime={room.updated_at}
+                  title={fullDate || undefined}
                 >
-                  {label}
-                </span>
-              ))}
-              {tags.length > 4 && (
-                <span className="text-xs font-medium text-[#475569] bg-[#F1F5F9] px-2.5 py-1 rounded-lg">
-                  +{tags.length - 4} lainnya
-                </span>
+                  {statusDate}
+                </time>
+              </>
+            )}
+          </p>
+
+          <ul data-testid="card-chips" aria-label="Ringkasan kamar" className="flex flex-wrap gap-1.5">
+            {room.size_m2 ? (
+              <li data-testid="card-area" className={CHIP_CLASS}>
+                {room.size_m2} m²
+              </li>
+            ) : null}
+            <li data-testid="card-ac" className={CHIP_CLASS}>
+              {room.has_ac ? 'Ada AC' : 'Tanpa AC'}
+            </li>
+            {facilitySummary && (
+              <li data-testid="card-facilities" className={CHIP_CLASS}>
+                {facilitySummary}
+              </li>
+            )}
+          </ul>
+
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-1">
+            <p data-testid="card-price">
+              {hasPrice ? (
+                <>
+                  <span className="text-[20px] leading-7 font-bold tracking-[-0.2px] text-primary tabular-nums">
+                    {formatRupiahCompact(room.price_monthly)}
+                  </span>{' '}
+                  <span className="text-[13px] whitespace-nowrap text-ink-3">per bulan</span>
+                </>
+              ) : (
+                <span className="text-[15px] font-semibold text-ink-2">Harga belum dicatat</span>
               )}
-            </div>
-          </div>
-
-          {/* Harga & Tombol Lihat Kamar */}
-          <div className="mt-4 pt-3.5 border-t border-[#F1F5F9] flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-xl font-extrabold text-[#1D4ED8] tabular-nums leading-tight">
-                {formattedPrice}
-                <span className="text-xs font-normal text-[#475569]"> / bulan</span>
-              </p>
-            </div>
-
-            <Link
-              to={`/kamar/${room.code}`}
-              className="inline-flex items-center justify-center min-h-11 px-4 py-2 rounded-xl text-sm font-semibold bg-[#EEF4FF] text-[#1D4ED8] hover:bg-[#2563EB] hover:text-white active:bg-[#1D4ED8] transition-colors"
+            </p>
+            <span
+              data-testid="card-go"
+              className={`room-action ${buttonClass({ variant: 'soft', size: 'md' })}`}
             >
               Lihat kamar
-            </Link>
+            </span>
           </div>
         </div>
-      </div>
-    </article>
+      </Link>
+    </div>
   );
 }

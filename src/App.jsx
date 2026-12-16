@@ -14,10 +14,10 @@ const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 function PageLoader() {
   return (
-    <div className="min-h-[60vh] flex items-center justify-center p-6 text-sm text-[#475569]">
-      <div className="inline-flex items-center gap-2.5 bg-white border border-[#E2E8F0] px-4 py-2.5 rounded-xl shadow-xs">
-        <span className="w-4 h-4 rounded-full border-2 border-[#2563EB] border-t-transparent animate-spin" />
-        <span>Memuat halaman...</span>
+    <div className="flex min-h-[60vh] items-center justify-center p-6 text-sm text-ink-2">
+      <div className="inline-flex items-center gap-2.5 rounded-xl border border-card-line bg-surface px-4 py-2.5 shadow-card">
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+        <span>Memuat halaman…</span>
       </div>
     </div>
   );

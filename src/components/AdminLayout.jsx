@@ -1,30 +1,31 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import {
-  Home,
-  BedDouble,
-  Building2,
-  Calculator,
-  Share2,
-  ArrowRight,
-  LogOut,
-  Loader2,
-  AlertCircle,
-  Menu,
-  X,
-} from 'lucide-react';
 import { getCurrentAdmin, logout } from '../api/auth';
 import { setAdminUnauthorizedHandler } from '../api/admin';
 import { ADMIN_ERROR_MESSAGES } from '../utils/adminError';
 import { resolveAdminSession } from '../utils/adminAuthGuard';
+import {
+  ArrowRightIcon,
+  BanknoteIcon,
+  BedIcon,
+  CloseIcon,
+  GridIcon,
+  HomeIcon,
+  HousesIcon,
+  InfoIcon,
+  LoadingIcon,
+  LogOutIcon,
+  ShareIcon,
+} from './ui/Icons';
+import { buttonClass } from './ui/buttonClass';
 
 const ShareQRModal = lazy(() => import('./ShareQRModal'));
 
 const NAV_ITEMS = [
-  { to: '/admin', label: 'Beranda', icon: Home, end: true },
-  { to: '/admin/kamar', label: 'Kamar', icon: BedDouble, end: false },
-  { to: '/admin/properti', label: 'Profil kost', icon: Building2, end: false },
-  { to: '/admin/prediksi-harga', label: 'Prediksi harga', icon: Calculator, end: false },
+  { to: '/admin', label: 'Beranda', Icon: HomeIcon, end: true },
+  { to: '/admin/kamar', label: 'Kamar', Icon: BedIcon, end: false },
+  { to: '/admin/properti', label: 'Profil kost', Icon: HousesIcon, end: false },
+  { to: '/admin/prediksi-harga', label: 'Prediksi harga', Icon: BanknoteIcon, end: false },
 ];
 
 export default function AdminLayout() {
@@ -94,9 +95,9 @@ export default function AdminLayout() {
 
   if (session.status === 'loading') {
     return (
-      <div className="min-h-screen bg-[#F4F7FE] flex flex-col items-center justify-center p-4 text-[#475569]">
-        <Loader2 className="w-7 h-7 animate-spin text-[#2563EB] mb-2" aria-hidden="true" />
-        <p className="text-sm font-semibold">Memeriksa sesi pengelola...</p>
+      <div className="flex min-h-screen flex-col items-center justify-center gap-2 bg-page p-4 text-ink-2">
+        <LoadingIcon className="h-6 w-6 text-primary" />
+        <p className="text-[14px] font-medium">Memeriksa sesi pengelola…</p>
       </div>
     );
   }
@@ -107,26 +108,32 @@ export default function AdminLayout() {
 
   if (session.status === 'error') {
     return (
-      <div className="min-h-screen bg-[#F4F7FE] flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-white rounded-2xl border border-[#FECACA] p-6 text-center shadow-[var(--shadow-card)]">
-          <AlertCircle className="w-10 h-10 text-[#DC2626] mx-auto mb-2" aria-hidden="true" />
-          <h1 className="text-base font-extrabold text-[#0F1E4B]">Gagal Memverifikasi Sesi</h1>
-          <p role="alert" className="mt-1 text-sm text-[#475569]">
-            {session.error}
-          </p>
-          <div className="mt-5 flex items-center justify-center gap-2.5">
+      <div className="flex min-h-screen items-center justify-center bg-page p-4 text-ink">
+        <div className="w-full max-w-md space-y-4 rounded-[20px] border border-card-line bg-surface p-6 text-center shadow-card">
+          <span
+            aria-hidden="true"
+            className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-error-bg text-error-ink"
+          >
+            <InfoIcon className="h-6 w-6" />
+          </span>
+          <div className="space-y-1">
+            <h1 className="text-[18px] leading-[26px] font-semibold text-ink">
+              Sesi belum bisa diperiksa
+            </h1>
+            <p role="alert" className="text-[14px] leading-6 text-ink-2">
+              {session.error}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
             <button
               type="button"
               onClick={handleRetrySession}
-              className="min-h-11 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-bold px-4 py-2 rounded-xl transition-colors"
+              className={buttonClass({ variant: 'primary', size: 'md' })}
             >
-              Coba Lagi
+              Coba lagi
             </button>
-            <Link
-              to="/admin/login"
-              className="min-h-11 inline-flex items-center text-sm font-semibold text-[#0F1E4B] hover:text-[#1D4ED8] px-4 py-2 rounded-xl border border-[#CBD5E1] hover:bg-[#EEF4FF] transition-colors"
-            >
-              Ke Halaman Login
+            <Link to="/admin/login" className={buttonClass({ variant: 'outline', size: 'md' })}>
+              Ke halaman masuk
             </Link>
           </div>
         </div>
@@ -135,65 +142,67 @@ export default function AdminLayout() {
   }
 
   const renderSidebarBody = (onNavigate) => (
-    <div className="flex flex-col h-full">
-      {/* Brand */}
-      <div className="flex items-center gap-3 px-4 py-5 border-b border-[#F1F5F9]">
-        <img
-          src="/logo-kost-umik-susi.webp"
-          alt="Logo Kost Umik Susi"
-          width={40}
-          height={40}
-          className="w-10 h-10 shrink-0 rounded-xl object-cover shadow-2xs"
-        />
-        <div className="min-w-0">
-          <p className="font-extrabold text-[#0F1E4B] text-sm leading-tight truncate">
-            Kost Umik Susi
-          </p>
-          <p className="text-xs text-[#475569] truncate" title={session.admin?.email || ''}>
-            Panel pengelola
-          </p>
-        </div>
-      </div>
-
-      {/* Menu Utama */}
-      <nav aria-label="Navigasi admin" className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-        {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            onClick={() => onNavigate?.()}
-            className={({ isActive }) =>
-              `flex items-center gap-3 min-h-11 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
-                isActive
-                  ? 'bg-[#2563EB] text-white shadow-xs'
-                  : 'text-[#334155] hover:bg-[#EEF4FF] hover:text-[#1D4ED8]'
-              }`
-            }
-          >
-            <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="truncate">{label}</span>
-          </NavLink>
-        ))}
-
-        <button
-          type="button"
-          onClick={() => {
-            onNavigate?.();
-            setShareOpen(true);
-          }}
-          className="w-full flex items-center gap-3 min-h-11 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-[#334155] hover:bg-[#EEF4FF] hover:text-[#1D4ED8] transition-colors text-left"
+    <div className="flex h-full flex-col gap-4 px-4 py-5">
+      <Link
+        to="/admin"
+        onClick={() => onNavigate?.()}
+        className="flex min-h-11 items-center gap-3 rounded-xl px-2"
+      >
+        <span
+          aria-hidden="true"
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-surface"
         >
-          <Share2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span className="truncate">Bagikan</span>
-        </button>
+          <HomeIcon className="h-5 w-5" />
+        </span>
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate text-[15px] leading-5 font-bold text-ink" translate="no">
+            Kost Umik Susi
+          </span>
+          <span className="truncate text-[12px] leading-4 text-ink-3" title={session.admin?.email || ''}>
+            Panel pengelola
+          </span>
+        </span>
+      </Link>
+
+      <nav aria-label="Menu panel pengelola" className="flex-1 overflow-y-auto">
+        <ul className="flex flex-col gap-1">
+          {NAV_ITEMS.map(({ to, label, Icon, end }) => (
+            <li key={to}>
+              <NavLink
+                to={to}
+                end={end}
+                onClick={() => onNavigate?.()}
+                className={({ isActive }) =>
+                  isActive
+                    ? 'on-primary flex min-h-11 items-center gap-3 rounded-xl bg-primary px-3 text-[14px] leading-5 font-semibold text-surface'
+                    : 'flex min-h-11 items-center gap-3 rounded-xl px-3 text-[14px] leading-5 font-medium text-ink-2 transition-colors hover:bg-page hover:text-ink'
+                }
+              >
+                <Icon className="h-5 w-5 shrink-0" />
+                <span className="truncate">{label}</span>
+              </NavLink>
+            </li>
+          ))}
+          <li>
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate?.();
+                setShareOpen(true);
+              }}
+              className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-[14px] leading-5 font-medium text-ink-2 transition-colors hover:bg-page hover:text-ink"
+            >
+              <ShareIcon className="h-5 w-5 shrink-0" />
+              <span className="truncate">Bagikan</span>
+            </button>
+          </li>
+        </ul>
       </nav>
 
-      {/* Footer Sidebar: Katalog Publik & Keluar */}
-      <div className="p-3 border-t border-[#F1F5F9] space-y-2.5">
+      <div className="mt-auto flex flex-col gap-3">
         {session.admin?.email && (
-          <p className="px-2 text-[11px] text-[#475569] truncate" title={session.admin.email}>
-            Masuk sebagai: <span className="font-semibold text-[#0F1E4B]">{session.admin.email}</span>
+          <p className="truncate px-2 text-[12px] leading-4 text-ink-3" title={session.admin.email}>
+            Masuk sebagai <span className="font-semibold text-ink">{session.admin.email}</span>
           </p>
         )}
 
@@ -201,103 +210,133 @@ export default function AdminLayout() {
           href="/"
           target="_blank"
           rel="noopener noreferrer"
-          className="block rounded-2xl bg-[#EEF4FF] hover:bg-[#DCE7FF] border border-[#DCE7FF] p-3.5 transition-colors"
+          className={`${buttonClass({ variant: 'soft', size: 'md' })} w-full justify-between`}
         >
-          <span className="block text-xs font-extrabold text-[#1D4ED8]">
-            Lihat katalog publik
+          <span className="flex flex-col items-start py-1.5 text-left">
+            <span>Lihat katalog publik</span>
+            <span className="text-[12px] leading-4 font-medium">Buka di tab baru</span>
           </span>
-          <span className="mt-1 flex items-center justify-between gap-1 text-[11px] text-[#334155] leading-snug">
-            <span>Membuka katalog publik di tab baru</span>
-            <ArrowRight className="w-3.5 h-3.5 text-[#1D4ED8] shrink-0" aria-hidden="true" />
-          </span>
+          <ArrowRightIcon className="h-4 w-4 shrink-0" />
         </a>
 
         <button
           type="button"
           onClick={handleLogout}
           disabled={loggingOut}
-          className="w-full min-h-11 inline-flex items-center justify-center gap-2 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#FEF2F2] hover:text-[#B91C1C] hover:border-[#FECACA] text-[#0F1E4B] text-sm font-bold transition-colors disabled:opacity-60"
+          className={`${buttonClass({ variant: 'outline', size: 'md' })} w-full`}
         >
-          <LogOut className="w-4 h-4" aria-hidden="true" />
-          <span>{loggingOut ? 'Keluar...' : 'Keluar'}</span>
+          <LogOutIcon className="h-4 w-4 shrink-0" />
+          <span>{loggingOut ? 'Keluar…' : 'Keluar'}</span>
         </button>
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-[#F4F7FE] text-[#334155] flex flex-col lg:flex-row">
-      {/* Header Mobile / Tablet */}
-      <header className="lg:hidden sticky top-0 z-30 w-full bg-white border-b border-[#E2E8F0] px-4 h-16 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <img
-            src="/logo-kost-umik-susi.webp"
-            alt="Logo Kost Umik Susi"
-            width={36}
-            height={36}
-            className="w-9 h-9 shrink-0 rounded-xl object-cover shadow-2xs"
-          />
-          <div className="min-w-0">
-            <p className="font-extrabold text-[#0F1E4B] text-sm leading-tight truncate">
-              Kost Umik Susi
-            </p>
-            <p className="text-xs text-[#475569] truncate">Panel pengelola</p>
-          </div>
-        </div>
+    <div
+      data-panel=""
+      className="flex min-h-screen w-full max-w-full flex-col overflow-x-clip bg-page text-ink lg:flex-row"
+    >
+      {/* Menu Samping Desktop (>= 1024 px) */}
+      <aside className="sticky top-0 hidden h-svh w-64 shrink-0 flex-col border-r border-card-line bg-surface lg:flex print:hidden">
+        {renderSidebarBody()}
+      </aside>
 
-        <button
-          type="button"
-          onClick={() => setMobileNavOpen(true)}
-          aria-expanded={mobileNavOpen}
-          aria-controls="admin-mobile-drawer"
-          className="inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#EEF4FF] text-[#0F1E4B] text-sm font-semibold"
-        >
-          <Menu className="w-4 h-4" aria-hidden="true" />
-          <span>Menu</span>
-        </button>
-      </header>
+      {/* Konten Utama */}
+      <div className="w-full min-w-0 max-w-full flex-1 pb-24 lg:pb-12">
+        <Outlet
+          context={{
+            admin: session.admin,
+            openShareModal: () => setShareOpen(true),
+            onLogout: handleLogout,
+          }}
+        />
+      </div>
 
-      {/* Drawer Navigasi Mobile / Tablet */}
+      {/* Navigasi Bawah Mobile/Tablet (< 1024 px) */}
+      <nav
+        aria-label="Menu panel pengelola"
+        data-panel-bottom-nav=""
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-card-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
+      >
+        <ul className="mx-auto grid max-w-[640px] grid-cols-4">
+          {[
+            { to: '/admin', label: 'Beranda', Icon: HomeIcon, end: true },
+            { to: '/admin/kamar', label: 'Kamar', Icon: BedIcon, end: false },
+            { to: '/admin/properti', label: 'Profil', Icon: HousesIcon, end: false },
+          ].map(({ to, label, Icon, end }) => (
+            <li key={to}>
+              <NavLink
+                to={to}
+                end={end}
+                className={({ isActive }) =>
+                  `flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-[12px] leading-4 ${
+                    isActive ? 'font-semibold text-primary-strong' : 'font-medium text-ink-2 hover:text-ink'
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className={`inline-flex h-8 w-14 items-center justify-center rounded-full ${
+                        isActive ? 'bg-primary text-surface' : ''
+                      }`}
+                    >
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <span>{label}</span>
+                  </>
+                )}
+              </NavLink>
+            </li>
+          ))}
+          <li>
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              aria-expanded={mobileNavOpen}
+              aria-controls="admin-mobile-drawer"
+              className="flex min-h-16 w-full flex-col items-center justify-center gap-1 px-1 text-[12px] leading-4 font-medium text-ink-2 hover:text-ink"
+            >
+              <span
+                aria-hidden="true"
+                className="inline-flex h-8 w-14 items-center justify-center rounded-full"
+              >
+                <GridIcon className="h-5 w-5" />
+              </span>
+              <span>Lainnya</span>
+            </button>
+          </li>
+        </ul>
+      </nav>
+
+      {/* Drawer Menu Lainnya (< 1024 px) */}
       {mobileNavOpen && (
         <div
-          className="lg:hidden fixed inset-0 z-50 flex bg-[#0F1E4B]/45"
+          className="fixed inset-0 z-50 flex justify-end bg-navy/45 lg:hidden"
           role="dialog"
           aria-modal="true"
-          aria-label="Menu navigasi pengelola"
+          aria-label="Menu lainnya pengelola"
           onClick={() => setMobileNavOpen(false)}
         >
           <div
             id="admin-mobile-drawer"
-            className="relative w-72 max-w-[85vw] h-full bg-white shadow-xl flex flex-col"
+            className="relative flex h-full w-72 max-w-[85vw] flex-col bg-surface shadow-floating"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setMobileNavOpen(false)}
               aria-label="Tutup menu navigasi"
-              className="absolute top-3 right-3 min-w-11 min-h-11 inline-flex items-center justify-center rounded-xl text-[#475569] hover:text-[#0F1E4B] hover:bg-[#F1F5F9]"
+              className="absolute top-3 right-3 inline-flex h-11 w-11 items-center justify-center rounded-xl text-ink-2 hover:bg-page hover:text-ink"
             >
-              <X className="w-5 h-5" aria-hidden="true" />
+              <CloseIcon className="h-5 w-5" />
             </button>
             {renderSidebarBody(() => setMobileNavOpen(false))}
           </div>
         </div>
       )}
-
-      {/* Sidebar Kiri Desktop */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 bg-white border-r border-[#E2E8F0] sticky top-0 h-screen">
-        {renderSidebarBody()}
-      </aside>
-
-      {/* Konten Utama */}
-      <div className="flex-1 w-full min-w-0 max-w-full pb-12">
-        <Outlet
-          context={{
-            admin: session.admin,
-            openShareModal: () => setShareOpen(true),
-          }}
-        />
-      </div>
 
       {shareOpen && (
         <Suspense fallback={null}>

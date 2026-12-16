@@ -1,8 +1,18 @@
 import { useState, useRef } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
-import { Share2, Copy, Check, Download } from 'lucide-react';
+import { CheckIcon, CopyIcon, DownloadIcon, ShareIcon } from './ui/Icons';
+import PanelTitle from './ui/PanelTitle';
+import { buttonClass } from './ui/buttonClass';
 
-export default function InlineShareSection({ title = 'Katalog Kost Umik Susi', path = '/' }) {
+export default function InlineShareSection({
+  id = 'bagikan',
+  heading = 'Bagikan katalog',
+  label = 'Tautan katalog',
+  title = 'Katalog Kost Umik Susi',
+  path = '/',
+  compact = false,
+  className = '',
+}) {
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState('');
   const qrRef = useRef(null);
@@ -10,6 +20,8 @@ export default function InlineShareSection({ title = 'Katalog Kost Umik Susi', p
   const safePath = path.startsWith('/admin') ? '/' : path;
   const publicUrl =
     typeof window !== 'undefined' ? `${window.location.origin}${safePath}` : safePath;
+  const inputId = `${id}-url`;
+  const headingId = `${id}-heading`;
 
   const handleCopy = async () => {
     setCopyError('');
@@ -34,60 +46,56 @@ export default function InlineShareSection({ title = 'Katalog Kost Umik Susi', p
 
   return (
     <section
-      aria-labelledby="bagikan-katalog-heading"
-      className="bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-[var(--shadow-card)]"
+      id={id}
+      data-motion-section=""
+      aria-labelledby={headingId}
+      className={`scroll-mt-20 flex flex-col space-y-4 rounded-[20px] border border-card-line bg-surface p-5 shadow-card lg:p-6 ${className}`}
     >
-      <div className="flex items-center gap-2.5 mb-4">
-        <span className="w-9 h-9 rounded-xl bg-[#EEF4FF] text-[#1D4ED8] flex items-center justify-center shrink-0">
-          <Share2 className="w-4 h-4" aria-hidden="true" />
-        </span>
-        <h2 id="bagikan-katalog-heading" className="text-lg font-extrabold text-[#0F1E4B]">
-          Bagikan katalog
-        </h2>
-      </div>
+      <PanelTitle id={headingId} icon={<ShareIcon className="h-5 w-5" />}>
+        {heading}
+      </PanelTitle>
 
-      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-        <div ref={qrRef} className="flex flex-col items-start shrink-0">
-          <div className="p-2.5 bg-white border border-[#E2E8F0] rounded-xl">
+      <div className={`flex ${compact ? 'flex-col items-start' : 'flex-col sm:flex-row sm:items-center'} gap-4`}>
+        <div ref={qrRef} className="flex shrink-0 flex-col items-start">
+          <div className="rounded-xl border border-card-line bg-surface p-2.5">
             <QRCodeCanvas
               value={publicUrl}
-              size={112}
-              bgColor="#ffffff"
-              fgColor="#0f1e4b"
+              size={compact ? 144 : 104}
+              bgColor="#FFFFFF"
+              fgColor="#0F172A"
               level="M"
             />
           </div>
-          <p className="mt-2 text-xs text-[#475569]">
+          <p className="mt-2 text-[12px] leading-4 text-ink-3">
             Pindai QR untuk membuka halaman ini
           </p>
         </div>
 
-        <div className="flex-1 min-w-0 w-full">
-          <label
-            htmlFor="catalog-share-url"
-            className="block text-xs font-semibold text-[#475569] mb-1.5"
-          >
-            Tautan katalog
-          </label>
-          <input
-            id="catalog-share-url"
-            type="text"
-            readOnly
-            value={publicUrl}
-            onFocus={(e) => e.target.select()}
-            className="w-full min-h-11 rounded-xl border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#334155]"
-          />
+        <div className="w-full min-w-0 flex-1 space-y-3">
+          <div>
+            <label htmlFor={inputId} className="mb-1.5 block text-[13px] leading-[18px] font-medium text-ink">
+              {label}
+            </label>
+            <input
+              id={inputId}
+              type="text"
+              readOnly
+              value={publicUrl}
+              onFocus={(e) => e.target.select()}
+              className="min-h-11 w-full rounded-xl border border-control-line bg-page px-3.5 py-2 text-[13px] leading-5 text-ink"
+            />
+          </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={handleCopy}
-              className="inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2 rounded-xl bg-white hover:bg-[#EEF4FF] active:bg-[#DCE7FF] text-[#0F1E4B] hover:text-[#1D4ED8] border border-[#CBD5E1] hover:border-[#93C5FD] text-sm font-semibold transition-colors"
+              className={buttonClass({ variant: 'outline', size: 'md' })}
             >
               {copied ? (
-                <Check className="w-4 h-4 text-[#166534]" aria-hidden="true" />
+                <CheckIcon className="h-4 w-4 shrink-0 text-available-ink" />
               ) : (
-                <Copy className="w-4 h-4" aria-hidden="true" />
+                <CopyIcon className="h-4 w-4 shrink-0" />
               )}
               <span>{copied ? 'Tautan tersalin' : 'Salin tautan'}</span>
             </button>
@@ -95,20 +103,20 @@ export default function InlineShareSection({ title = 'Katalog Kost Umik Susi', p
             <button
               type="button"
               onClick={handleDownloadQR}
-              className="inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2 rounded-xl bg-[#EEF4FF] hover:bg-[#DCE7FF] text-[#1D4ED8] text-sm font-semibold transition-colors"
+              className={buttonClass({ variant: 'soft', size: 'md' })}
             >
-              <Download className="w-4 h-4" aria-hidden="true" />
+              <DownloadIcon className="h-4 w-4 shrink-0" />
               <span>Unduh QR</span>
             </button>
           </div>
 
           {copyError && (
-            <p role="alert" className="mt-2 text-xs text-[#B91C1C]">
+            <p role="alert" className="text-[12px] leading-4 font-medium text-error-ink">
               {copyError}
             </p>
           )}
           <span className="sr-only" role="status" aria-live="polite">
-            {copied ? 'Tautan katalog berhasil disalin.' : ''}
+            {copied ? 'Tautan berhasil disalin.' : ''}
           </span>
         </div>
       </div>

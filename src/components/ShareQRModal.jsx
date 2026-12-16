@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
-import { X, Copy, Check, Share2, Download, MessageCircle } from 'lucide-react';
+import {
+  CheckIcon,
+  CloseIcon,
+  CopyIcon,
+  DownloadIcon,
+  MessageIcon,
+  ShareIcon,
+} from './ui/Icons';
+import { buttonClass } from './ui/buttonClass';
 
 export default function ShareQRModal({ isOpen, onClose, title, path = '/' }) {
   const [copied, setCopied] = useState(false);
@@ -20,7 +28,6 @@ export default function ShareQRModal({ isOpen, onClose, title, path = '/' }) {
 
   if (!isOpen) return null;
 
-  // Pastikan selalu mengarah ke URL publik (bukan /admin)
   const safePath = path.startsWith('/admin') ? '/' : path;
   const publicUrl = `${window.location.origin}${safePath}`;
 
@@ -52,30 +59,32 @@ export default function ShareQRModal({ isOpen, onClose, title, path = '/' }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F1E4B]/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-navy/50 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="share-qr-modal-title"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-3xl max-w-md w-full p-6 shadow-[var(--shadow-floating)] border border-[#E2E8F0]"
+        className="w-full max-w-md rounded-3xl border border-card-line bg-surface p-6 shadow-floating"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header Modal */}
-        <div className="flex items-start justify-between gap-3 mb-5">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="w-10 h-10 shrink-0 rounded-xl bg-[#EEF4FF] text-[#1D4ED8] flex items-center justify-center">
-              <Share2 className="w-5 h-5" aria-hidden="true" />
+        <div className="mb-5 flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              aria-hidden="true"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-strong"
+            >
+              <ShareIcon className="h-5 w-5" />
             </span>
             <div className="min-w-0">
               <h2
                 id="share-qr-modal-title"
-                className="font-extrabold text-[#0F1E4B] text-base sm:text-lg leading-tight truncate"
+                className="truncate text-[18px] leading-[26px] font-semibold text-ink"
               >
                 Bagikan {title}
               </h2>
-              <p className="text-xs text-[#475569] mt-0.5">
+              <p className="mt-0.5 text-[12px] leading-4 text-ink-3">
                 Tautan dan kode QR katalog publik
               </p>
             </div>
@@ -84,36 +93,34 @@ export default function ShareQRModal({ isOpen, onClose, title, path = '/' }) {
             type="button"
             onClick={onClose}
             aria-label="Tutup dialog bagikan"
-            className="min-w-10 min-h-10 shrink-0 inline-flex items-center justify-center rounded-xl text-[#475569] hover:text-[#0F1E4B] hover:bg-[#F1F5F9] transition-colors"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-2 transition-colors hover:bg-page hover:text-ink"
           >
-            <X className="w-5 h-5" aria-hidden="true" />
+            <CloseIcon className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Area QR Code */}
         <div
           ref={qrRef}
-          className="flex flex-col items-center justify-center bg-[#F4F7FE] border border-[#DCE7FF] rounded-2xl p-5 mb-5"
+          className="mb-5 flex flex-col items-center justify-center rounded-2xl border border-card-line bg-page p-5"
         >
-          <div className="bg-white p-3 rounded-2xl border border-[#E2E8F0] shadow-[var(--shadow-card)]">
+          <div className="rounded-2xl border border-card-line bg-surface p-3 shadow-card">
             <QRCodeCanvas
               value={publicUrl}
               size={176}
-              bgColor="#ffffff"
-              fgColor="#0f1e4b"
+              bgColor="#FFFFFF"
+              fgColor="#0F172A"
               level="M"
             />
           </div>
-          <p className="text-xs text-[#475569] mt-3 text-center leading-relaxed max-w-xs">
+          <p className="mt-3 max-w-xs text-center text-[12px] leading-4 text-ink-2">
             Pindai QR untuk membuka halaman langsung di HP tanpa login.
           </p>
         </div>
 
-        {/* Kotak Tautan + Salin */}
         <div className="mb-4">
           <label
             htmlFor="share-modal-url"
-            className="block text-xs font-bold text-[#0F1E4B] mb-1.5"
+            className="mb-1.5 block text-[13px] leading-[18px] font-medium text-ink"
           >
             Tautan publik
           </label>
@@ -124,24 +131,24 @@ export default function ShareQRModal({ isOpen, onClose, title, path = '/' }) {
               readOnly
               value={publicUrl}
               onFocus={(e) => e.target.select()}
-              className="flex-1 min-w-0 min-h-11 text-xs sm:text-sm bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl px-3.5 py-2 text-[#334155]"
+              className="min-h-11 min-w-0 flex-1 rounded-xl border border-control-line bg-page px-3.5 py-2 text-[13px] text-ink"
             />
             <button
               type="button"
               onClick={handleCopy}
-              className="shrink-0 min-h-11 inline-flex items-center gap-1.5 bg-[#EEF4FF] hover:bg-[#DCE7FF] text-[#1D4ED8] border border-[#BFD4FE] text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl transition-colors"
+              className={`shrink-0 ${buttonClass({ variant: 'soft', size: 'md' })}`}
             >
               {copied ? (
-                <Check className="w-4 h-4 text-[#166534]" aria-hidden="true" />
+                <CheckIcon className="h-4 w-4 text-available-ink" />
               ) : (
-                <Copy className="w-4 h-4" aria-hidden="true" />
+                <CopyIcon className="h-4 w-4" />
               )}
               <span>{copied ? 'Tersalin' : 'Salin'}</span>
             </button>
           </div>
 
           {copyError && (
-            <p role="alert" className="mt-1.5 text-xs text-[#B91C1C]">
+            <p role="alert" className="mt-1.5 text-[12px] font-medium text-error-ink">
               {copyError}
             </p>
           )}
@@ -150,22 +157,21 @@ export default function ShareQRModal({ isOpen, onClose, title, path = '/' }) {
           </span>
         </div>
 
-        {/* Tombol Aksi */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           <button
             type="button"
             onClick={handleShareWA}
-            className="min-h-11 inline-flex items-center justify-center gap-2 bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white text-sm font-bold py-2.5 px-4 rounded-xl transition-colors"
+            className={buttonClass({ variant: 'primary', size: 'md' })}
           >
-            <MessageCircle className="w-4 h-4" aria-hidden="true" />
+            <MessageIcon className="h-4 w-4" />
             <span>Bagikan ke WA</span>
           </button>
           <button
             type="button"
             onClick={handleDownloadQR}
-            className="min-h-11 inline-flex items-center justify-center gap-2 bg-white hover:bg-[#EEF4FF] text-[#0F1E4B] hover:text-[#1D4ED8] border border-[#CBD5E1] hover:border-[#93C5FD] text-sm font-bold py-2.5 px-4 rounded-xl transition-colors"
+            className={buttonClass({ variant: 'outline', size: 'md' })}
           >
-            <Download className="w-4 h-4" aria-hidden="true" />
+            <DownloadIcon className="h-4 w-4" />
             <span>Unduh QR</span>
           </button>
         </div>

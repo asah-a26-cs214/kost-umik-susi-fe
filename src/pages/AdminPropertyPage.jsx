@@ -131,51 +131,51 @@ export default function AdminPropertyPage() {
     : '-';
 
   const inputBase =
-    'w-full text-sm bg-white border rounded-xl px-3.5 py-2.5 text-[#0F1E4B] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]';
-  const inputBorder = (field) => (fieldErrors[field] ? 'border-rose-400' : 'border-[#CBD5E1]');
+    'min-h-12 w-full rounded-xl border bg-page px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-3 focus:border-primary focus:bg-surface';
+  const inputBorder = (field) => (fieldErrors[field] ? 'border-error-ink' : 'border-control-line');
 
   return (
-    <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
+    <main className="mx-auto max-w-[960px] px-5 pt-6 sm:px-6 lg:px-8 lg:pt-8">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F1E4B] tracking-tight">
+        <h1 className="text-[26px] leading-[34px] font-bold text-ink lg:text-[30px] lg:leading-[38px]">
           Profil kost
         </h1>
-        <p className="text-sm text-[#475569] mt-0.5">
+        <p className="mt-1 text-[14px] leading-5 text-ink-2">
           Informasi nama, alamat, lokasi peta, dan kontak WhatsApp yang tampil di katalog publik.
           Terakhir diperbarui: {formattedUpdatedAt}
         </p>
       </div>
 
       {loading ? (
-        <div className="mt-5 bg-white rounded-2xl border border-slate-200 p-10 flex flex-col items-center justify-center text-slate-500">
-          <Loader2 className="w-7 h-7 animate-spin text-sky-600 mb-2" aria-hidden="true" />
-          <p className="text-sm font-medium">Memuat informasi kost...</p>
+        <div className="mt-5 flex flex-col items-center justify-center rounded-[20px] border border-card-line bg-surface p-10 text-ink-2 shadow-card">
+          <Loader2 className="mb-2 h-7 w-7 animate-spin text-primary" aria-hidden="true" />
+          <p className="text-sm font-medium">Memuat informasi kost…</p>
         </div>
       ) : loadError ? (
-        <div className="mt-5 bg-white rounded-2xl border border-rose-200 p-8 text-center">
-          <AlertCircle className="w-10 h-10 text-rose-500 mx-auto mb-2" aria-hidden="true" />
-          <p role="alert" className="font-semibold text-slate-800">
+        <div className="mt-5 rounded-[20px] border border-card-line bg-surface p-8 text-center shadow-card">
+          <AlertCircle className="mx-auto mb-2 h-10 w-10 text-error-ink" aria-hidden="true" />
+          <p role="alert" className="font-semibold text-ink">
             {loadError}
           </p>
           <button
             type="button"
             onClick={handleRetry}
-            className="mt-4 inline-flex items-center gap-1.5 bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors cursor-pointer"
+            className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-surface transition-colors hover:bg-primary-strong"
           >
-            <RotateCcw className="w-4 h-4" aria-hidden="true" />
-            <span>Coba Lagi</span>
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            <span>Coba lagi</span>
           </button>
         </div>
       ) : (
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="mt-5 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-4"
+          className="mt-5 space-y-4 rounded-[20px] border border-card-line bg-surface p-5 shadow-card sm:p-6"
         >
           {notice && (
             <div
               role="status"
-              className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-800"
+              className="rounded-xl bg-available-bg px-3.5 py-2.5 text-sm font-medium text-available-ink"
             >
               {notice}
             </div>
@@ -184,7 +184,7 @@ export default function AdminPropertyPage() {
           {submitError && (
             <div
               role="alert"
-              className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-700"
+              className="rounded-xl bg-error-bg px-3.5 py-2.5 text-sm font-medium text-error-ink"
             >
               {submitError}
             </div>
@@ -356,18 +356,18 @@ export default function AdminPropertyPage() {
             )}
           </div>
 
-          <div className="pt-2 flex justify-end">
+          <div className="flex justify-end pt-2">
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 min-h-11 bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-sm font-bold px-5 py-2.5 rounded-xl transition-colors"
+              className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-surface transition-colors hover:bg-primary-strong disabled:bg-ink-3"
             >
               {saving ? (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : (
-                <Save className="w-4 h-4" aria-hidden="true" />
+                <Save className="h-4 w-4" aria-hidden="true" />
               )}
-              <span>{saving ? 'Menyimpan...' : 'Simpan Pengaturan'}</span>
+              <span>{saving ? 'Menyimpan…' : 'Simpan pengaturan'}</span>
             </button>
           </div>
         </form>

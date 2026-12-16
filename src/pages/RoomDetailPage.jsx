@@ -1,56 +1,71 @@
-import { Suspense, lazy, useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import {
-  ArrowLeft,
-  Home,
-  Snowflake,
-  Maximize2,
-  Clock,
-  CheckCircle2,
-  AlertCircle,
-  Loader2,
-  QrCode,
-} from 'lucide-react';
-import { getRoomByCode, trackRoomEvent } from '../services/api';
+import { Suspense, lazy, useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { getPropertySettings, getRoomByCode, trackRoomEvent } from '../services/api';
 import { getFacilityName } from '../utils/normalizeRoom';
-import WhatsAppButton from '../components/WhatsAppButton';
+import {
+  ROOM_STATUS_LABELS,
+  bathroomLabelFromFacilities,
+  formatLongWibDateTime,
+  formatRupiahCompact,
+  houseLabel,
+  normalizeStatus,
+} from '../utils/roomStatus';
+import { requestOpenChatbot } from '../utils/chatOpenRequest';
+import PublicHeader from '../components/PublicHeader';
+import PublicFooter from '../components/PublicFooter';
 import RoomGallery from '../components/RoomGallery';
+import WhatsAppButton from '../components/WhatsAppButton';
+import LocationSection from '../components/LocationSection';
+import InlineShareSection from '../components/InlineShareSection';
+import SectionEntries from '../components/SectionEntries';
+import StatusPill from '../components/ui/StatusPill';
+import PanelTitle from '../components/ui/PanelTitle';
+import { buttonClass } from '../components/ui/buttonClass';
+import {
+  ArrowLeftIcon,
+  BathIcon,
+  BedIcon,
+  BotIcon,
+  CheckIcon,
+  HousesIcon,
+  InfoIcon,
+  LoadingIcon,
+  MapPinIcon,
+  RulerIcon,
+  ShareIcon,
+  SnowflakeIcon,
+} from '../components/ui/Icons';
 
-const ShareQRModal = lazy(() => import('../components/ShareQRModal'));
 const ChatbotWidget = lazy(() => import('../components/ChatbotWidget'));
 
-const STATUS_CONFIG = {
-  available: {
-    label: 'Tersedia',
-    badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  },
-  occupied: {
-    label: 'Terisi',
-    badgeClass: 'bg-rose-100 text-rose-800 border-rose-200',
-  },
-  unconfirmed: {
-    label: 'Belum Terkonfirmasi',
-    badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
-  },
-};
+const ROUND_BUTTON_CLASS =
+  'pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full bg-surface text-ink shadow-card transition-colors hover:bg-primary-soft';
 
-function formatUpdatedAt(value) {
-  if (!value) return '-';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '-';
-  return new Intl.DateTimeFormat('id-ID', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(date);
+function SpecTile({ label, icon, children }) {
+  return (
+    <div className="relative row-span-2 grid min-w-0 grid-rows-subgrid justify-items-center pt-14 text-center lg:row-span-1 lg:flex lg:min-h-12 lg:flex-col-reverse lg:items-start lg:justify-center lg:gap-0.5 lg:pt-0 lg:pl-[62px] lg:text-left">
+      <dt className="row-start-2 self-start text-[12px] leading-4 text-ink-3">
+        <span
+          aria-hidden="true"
+          className="absolute top-0 left-1/2 flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full bg-primary-soft text-primary-strong lg:top-1/2 lg:left-0 lg:translate-x-0 lg:-translate-y-1/2"
+        >
+          {icon}
+        </span>
+        {label}
+      </dt>
+      <dd className="row-start-1 w-full self-start text-[13px] leading-5 font-semibold break-words text-ink lg:text-[15px] lg:leading-[22px]">
+        {children}
+      </dd>
+    </div>
+  );
 }
 
 export default function RoomDetailPage() {
   const { code } = useParams();
   const [room, setRoom] = useState(null);
+  const [property, setProperty] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [showShare, setShowShare] = useState(false);
-  const [chatOpen, setChatOpen] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
 
   const handleRetry = () => {
@@ -58,6 +73,20 @@ export default function RoomDetailPage() {
     setError('');
     setReloadToken((prev) => prev + 1);
   };
+
+  useEffect(() => {
+    let active = true;
+    getPropertySettings()
+      .then((data) => {
+        if (active) setProperty(data);
+      })
+      .catch(() => {
+        if (active) setProperty(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -76,7 +105,7 @@ export default function RoomDetailPage() {
       } catch {
         if (active) {
           setRoom(null);
-          setError('Gagal memuat detail kamar. Pastikan koneksi internet stabil lalu coba lagi.');
+          setError('Detail kamar belum bisa dimuat. Periksa koneksi lalu coba muat ulang.');
         }
       } finally {
         if (active) {
@@ -94,78 +123,104 @@ export default function RoomDetailPage() {
   useEffect(() => {
     if (!room) return;
     const prevTitle = document.title;
-    document.title = `Kamar ${room.code} (${room.room_type}) | Kost Umik Susi`;
+    document.title = `Kamar ${room.code} (${room.room_type}) | ${property?.name || 'Kost Umik Susi'}`;
     return () => {
       document.title = prevTitle;
     };
-  }, [room]);
+  }, [room, property]);
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F4F7FE] flex flex-col items-center justify-center p-4 text-[#475569]">
-        <Loader2 className="w-8 h-8 animate-spin text-[#2563EB] mb-2" aria-hidden="true" />
-        <p className="text-sm font-semibold">Memuat detail kamar...</p>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="min-h-screen bg-[#F4F7FE] flex items-center justify-center p-4">
-        <div className="max-w-sm w-full bg-white rounded-2xl border border-[#FECACA] p-6 text-center shadow-[var(--shadow-card)]">
-          <AlertCircle className="w-12 h-12 text-[#DC2626] mx-auto mb-3" aria-hidden="true" />
-          <h1 className="text-lg font-extrabold text-[#0F1E4B]">Gagal Memuat Data</h1>
-          <p className="text-sm text-[#475569] mt-1">{error}</p>
-          <div className="mt-5 flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={handleRetry}
-              className="inline-flex items-center justify-center min-h-11 w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-2.5 px-4 rounded-xl transition-colors"
-            >
-              Coba Lagi
-            </button>
-            <Link
-              to="/"
-              className="inline-flex items-center justify-center gap-2 min-h-11 w-full bg-[#EEF4FF] hover:bg-[#DCE7FF] text-[#1D4ED8] font-semibold py-2.5 px-4 rounded-xl transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Kembali ke Katalog
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // FR-02: Kode kamar tidak valid menampilkan pesan error yang jelas
-  if (!room) {
-    return (
-      <div className="min-h-screen bg-[#F4F7FE] flex items-center justify-center p-4">
-        <div className="max-w-sm w-full bg-white rounded-2xl border border-[#E2E8F0] p-6 text-center shadow-[var(--shadow-card)]">
-          <AlertCircle className="w-12 h-12 text-[#DC2626] mx-auto mb-3" aria-hidden="true" />
-          <h1 className="text-lg font-extrabold text-[#0F1E4B]">Kamar Tidak Ditemukan</h1>
-          <p className="text-sm text-[#475569] mt-1">
-            Kode kamar <span className="font-bold text-[#0F1E4B]">{code}</span> tidak terdaftar atau belum tersedia di katalog.
+      <div data-theme="public" className="flex min-h-screen flex-col bg-page text-ink">
+        <PublicHeader property={property} context="room" />
+        <main className="mx-auto flex w-full max-w-[480px] flex-1 items-center justify-center px-5 py-16 md:max-w-[768px] lg:max-w-[1184px]">
+          <p role="status" className="flex items-center gap-2 text-[14px] leading-5 font-medium text-ink-2">
+            <LoadingIcon className="h-5 w-5 shrink-0 text-primary" />
+            <span>Memuat detail kamar…</span>
           </p>
-          <Link
-            to="/"
-            className="mt-5 inline-flex items-center justify-center gap-2 min-h-11 w-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold py-2.5 px-4 rounded-xl transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Kembali ke Katalog
-          </Link>
-        </div>
+        </main>
+        <PublicFooter property={property} anchorBase="/" floatingSpace={false} />
       </div>
     );
   }
 
-  const statusInfo = STATUS_CONFIG[room.status] || STATUS_CONFIG.unconfirmed;
+  if (error || !room) {
+    const isNotFound = !error && !room;
+    return (
+      <div data-theme="public" className="flex min-h-screen flex-col bg-page text-ink">
+        <PublicHeader property={property} context="room" />
+        <main
+          id="isi-utama"
+          tabIndex={-1}
+          className="mx-auto flex w-full max-w-[480px] flex-1 items-center justify-center px-5 py-12"
+        >
+          <div
+            role={error ? 'alert' : undefined}
+            className="w-full space-y-4 rounded-[20px] border border-card-line bg-surface p-6 text-center shadow-card"
+          >
+            <span
+              aria-hidden="true"
+              className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary-strong"
+            >
+              <InfoIcon className="h-6 w-6" />
+            </span>
+            <div className="space-y-1.5">
+              <h1 className="text-[18px] leading-[26px] font-semibold text-ink">
+                {isNotFound ? 'Kamar tidak ditemukan' : 'Detail kamar belum bisa dimuat'}
+              </h1>
+              <p className="text-[15px] leading-6 text-ink-2">
+                {isNotFound ? (
+                  <>
+                    Kode kamar <span className="font-semibold text-ink" translate="no">{code}</span> tidak terdaftar atau belum tersedia di katalog.
+                  </>
+                ) : (
+                  error
+                )}
+              </p>
+            </div>
+            <div className="flex flex-col gap-2.5 pt-1">
+              {error && (
+                <button
+                  type="button"
+                  onClick={handleRetry}
+                  className={`${buttonClass({ variant: 'outline', size: 'lg' })} w-full`}
+                >
+                  Muat ulang
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={requestOpenChatbot}
+                className={`${buttonClass({ variant: 'soft', size: 'md' })} w-full`}
+              >
+                <BotIcon className="h-4 w-4 shrink-0" />
+                <span>Tanya chatbot</span>
+              </button>
+              <Link
+                to="/"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 text-[14px] font-semibold text-primary-strong underline underline-offset-4 hover:decoration-2"
+              >
+                <ArrowLeftIcon className="h-4 w-4 shrink-0" />
+                <span>Kembali ke katalog</span>
+              </Link>
+            </div>
+          </div>
+        </main>
+        <PublicFooter property={property} anchorBase="/" floatingSpace={false} />
+        <Suspense fallback={null}>
+          <ChatbotWidget property={property} hideTrigger />
+        </Suspense>
+      </div>
+    );
+  }
 
-  const formattedPrice = new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  }).format(room.price_monthly);
-
-  const formattedDate = formatUpdatedAt(room.updated_at);
+  const status = normalizeStatus(room.status);
+  const unconfirmed = status === 'unconfirmed';
+  const statusLabel = ROOM_STATUS_LABELS[status].toLowerCase();
+  const hasPrice = Number.isFinite(Number(room.price_monthly)) && Number(room.price_monthly) > 0;
+  const formattedPrice = hasPrice ? formatRupiahCompact(room.price_monthly) : 'Harga belum dicatat';
+  const formattedDate = formatLongWibDateTime(room.updated_at);
+  const bathroomLabel = bathroomLabelFromFacilities(room.facilities);
   const facilities = (room.facilities ?? [])
     .map((facility, idx) => ({
       key: facility?.id ?? idx,
@@ -174,143 +229,282 @@ export default function RoomDetailPage() {
     .filter((item) => item.label);
 
   return (
-    <div className="min-h-screen bg-[#F4F7FE] pb-28">
-      {/* Header Navigasi */}
-      <header className="bg-white border-b border-[#E2E8F0] sticky top-0 z-10">
-        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
+    <div data-theme="public" className="flex min-h-screen flex-col bg-page text-ink">
+      <a
+        href="#isi-utama"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-xl focus:border-2 focus:border-ink focus:bg-surface focus:px-4 focus:text-sm focus:font-semibold focus:text-ink focus:underline"
+      >
+        Lewati ke isi utama
+      </a>
+
+      <PublicHeader property={property} context="room" className="hidden lg:block" />
+
+      <main
+        id="isi-utama"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-[480px] flex-1 px-5 pb-6 outline-none md:max-w-[768px] md:px-6 lg:max-w-[1184px] lg:px-8 lg:pt-6 lg:pb-14"
+      >
+        <div className="flex flex-col gap-5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-x-8 lg:gap-y-6">
+          <article className="contents">
+            {/* Baris 1 Desktop: Kembali ke katalog */}
             <Link
               to="/"
-              className="min-w-11 min-h-11 -ml-1 rounded-xl hover:bg-[#EEF4FF] text-[#0F1E4B] hover:text-[#1D4ED8] inline-flex items-center justify-center transition-colors shrink-0"
-              aria-label="Kembali ke katalog"
+              data-testid="room-back-link"
+              className="hidden min-h-11 items-center gap-1.5 text-[13px] leading-[18px] font-semibold text-primary-strong underline underline-offset-4 hover:decoration-2 lg:col-span-12 lg:row-start-1 lg:inline-flex lg:justify-self-start"
             >
-              <ArrowLeft className="w-5 h-5" aria-hidden="true" />
+              <ArrowLeftIcon className="h-[18px] w-[18px] shrink-0" />
+              <span>Kembali ke katalog</span>
             </Link>
-            <div className="min-w-0">
-              <h1 className="font-extrabold text-[#0F1E4B] text-base leading-tight truncate">
-                Detail Kamar {room.code}
-              </h1>
-              <p className="text-xs text-[#475569]">Kost Umik Susi</p>
-            </div>
-          </div>
 
-          <button
-            type="button"
-            onClick={() => setShowShare(true)}
-            className="shrink-0 inline-flex items-center gap-1.5 min-h-11 text-xs sm:text-sm font-semibold bg-[#EEF4FF] hover:bg-[#DCE7FF] text-[#1D4ED8] border border-[#BFD4FE] px-3.5 py-2 rounded-xl transition-colors"
-          >
-            <QrCode className="w-4 h-4" aria-hidden="true" />
-            <span>Bagikan</span>
-          </button>
-        </div>
-      </header>
-
-      <main className="max-w-4xl mx-auto px-4 pt-5 space-y-4">
-        {/* Galeri Multi-Foto */}
-        <RoomGallery
-          key={room.code}
-          photos={room.photos}
-          fallbackCover={room.cover_photo}
-          roomCode={room.code}
-          statusInfo={statusInfo}
-        />
-
-        {/* Ringkasan Harga & Tipe */}
-        <section className="bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-[var(--shadow-card)]">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-[#475569] mb-2">
-            <span className="bg-[#0F1E4B] text-white font-bold px-2.5 py-1 rounded-lg">
-              {room.code}
-            </span>
-            <span className="inline-flex items-center gap-1 capitalize font-medium">
-              <Home className="w-3.5 h-3.5 text-[#2563EB]" aria-hidden="true" /> Rumah {room.house}
-            </span>
-            {room.size_m2 && (
-              <span className="inline-flex items-center gap-1 font-medium">
-                <Maximize2 className="w-3.5 h-3.5 text-[#2563EB]" aria-hidden="true" /> {room.size_m2} m²
-              </span>
-            )}
-            {room.has_ac && (
-              <span className="inline-flex items-center gap-1 text-[#1D4ED8] bg-[#EEF4FF] px-2.5 py-1 rounded-lg font-semibold">
-                <Snowflake className="w-3 h-3" aria-hidden="true" /> AC
-              </span>
-            )}
-          </div>
-
-          <h2 className="text-xl font-extrabold text-[#0F1E4B]">{room.room_type}</h2>
-          <p className="mt-2 text-2xl font-extrabold text-[#1D4ED8] tabular-nums">
-            {formattedPrice}
-            <span className="text-sm font-normal text-[#475569]"> / bulan</span>
-          </p>
-
-          {room.description && (
-            <p className="mt-3 text-sm text-[#334155] leading-relaxed">
-              {room.description}
-            </p>
-          )}
-
-          <div className="mt-4 pt-3 border-t border-[#F1F5F9] flex items-center gap-1.5 text-xs text-[#475569]">
-            <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Terakhir diperbarui: {formattedDate}</span>
-          </div>
-        </section>
-
-        {/* Daftar Fasilitas */}
-        <section className="bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-[var(--shadow-card)]">
-          <h3 className="font-extrabold text-[#0F1E4B] text-base mb-3">Fasilitas Kamar</h3>
-          {facilities.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              {facilities.map((facility) => (
-                <div
-                  key={facility.key}
-                  className="flex items-center gap-2 text-sm text-[#0F1E4B] bg-[#EEF4FF] px-3 py-2.5 rounded-xl border border-[#DCE7FF] font-medium"
+            {/* Galeri foto */}
+            <div
+              data-testid="room-gallery-area"
+              className="relative order-1 -mx-5 md:-mx-6 lg:order-none lg:col-span-7 lg:col-start-1 lg:row-start-2 lg:mx-0"
+            >
+              <RoomGallery
+                key={room.code}
+                photos={room.photos}
+                fallbackCover={room.cover_photo}
+                roomCode={room.code}
+              />
+              <div
+                data-testid="room-gallery-actions"
+                className="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-between px-4 lg:top-4 lg:justify-end"
+              >
+                <Link
+                  to="/"
+                  aria-label="Kembali ke katalog"
+                  data-testid="room-back-button"
+                  className={`${ROUND_BUTTON_CLASS} lg:hidden`}
                 >
-                  <CheckCircle2 className="w-4 h-4 text-[#2563EB] shrink-0" aria-hidden="true" />
-                  <span>{facility.label}</span>
-                </div>
-              ))}
+                  <ArrowLeftIcon className="h-5 w-5 shrink-0" />
+                </Link>
+                <a
+                  href="#bagikan"
+                  aria-label="Bagikan kamar ini"
+                  data-testid="room-share-button"
+                  className={ROUND_BUTTON_CLASS}
+                >
+                  <ShareIcon className="h-5 w-5 shrink-0" />
+                </a>
+              </div>
             </div>
-          ) : (
-            <p className="text-sm text-[#475569]">Informasi fasilitas kamar belum tersedia.</p>
-          )}
-        </section>
+
+            {/* Panel ringkasan kamar (5 kolom desktop; sheet menumpang di HP/tablet) */}
+            <div
+              data-testid="room-card-rail"
+              className="contents lg:col-span-5 lg:col-start-8 lg:row-start-2 lg:flex lg:flex-col lg:self-start"
+            >
+              <div
+                data-testid="room-summary-panel"
+                className="contents lg:flex lg:flex-col lg:gap-4 lg:rounded-[20px] lg:border lg:border-card-line lg:bg-surface lg:p-7 lg:shadow-card"
+              >
+                <div
+                  data-testid="room-sheet"
+                  className="relative z-10 order-2 -mx-5 -mt-12 space-y-3 rounded-t-[28px] rounded-b-[20px] border border-card-line bg-surface px-5 pt-6 pb-5 shadow-card md:-mx-6 md:px-6 lg:order-none lg:m-0 lg:space-y-4 lg:rounded-none lg:border-0 lg:p-0 lg:shadow-none"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusPill status={room.status} />
+                    <span
+                      data-testid="room-type-pill"
+                      className="inline-flex items-center rounded-full bg-primary-soft px-2.5 py-1 text-[12px] leading-4 font-medium text-primary-strong"
+                    >
+                      {room.room_type}
+                    </span>
+                  </div>
+
+                  <h1 className="text-ink">
+                    <span className="text-[26px] leading-tight font-bold lg:text-[30px]">Kamar </span>
+                    <span
+                      data-testid="room-code-plate"
+                      className="text-[26px] leading-tight font-bold tracking-[0.01em] break-all lg:text-[30px]"
+                      translate="no"
+                    >
+                      {room.code}
+                    </span>
+                    <span className="sr-only"> · </span>
+                    <span
+                      data-testid="room-title"
+                      className="mt-1 block text-[18px] leading-[26px] font-semibold text-balance text-ink-2"
+                    >
+                      {room.room_type}
+                    </span>
+                  </h1>
+
+                  <p data-testid="room-house" className="flex items-center gap-1.5 text-[13px] leading-5 text-ink-3">
+                    <MapPinIcon className="h-4 w-4 shrink-0" />
+                    <span>{houseLabel(room.house)}</span>
+                  </p>
+
+                  {formattedDate && (
+                    <p className="text-[12px] leading-4 text-ink-3">
+                      {unconfirmed
+                        ? 'Ketersediaan belum dikonfirmasi pengelola.'
+                        : `Status diperbarui ${formattedDate}`}
+                    </p>
+                  )}
+
+                  {room.description && (
+                    <p className="max-w-[70ch] text-[14px] leading-6 text-ink-2">
+                      {room.description}
+                    </p>
+                  )}
+
+                  <div aria-hidden="true" className="hidden h-px bg-card-line lg:block" />
+
+                  <p data-testid="room-price" className="hidden lg:block">
+                    {hasPrice ? (
+                      <>
+                        <span className="text-[28px] leading-tight font-bold text-primary tabular-nums">
+                          {formattedPrice}
+                        </span>{' '}
+                        <span className="text-[14px] text-ink-3">per bulan</span>
+                      </>
+                    ) : (
+                      <span className="text-lg font-semibold text-ink-2">{formattedPrice}</span>
+                    )}
+                  </p>
+
+                  {unconfirmed && (
+                    <p className="max-w-[60ch] text-[14px] leading-5 text-ink-2">
+                      Tanyakan dulu ke pengelola apakah kamar ini masih kosong sebelum datang.
+                    </p>
+                  )}
+                </div>
+
+                {/* Bilah bawah WhatsApp (< 1024 px sticky) / tombol aksi Desktop */}
+                <div
+                  data-testid="whatsapp-bar"
+                  data-sticky-bar=""
+                  className="sticky bottom-0 z-20 order-10 -mx-5 mt-1 rounded-t-[20px] bg-surface px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(38,69,153,0.12)] md:-mx-6 md:px-6 lg:static lg:z-auto lg:order-none lg:mx-0 lg:mt-0 lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none print:hidden"
+                >
+                  <div className="flex items-center gap-2 lg:flex-col lg:items-stretch lg:gap-2.5">
+                    <div className="min-w-0 flex-1 lg:hidden">
+                      <p
+                        data-testid="whatsapp-bar-price"
+                        className={
+                          hasPrice
+                            ? 'text-[18px] leading-6 font-bold whitespace-nowrap text-primary tabular-nums'
+                            : 'text-[14px] leading-5 font-semibold text-ink-2'
+                        }
+                      >
+                        {formattedPrice}
+                      </p>
+                      <p className="text-[12px] leading-4 text-ink-3">
+                        {[hasPrice ? 'per bulan' : null, statusLabel].filter(Boolean).join(', ')}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={requestOpenChatbot}
+                      aria-label="Tanya chatbot soal kamar ini"
+                      data-testid="room-chatbot-button-compact"
+                      className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-transparent bg-primary-soft text-primary-strong transition-colors hover:border-primary-strong lg:hidden"
+                    >
+                      <BotIcon className="h-5 w-5 shrink-0" />
+                    </button>
+
+                    <WhatsAppButton
+                      room={room}
+                      property={property}
+                      compactMobileLabel
+                      className="shrink-0 lg:w-full"
+                    />
+
+                    <button
+                      type="button"
+                      onClick={requestOpenChatbot}
+                      data-testid="room-chatbot-button"
+                      className={`hidden w-full lg:inline-flex ${buttonClass({
+                        variant: 'outline',
+                        size: 'lg',
+                      })}`}
+                    >
+                      <BotIcon className="h-5 w-5 shrink-0" />
+                      <span>Tanya chatbot soal kamar ini</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Petak spesifikasi kamar */}
+            <dl
+              data-testid="room-facts"
+              className={`order-3 grid grid-rows-[auto_auto] gap-x-2 gap-y-1 rounded-[20px] border border-card-line bg-surface px-3 py-4 shadow-card lg:order-none lg:col-span-12 lg:col-start-1 lg:row-start-3 lg:grid-rows-1 lg:gap-4 lg:p-6 ${
+                room.size_m2 ? 'grid-cols-4' : 'grid-cols-3'
+              }`}
+            >
+              <SpecTile label="Letak" icon={<HousesIcon className="h-6 w-6" />}>
+                {houseLabel(room.house)}
+              </SpecTile>
+              <SpecTile label="Pendingin" icon={<SnowflakeIcon className="h-6 w-6" />}>
+                {room.has_ac ? 'Ada AC' : 'Tanpa AC'}
+              </SpecTile>
+              <SpecTile label="Kamar mandi" icon={<BathIcon className="h-6 w-6" />}>
+                {bathroomLabel}
+              </SpecTile>
+              {room.size_m2 ? (
+                <SpecTile label="Ukuran" icon={<RulerIcon className="h-6 w-6" />}>
+                  {room.size_m2} m²
+                </SpecTile>
+              ) : null}
+            </dl>
+
+            {/* Fasilitas kamar */}
+            <section
+              aria-labelledby="facilities-title"
+              data-motion-section=""
+              className="order-4 space-y-3 rounded-[20px] border border-card-line bg-surface p-5 shadow-card lg:order-none lg:col-span-12 lg:col-start-1 lg:row-start-4 lg:space-y-4 lg:p-6"
+            >
+              <PanelTitle id="facilities-title" icon={<BedIcon className="h-5 w-5" />}>
+                Fasilitas kamar
+              </PanelTitle>
+              {facilities.length > 0 ? (
+                <ul className="flex flex-wrap gap-2">
+                  {facilities.map((facility) => (
+                    <li
+                      key={facility.key}
+                      data-testid="facility"
+                      className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-page px-3 py-1.5 text-[13px] leading-5 font-medium text-ink-2 lg:rounded-[10px] lg:py-2"
+                    >
+                      <CheckIcon className="h-4 w-4 shrink-0 text-primary" />
+                      <span className="min-w-0 break-words">{facility.label}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-[14px] leading-6 text-ink-2">Fasilitas belum dicatat.</p>
+              )}
+            </section>
+
+            {/* Lokasi (8 kolom desktop) */}
+            <LocationSection
+              property={property}
+              wideMap
+              className="order-6 lg:order-none lg:col-span-8 lg:col-start-1 lg:row-start-5 lg:self-stretch"
+            />
+
+            {/* Bagikan kamar ini (4 kolom desktop) */}
+            <InlineShareSection
+              id="bagikan"
+              heading="Bagikan kamar ini"
+              label="Tautan kamar"
+              title={`Kamar ${room.code}`}
+              path={`/kamar/${room.code}`}
+              compact
+              className="order-7 lg:order-none lg:col-span-4 lg:col-start-9 lg:row-start-5 lg:self-stretch"
+            />
+          </article>
+        </div>
       </main>
 
-      {/* Sticky Bottom Bar Harga & WhatsApp */}
-      <div className="fixed bottom-0 inset-x-0 bg-white border-t border-[#E2E8F0] px-4 py-3 z-30 shadow-[var(--shadow-card)]">
-        <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-base sm:text-sm font-extrabold text-[#1D4ED8] sm:text-[#0F1E4B] tabular-nums leading-tight truncate">
-              {formattedPrice}
-            </p>
-            <p className="text-xs text-[#475569] truncate">
-              per bulan, {statusInfo.label.toLowerCase()}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <WhatsAppButton room={room} />
-          </div>
-        </div>
-      </div>
-
-      {showShare && (
-        <Suspense fallback={null}>
-          <ShareQRModal
-            isOpen={showShare}
-            onClose={() => setShowShare(false)}
-            title={`Kamar ${room.code}`}
-            path={`/kamar/${room.code}`}
-          />
-        </Suspense>
-      )}
+      <PublicFooter property={property} anchorBase="/" floatingSpace={false} />
+      <SectionEntries watchKey={room.code} />
 
       <Suspense fallback={null}>
-        <ChatbotWidget
-          roomCode={room.code}
-          open={chatOpen}
-          onOpenChange={setChatOpen}
-          triggerBottomClass="bottom-24"
-        />
+        <ChatbotWidget roomCode={room.code} property={property} hideTrigger hasStickyBar />
       </Suspense>
     </div>
   );
