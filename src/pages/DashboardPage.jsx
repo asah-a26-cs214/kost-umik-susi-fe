@@ -106,6 +106,7 @@ export default function DashboardPage() {
     overdueAvailableRooms: [],
     waClicks30d: null,
     faqDraftCount: 0,
+    pendingMaintenance: { total: 0, oldest: [] },
     rooms: [],
     property: null,
     popularRooms: [],
@@ -144,6 +145,7 @@ export default function DashboardPage() {
             overdueAvailableRooms: summaryRes.overdueAvailableRooms || [],
             waClicks30d: summaryRes.waClicks30d || null,
             faqDraftCount: summaryRes.faqDraftCount || 0,
+            pendingMaintenance: summaryRes.pendingMaintenance || { total: 0, oldest: [] },
             rooms: Array.isArray(roomsData) ? roomsData : [],
             property: propertyData,
             popularRooms: popList,
@@ -177,6 +179,9 @@ export default function DashboardPage() {
     : liveState.overdueAvailableRooms;
   const waClicks30d = isDemo ? demoData.waClicks30d : liveState.waClicks30d;
   const faqDraftCount = isDemo ? demoData.faqDraftCount : liveState.faqDraftCount;
+  const pendingMaintenance = isDemo
+    ? demoData.pendingMaintenance
+    : liveState.pendingMaintenance;
   const rooms = isDemo ? demoData.rooms : liveState.rooms;
   const property = isDemo ? demoData.property : liveState.property;
   const popularRooms = isDemo ? demoData.popularRooms : liveState.popularRooms;
@@ -276,6 +281,23 @@ export default function DashboardPage() {
         to: '/admin/kamar',
       });
     }
+    if ((pendingMaintenance?.total ?? 0) > 0) {
+      const oldestText = (pendingMaintenance.oldest || [])
+        .map((item) => {
+          const loc = item.location === '__shared__' ? 'Area bersama' : `Kamar ${item.location}`;
+          return `${loc} (${item.open_days} hari)`;
+        })
+        .join(', ');
+      items.push({
+        id: 'pending-maintenance',
+        icon: Clock,
+        title: `${pendingMaintenance.total} perawatan belum selesai`,
+        subtitle: oldestText
+          ? `Laporan terlama: ${oldestText}. Perbarui status di menu Perawatan.`
+          : 'Tinjau dan perbarui status catatan di menu Perawatan.',
+        to: '/admin/perawatan?status=belum-selesai',
+      });
+    }
     if (faqDraftCount > 0) {
       items.push({
         id: 'faq-drafts',
@@ -304,7 +326,15 @@ export default function DashboardPage() {
       });
     }
     return items;
-  }, [overdueAvailableRooms, unconfirmedRooms, faqDraftCount, property, summary, openShareModal]);
+  }, [
+    overdueAvailableRooms,
+    unconfirmedRooms,
+    pendingMaintenance,
+    faqDraftCount,
+    property,
+    summary,
+    openShareModal,
+  ]);
 
   const maxPopularScore = useMemo(() => {
     const vals = popularRooms

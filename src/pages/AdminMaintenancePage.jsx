@@ -1,12 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { getAdminRooms } from '../api/admin';
+import {
+  createAdminMaintenanceLog,
+  getAdminMaintenanceLogs,
+  getAdminRooms,
+  updateAdminMaintenanceStatus,
+} from '../api/admin';
+import { getAdminErrorMessage } from '../utils/adminError';
+import DemoBanner from '../components/panel/DemoBanner';
 import defaultDummyLogs from '../data/maintenance.dummy.json';
 import {
   ALL_FILTER_VALUE,
   MAINTENANCE_CATEGORY_OPTIONS,
   MAINTENANCE_DEMO_BANNER_TEXT,
-  MAINTENANCE_DEMO_BANNER_TITLE,
   MAINTENANCE_STATUS_FILTER_OPTIONS,
   MAINTENANCE_STATUS_OPTIONS,
   MAX_MAINTENANCE_NOTE_LENGTH,
@@ -26,7 +32,7 @@ import {
   validateMaintenanceStatusUpdate,
   validateNewMaintenanceLog,
 } from '../utils/maintenance';
-import { ArrowLeftIcon, InfoIcon, RotateIcon } from '../components/ui/Icons';
+import { ArrowLeftIcon, RotateIcon } from '../components/ui/Icons';
 import { buttonClass } from '../components/ui/buttonClass';
 
 const FIELD_LABEL_CLASS = 'block text-[13px] leading-[18px] font-semibold text-ink';
@@ -41,12 +47,12 @@ const STATUS_CHIP_CLASS = {
   done: 'inline-flex items-center rounded-full bg-available-bg px-2.5 py-1 text-xs font-bold text-available-ink',
 };
 
-function MaintenanceItemCard({ log, today, onUpdateStatus }) {
+function MaintenanceItemCard({ log, today, isDemo, saving, onUpdateStatus }) {
   const [status, setStatus] = useState(log.status);
   const [doneDay, setDoneDay] = useState(log.done_day || today);
   const [error, setError] = useState('');
 
-  function handleSave(e) {
+  async function handleSave(e) {
     e.preventDefault();
     const check = validateMaintenanceStatusUpdate(
       { status, done_day: doneDay, reported_day: log.reported_day },
@@ -57,7 +63,7 @@ function MaintenanceItemCard({ log, today, onUpdateStatus }) {
       return;
     }
     setError('');
-    onUpdateStatus(log.id, status, check.done_day);
+    await onUpdateStatus(log.id, status, check.done_day);
   }
 
   return (
@@ -65,9 +71,11 @@ function MaintenanceItemCard({ log, today, onUpdateStatus }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-base font-bold text-ink">{maintenanceLocationLabel(log.location)}</p>
-          <span className="inline-flex items-center rounded-full bg-simulated-bg px-2.5 py-0.5 text-[11px] font-bold text-simulated-ink">
-            Contoh
-          </span>
+          {isDemo && (
+            <span className="inline-flex items-center rounded-full bg-simulated-bg px-2.5 py-0.5 text-[11px] font-bold text-simulated-ink">
+              Simulasi
+            </span>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
           <span className="inline-flex items-center rounded-full border border-card-line bg-page px-2.5 py-1 text-xs font-bold text-ink-2">
@@ -130,8 +138,12 @@ function MaintenanceItemCard({ log, today, onUpdateStatus }) {
           </p>
         )}
 
-        <button type="submit" className={buttonClass({ variant: 'outline', size: 'md' })}>
-          Simpan status
+        <button
+          type="submit"
+          disabled={saving}
+          className={buttonClass({ variant: 'outline', size: 'md' })}
+        >
+          {saving ? 'Menyimpan…' : 'Simpan status'}
         </button>
       </form>
     </li>
@@ -140,9 +152,18 @@ function MaintenanceItemCard({ log, today, onUpdateStatus }) {
 
 export default function AdminMaintenancePage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const isDemo = searchParams.get('demo') === '1';
   const today = useMemo(() => todayWibDay(), []);
 
-  const [logs, setLogs] = useState(() => loadMaintenanceDemoLogs(defaultDummyLogs));
+  const [demoLogs, setDemoLogs] = useState(() => loadMaintenanceDemoLogs(defaultDummyLogs));
+  const [liveState, setLiveState] = useState({
+    key: null,
+    logs: [],
+    error: '',
+  });
+  const [reloadToken, setReloadToken] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const [updatingId, setUpdatingId] = useState(null);
   const [apiRoomCodes, setApiRoomCodes] = useState([]);
   const [form, setForm] = useState({
     location: SHARED_LOCATION,
@@ -153,6 +174,9 @@ export default function AdminMaintenancePage() {
   const [formErrors, setFormErrors] = useState({});
   const [banner, setBanner] = useState(null);
 
+  const requestKey = `live#${reloadToken}`;
+  const liveLoading = !isDemo && liveState.key !== requestKey;
+
   useEffect(() => {
     let active = true;
     getAdminRooms()
@@ -161,19 +185,44 @@ export default function AdminMaintenancePage() {
         const codes = [...new Set(rooms.map((r) => r.code).filter(Boolean))].sort();
         setApiRoomCodes(codes);
       })
-      .catch(() => {
-        // Fallback otomatis ke kode kamar dari data contoh
-      });
+      .catch(() => {});
     return () => {
       active = false;
     };
   }, []);
 
+  useEffect(() => {
+    if (isDemo) return undefined;
+    let active = true;
+    async function loadLogs() {
+      try {
+        const rows = await getAdminMaintenanceLogs();
+        if (active) {
+          setLiveState({ key: requestKey, logs: rows, error: '' });
+        }
+      } catch (err) {
+        if (active) {
+          setLiveState({
+            key: requestKey,
+            logs: [],
+            error: getAdminErrorMessage(err, 'Catatan perawatan belum bisa dimuat.'),
+          });
+        }
+      }
+    }
+    loadLogs();
+    return () => {
+      active = false;
+    };
+  }, [isDemo, requestKey]);
+
+  const logs = isDemo ? demoLogs : liveState.logs;
+
   const roomCodes = useMemo(() => {
-    const dummyCodes = logs
+    const existingCodes = logs
       .map((l) => l.location)
       .filter((loc) => loc && loc !== SHARED_LOCATION);
-    return [...new Set([...apiRoomCodes, ...dummyCodes])].sort();
+    return [...new Set([...apiRoomCodes, ...existingCodes])].sort();
   }, [apiRoomCodes, logs]);
 
   const filter = useMemo(
@@ -183,7 +232,7 @@ export default function AdminMaintenancePage() {
 
   const filteredLogs = useMemo(() => filterMaintenanceLogs(logs, filter), [logs, filter]);
 
-  function handleCreate(e) {
+  async function handleCreate(e) {
     e.preventDefault();
     const check = validateNewMaintenanceLog(form, { today });
     if (!check.valid) {
@@ -195,40 +244,93 @@ export default function AdminMaintenancePage() {
       return;
     }
 
-    const newItem = {
-      id: `demo-mnt-${Date.now()}`,
-      ...check.value,
-    };
-    const nextLogs = [newItem, ...logs];
-    setLogs(nextLogs);
-    saveMaintenanceDemoLogs(nextLogs);
-    setForm((prev) => ({ ...prev, note: '', reported_day: today }));
-    setFormErrors({});
-    setBanner({
-      tone: 'success',
-      text: 'Catatan contoh tersimpan di sesi browser dengan status Dilaporkan.',
-    });
+    if (isDemo) {
+      const newItem = {
+        id: `demo-mnt-${Date.now()}`,
+        ...check.value,
+      };
+      const nextLogs = [newItem, ...demoLogs];
+      setDemoLogs(nextLogs);
+      saveMaintenanceDemoLogs(nextLogs);
+      setForm((prev) => ({ ...prev, note: '', reported_day: today }));
+      setFormErrors({});
+      setBanner({
+        tone: 'success',
+        text: 'Catatan contoh tersimpan di sesi browser dengan status Dilaporkan.',
+      });
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const created = await createAdminMaintenanceLog({
+        location: check.value.location,
+        category: check.value.category,
+        note: check.value.note,
+        reported_day: check.value.reported_day,
+      });
+      setLiveState((prev) => ({ ...prev, logs: [created, ...prev.logs] }));
+      setForm((prev) => ({ ...prev, note: '', reported_day: today }));
+      setFormErrors({});
+      setBanner({
+        tone: 'success',
+        text: 'Catatan perawatan berhasil disimpan ke database dengan status Dilaporkan.',
+      });
+    } catch (err) {
+      setBanner({
+        tone: 'error',
+        text: getAdminErrorMessage(err, 'Gagal menyimpan catatan perawatan.'),
+      });
+    } finally {
+      setSubmitting(false);
+    }
   }
 
-  function handleUpdateStatus(id, nextStatus, nextDoneDay) {
-    const nextLogs = logs.map((item) =>
-      item.id === id
-        ? { ...item, status: nextStatus, done_day: nextDoneDay, is_simulated: true }
-        : item,
-    );
-    setLogs(nextLogs);
-    saveMaintenanceDemoLogs(nextLogs);
-    setBanner({
-      tone: 'success',
-      text: 'Status catatan contoh diperbarui (tersimpan di sesi browser).',
-    });
+  async function handleUpdateStatus(id, nextStatus, nextDoneDay) {
+    if (isDemo) {
+      const nextLogs = demoLogs.map((item) =>
+        item.id === id
+          ? { ...item, status: nextStatus, done_day: nextDoneDay, is_simulated: true }
+          : item,
+      );
+      setDemoLogs(nextLogs);
+      saveMaintenanceDemoLogs(nextLogs);
+      setBanner({
+        tone: 'success',
+        text: 'Status catatan contoh diperbarui (tersimpan di sesi browser).',
+      });
+      return;
+    }
+
+    setUpdatingId(id);
+    try {
+      const updated = await updateAdminMaintenanceStatus(id, {
+        status: nextStatus,
+        done_day: nextDoneDay,
+      });
+      setLiveState((prev) => ({
+        ...prev,
+        logs: prev.logs.map((item) => (item.id === id ? updated : item)),
+      }));
+      setBanner({
+        tone: 'success',
+        text: 'Status catatan perawatan berhasil diperbarui.',
+      });
+    } catch (err) {
+      setBanner({
+        tone: 'error',
+        text: getAdminErrorMessage(err, 'Gagal memperbarui status perawatan.'),
+      });
+    } finally {
+      setUpdatingId(null);
+    }
   }
 
   function handleResetDemo() {
     clearMaintenanceDemoLogs();
     const fresh = defaultDummyLogs.map((item) => ({ ...item, is_simulated: true }));
-    setLogs(fresh);
-    setSearchParams({});
+    setDemoLogs(fresh);
+    setSearchParams({ demo: '1' });
     setBanner({ tone: 'success', text: 'Daftar catatan perawatan contoh dikembalikan ke semula.' });
   }
 
@@ -238,6 +340,7 @@ export default function AdminMaintenancePage() {
     const nextStatus = String(fd.get('status') || ALL_FILTER_VALUE);
     const nextLocation = String(fd.get('lokasi') || ALL_FILTER_VALUE);
     const nextParams = new URLSearchParams();
+    if (isDemo) nextParams.set('demo', '1');
     if (nextStatus !== ALL_FILTER_VALUE) nextParams.set('status', nextStatus);
     if (nextLocation !== ALL_FILTER_VALUE) nextParams.set('lokasi', nextLocation);
     setSearchParams(nextParams);
@@ -253,38 +356,55 @@ export default function AdminMaintenancePage() {
         <span>Kembali ke beranda</span>
       </Link>
 
-      <header className="space-y-1.5">
-        <h1 className="text-[24px] leading-8 font-bold tracking-tight text-ink">
-          Catatan perawatan kamar
-        </h1>
-        <p className="text-sm text-ink-2">
-          Catat kerusakan atau perawatan kamar dan area bersama, lalu perbarui statusnya sampai selesai.
-          Catatan ini hanya terlihat di panel pengelola, tidak tampil di katalog, dan tidak dipakai chatbot.
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1.5">
+          <h1 className="text-[24px] leading-8 font-bold tracking-tight text-ink">
+            Catatan perawatan kamar
+          </h1>
+          <p className="text-sm text-ink-2">
+            Catat kerusakan atau perawatan kamar dan area bersama, lalu perbarui statusnya sampai selesai.
+            Catatan ini hanya terlihat di panel pengelola, tidak tampil di katalog, dan tidak dipakai chatbot.
+          </p>
+        </div>
+        {!isDemo && (
+          <Link
+            to="/admin/perawatan?demo=1"
+            className={buttonClass({ variant: 'outline', size: 'md' })}
+          >
+            Lihat mode demo
+          </Link>
+        )}
       </header>
 
-      {/* Banner jelas data contoh dummy berlabel */}
-      <section
-        role="note"
-        aria-label="Keterangan data simulasi"
-        className="flex flex-col gap-3 rounded-2xl border border-simulated-ink/25 bg-simulated-bg p-4 text-simulated-ink sm:flex-row sm:items-start sm:justify-between"
-      >
-        <div className="flex items-start gap-2.5">
-          <InfoIcon className="mt-0.5 h-5 w-5 shrink-0" />
-          <div className="space-y-1">
-            <p className="text-sm font-bold">{MAINTENANCE_DEMO_BANNER_TITLE}</p>
-            <p className="text-[13px] leading-5">{MAINTENANCE_DEMO_BANNER_TEXT}</p>
+      {isDemo && (
+        <div className="space-y-2">
+          <DemoBanner returnTo="/admin/perawatan" description={MAINTENANCE_DEMO_BANNER_TEXT} />
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={handleResetDemo}
+              className={buttonClass({ variant: 'outline', size: 'sm' })}
+            >
+              <RotateIcon className="h-4 w-4" />
+              <span>Reset data contoh</span>
+            </button>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={handleResetDemo}
-          className={`shrink-0 ${buttonClass({ variant: 'outline', size: 'md' })}`}
-        >
-          <RotateIcon className="h-4 w-4" />
-          <span>Reset data contoh</span>
-        </button>
-      </section>
+      )}
+
+      {!isDemo && liveState.error && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-error-ink/30 bg-error-bg p-4 text-sm text-error-ink">
+          <span>{liveState.error}</span>
+          <button
+            type="button"
+            onClick={() => setReloadToken((n) => n + 1)}
+            className={buttonClass({ variant: 'outline', size: 'sm' })}
+          >
+            <RotateIcon className="h-4 w-4" />
+            <span>Coba lagi</span>
+          </button>
+        </div>
+      )}
 
       {banner && (
         <div
@@ -305,7 +425,7 @@ export default function AdminMaintenancePage() {
         className="rounded-2xl border border-card-line bg-surface p-4 shadow-card sm:p-5"
       >
         <h2 id="add-maintenance-heading" className="text-[17px] leading-6 font-semibold text-ink">
-          Tambah catatan perawatan (contoh)
+          {isDemo ? 'Tambah catatan perawatan (contoh)' : 'Tambah catatan perawatan'}
         </h2>
 
         <form onSubmit={handleCreate} noValidate className="mt-4 space-y-4">
@@ -402,8 +522,12 @@ export default function AdminMaintenancePage() {
             )}
           </div>
 
-          <button type="submit" className={buttonClass({ variant: 'primary', size: 'md' })}>
-            Simpan catatan
+          <button
+            type="submit"
+            disabled={submitting}
+            className={buttonClass({ variant: 'primary', size: 'md' })}
+          >
+            {submitting ? 'Menyimpan…' : 'Simpan catatan'}
           </button>
         </form>
       </section>
@@ -411,7 +535,9 @@ export default function AdminMaintenancePage() {
       {/* Daftar & saringan */}
       <section aria-labelledby="maintenance-list-heading" className="space-y-3">
         <h2 id="maintenance-list-heading" className="text-[17px] leading-6 font-semibold text-ink">
-          Daftar catatan contoh ({filteredLogs.length})
+          {isDemo
+            ? `Daftar catatan contoh (${filteredLogs.length})`
+            : `Daftar catatan perawatan (${filteredLogs.length})`}
         </h2>
 
         <form
@@ -469,7 +595,11 @@ export default function AdminMaintenancePage() {
           </p>
         )}
 
-        {filteredLogs.length === 0 ? (
+        {liveLoading ? (
+          <p className="rounded-2xl border border-card-line bg-surface p-4 text-sm text-ink-2">
+            Memuat catatan perawatan…
+          </p>
+        ) : filteredLogs.length === 0 ? (
           <p className="rounded-2xl border border-card-line bg-surface p-4 text-sm text-ink-2">
             {logs.length === 0
               ? 'Belum ada catatan perawatan. Tambahkan catatan lewat formulir di atas.'
@@ -482,6 +612,8 @@ export default function AdminMaintenancePage() {
                 key={`${log.id}-${log.status}-${log.done_day || ''}`}
                 log={log}
                 today={today}
+                isDemo={isDemo}
+                saving={updatingId === log.id}
                 onUpdateStatus={handleUpdateStatus}
               />
             ))}

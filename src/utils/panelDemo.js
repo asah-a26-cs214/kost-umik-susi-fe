@@ -108,6 +108,13 @@ export function getDashboardDemoData() {
       period_label: '16 Nov–15 Des 2026 (30 hari, WIB)',
     },
     faqDraftCount: 1,
+    pendingMaintenance: {
+      total: 2,
+      oldest: [
+        { id: -1, location: 'SIM-D01', category: 'electricity', status: 'reported', reported_day: '2026-12-10', open_days: 6 },
+        { id: -2, location: '__shared__', category: 'water', status: 'in_progress', reported_day: '2026-12-13', open_days: 3 },
+      ],
+    },
     rooms,
     property: {
       name: 'Kost Umik Susi (Mode Demo)',
@@ -199,6 +206,16 @@ export function getOwnerSummaryDemoData() {
         { source_type: 'db_dynamic', label: 'Ketersediaan & harga kamar', count: 16 },
         { source_type: 'kb_rag', label: 'Biaya, aturan & fasilitas', count: 13 },
         { source_type: 'fallback', label: 'Dialihkan ke WhatsApp', count: 5 },
+      ],
+    },
+    maintenance: {
+      reported_count: 6,
+      done_count: 5,
+      pending_count: 2,
+      avg_days_to_done: 2.4,
+      by_category: [
+        { category: 'electricity', label: 'Listrik', done_count: 3, avg_days: 2.0 },
+        { category: 'water', label: 'Air', done_count: 2, avg_days: 3.0 },
       ],
     },
     action_brief: {
