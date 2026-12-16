@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { getPropertySettings, trackRoomEvent } from '../services/api';
+import { resolveTrafficSource } from '../utils/trafficAttribution';
 import { buildRoomWhatsAppUrl } from '../utils/whatsapp';
 import { WHATSAPP_MISSING_NOTE } from '../utils/roomStatus';
 import { MessageIcon } from './ui/Icons';
@@ -77,7 +78,7 @@ export default function WhatsAppButton({
       rel="noopener noreferrer"
       aria-label="Tanya lewat WhatsApp"
       data-testid="room-whatsapp-button"
-      onClick={() => trackRoomEvent(room.code, 'wa_click')}
+      onClick={() => trackRoomEvent(room.code, 'wa_click', resolveTrafficSource())}
       className={`${buttonClass({ variant: 'primary', size: 'lg' })} shadow-front ${className}`}
     >
       <MessageIcon className="h-5 w-5 shrink-0" />

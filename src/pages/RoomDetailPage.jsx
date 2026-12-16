@@ -5,8 +5,10 @@ import {
   getPublicFaqs,
   getRoomByCode,
   getRooms,
+  trackCatalogVisit,
   trackRoomEvent,
 } from '../services/api';
+import { resolveTrafficSource } from '../utils/trafficAttribution';
 import { getFacilityName } from '../utils/normalizeRoom';
 import {
   ROOM_STATUS_LABELS,
@@ -139,7 +141,9 @@ export default function RoomDetailPage() {
         if (active) {
           setRoom(data);
           if (data?.code) {
-            trackRoomEvent(data.code, 'room_view');
+            const source = resolveTrafficSource();
+            trackRoomEvent(data.code, 'room_view', source);
+            trackCatalogVisit({ source, page: 'kamar' });
           }
         }
       } catch {

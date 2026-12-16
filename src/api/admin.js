@@ -193,3 +193,49 @@ export function getAdminOwnerSummary(bulan = '') {
   const query = bulan ? `?bulan=${encodeURIComponent(bulan)}` : '';
   return request(`/api/admin/owner-summary${query}`);
 }
+
+// GET /api/admin/indicators?rumah=&ac=&periode=
+export function getAdminIndicators(filter = {}) {
+  const params = new URLSearchParams();
+  if (filter.rumah) params.set('rumah', filter.rumah);
+  if (filter.ac) params.set('ac', filter.ac);
+  if (filter.periode) params.set('periode', filter.periode);
+  const qs = params.toString();
+  return request(`/api/admin/indicators${qs ? `?${qs}` : ''}`);
+}
+
+// GET /api/admin/indicators/export?jenis=status|harian (unduh CSV lewat fetch dengan cookie sesi)
+export async function downloadAdminIndicatorsCsv(jenis) {
+  let res;
+  try {
+    res = await fetch(
+      `${API_URL}/api/admin/indicators/export?jenis=${encodeURIComponent(jenis)}`,
+      { credentials: 'include' },
+    );
+  } catch {
+    throw createNetworkError();
+  }
+
+  if (!res.ok) {
+    let json = null;
+    try {
+      json = await res.json();
+    } catch {
+      // respons bukan JSON
+    }
+    const err = createAdminApiError(res.status, json);
+    if (res.status === 401 && unauthorizedHandler) {
+      unauthorizedHandler(err);
+    }
+    throw err;
+  }
+
+  const blob = await res.blob();
+  const disposition = res.headers.get('content-disposition') || '';
+  const match = /filename="([^"]+)"/i.exec(disposition);
+  const fallbackName =
+    jenis === 'status'
+      ? 'kost-umik-susi-riwayat-status.csv'
+      : 'kost-umik-susi-rekap-harian.csv';
+  return { blob, filename: match?.[1] || fallbackName };
+}

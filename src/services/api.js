@@ -131,15 +131,35 @@ export async function getPropertySettings() {
  * Mencatat interaksi publik (room_view / wa_click) ke POST /api/events (FR-10).
  * Gagal diam-diam agar tidak mengganggu pengalaman pengguna.
  */
-export function trackRoomEvent(roomCode, eventType) {
+export function trackRoomEvent(roomCode, eventType, source = undefined) {
   if (!API_BASE_URL || !roomCode) return;
+
+  const payload = { room_code: roomCode, event_type: eventType };
+  if (source) payload.source = source;
 
   fetch(`${API_BASE_URL}/api/events`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'include',
     keepalive: true,
-    body: JSON.stringify({ room_code: roomCode, event_type: eventType }),
+    body: JSON.stringify(payload),
+  }).catch(() => {});
+}
+
+/**
+ * Mencatat kunjungan halaman atau pemakaian saringan agregat ke POST /api/visits (nol PII).
+ * Gagal diam-diam bila backend belum mendukung endpoint ini.
+ */
+export function trackCatalogVisit({ source = 'langsung', page = null, filters = [] } = {}) {
+  if (!API_BASE_URL) return;
+  if (!page && (!Array.isArray(filters) || filters.length === 0)) return;
+
+  fetch(`${API_BASE_URL}/api/visits`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    keepalive: true,
+    body: JSON.stringify({ source, page, filters }),
   }).catch(() => {});
 }
 

@@ -8,6 +8,7 @@ import BrandLogo from './ui/BrandLogo';
 import {
   ArrowRightIcon,
   BanknoteIcon,
+  BarChartIcon,
   BedIcon,
   CloseIcon,
   GridIcon,
@@ -29,6 +30,7 @@ const NAV_ITEMS = [
   { to: '/admin', label: 'Beranda', Icon: HomeIcon, end: true },
   { to: '/admin/kamar', label: 'Kamar', Icon: BedIcon, end: false },
   { to: '/admin/ringkasan', label: 'Ringkasan', Icon: PrinterIcon, end: false },
+  { to: '/admin/indikator', label: 'Indikator', Icon: BarChartIcon, end: false },
   { to: '/admin/faq', label: 'Biaya & aturan', Icon: InfoIcon, end: false },
   { to: '/admin/perawatan', label: 'Perawatan', Icon: SlidersIcon, end: false },
   { to: '/admin/bagikan', label: 'Bagikan', Icon: ShareIcon, end: false },
@@ -258,7 +260,7 @@ export default function AdminLayout() {
           {[
             { to: '/admin', label: 'Beranda', Icon: HomeIcon, end: true },
             { to: '/admin/kamar', label: 'Kamar', Icon: BedIcon, end: false },
-            { to: '/admin/properti', label: 'Profil', Icon: HousesIcon, end: false },
+            { to: '/admin/indikator', label: 'Indikator', Icon: BarChartIcon, end: false },
           ].map(({ to, label, Icon, end }) => (
             <li key={to}>
               <NavLink

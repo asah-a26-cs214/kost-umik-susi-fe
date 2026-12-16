@@ -14,6 +14,7 @@ const AdminMaintenancePage = lazy(() => import('./pages/AdminMaintenancePage'));
 const AdminSummaryPage = lazy(() => import('./pages/AdminSummaryPage'));
 const AdminSharePage = lazy(() => import('./pages/AdminSharePage'));
 const AdminPosterPage = lazy(() => import('./pages/AdminPosterPage'));
+const AdminIndicatorsPage = lazy(() => import('./pages/AdminIndicatorsPage'));
 const AdminLayout = lazy(() => import('./components/AdminLayout'));
 const PricePredictionPage = lazy(() => import('./pages/PricePredictionPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
@@ -65,6 +66,7 @@ export default function App() {
             <Route index element={<DashboardPage />} />
             <Route path="kamar" element={<AdminRoomsPage />} />
             <Route path="ringkasan" element={<AdminSummaryPage />} />
+            <Route path="indikator" element={<AdminIndicatorsPage />} />
             <Route path="faq" element={<AdminFaqPage />} />
             <Route path="perawatan" element={<AdminMaintenancePage />} />
             <Route path="bagikan" element={<AdminSharePage />} />
