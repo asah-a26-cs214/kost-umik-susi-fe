@@ -1,0 +1,62 @@
+[
+  {
+    "id": "demo-mnt-01",
+    "is_simulated": true,
+    "location": "A-01",
+    "category": "electricity",
+    "note": "[Contoh] Lampu kamar mandi berkedip saat saklar dinyalakan, perlu ganti bohlam LED.",
+    "status": "reported",
+    "reported_day": "2026-12-14",
+    "done_day": null
+  },
+  {
+    "id": "demo-mnt-02",
+    "is_simulated": true,
+    "location": "shared",
+    "category": "water",
+    "note": "[Contoh] Keran wastafel dapur bersama menetes pelan saat ditutup penuh.",
+    "status": "in_progress",
+    "reported_day": "2026-12-12",
+    "done_day": null
+  },
+  {
+    "id": "demo-mnt-03",
+    "is_simulated": true,
+    "location": "B-02",
+    "category": "door_lock",
+    "note": "[Contoh] Grendel pintu kamar agak seret, perlu pelumas atau penyetelan engsel.",
+    "status": "reported",
+    "reported_day": "2026-12-10",
+    "done_day": null
+  },
+  {
+    "id": "demo-mnt-04",
+    "is_simulated": true,
+    "location": "shared",
+    "category": "internet",
+    "note": "[Contoh] Sinyal Wi-Fi di lorong bangunan belakang sempat melambat dan router sudah dimulai ulang.",
+    "status": "done",
+    "reported_day": "2026-12-06",
+    "done_day": "2026-12-07"
+  },
+  {
+    "id": "demo-mnt-05",
+    "is_simulated": true,
+    "location": "A-02",
+    "category": "bathroom",
+    "note": "[Contoh] Saluran pembuangan kamar mandi dibersihkan dan kembali lancar.",
+    "status": "done",
+    "reported_day": "2026-12-02",
+    "done_day": "2026-12-04"
+  },
+  {
+    "id": "demo-mnt-06",
+    "is_simulated": true,
+    "location": "B-01",
+    "category": "furniture",
+    "note": "[Contoh] Engsel pintu lemari pakaian sudah dikencangkan kembali.",
+    "status": "done",
+    "reported_day": "2026-11-28",
+    "done_day": "2026-11-29"
+  }
+]
