@@ -1,15 +1,22 @@
 import { useState, useEffect } from 'react';
-import WhatsAppIcon from './WhatsAppIcon';
 import { getPropertySettings, trackRoomEvent } from '../services/api';
 import { buildRoomWhatsAppUrl } from '../utils/whatsapp';
+import { WHATSAPP_MISSING_NOTE } from '../utils/roomStatus';
+import { MessageIcon } from './ui/Icons';
+import { buttonClass } from './ui/buttonClass';
 
-export default function WhatsAppButton({ room, className = '', iconOnlyMobile = false }) {
+export default function WhatsAppButton({
+  room,
+  property: initialProperty = null,
+  className = '',
+  compactMobileLabel = false,
+}) {
   const serverWaUrl = room?.whatsapp_url || null;
-  const [property, setProperty] = useState(null);
-  const [loaded, setLoaded] = useState(Boolean(serverWaUrl));
+  const [property, setProperty] = useState(initialProperty);
+  const [loaded, setLoaded] = useState(Boolean(serverWaUrl || initialProperty));
 
   useEffect(() => {
-    if (serverWaUrl) return;
+    if (serverWaUrl || initialProperty) return;
 
     let active = true;
     getPropertySettings()
@@ -26,12 +33,7 @@ export default function WhatsAppButton({ room, className = '', iconOnlyMobile = 
     return () => {
       active = false;
     };
-  }, [serverWaUrl]);
-
-  const sizeClasses = iconOnlyMobile
-    ? 'w-12 h-12 sm:w-auto sm:min-h-12 sm:py-3 sm:px-5'
-    : 'min-h-12 py-3 px-5';
-  const labelClasses = iconOnlyMobile ? 'hidden sm:inline' : '';
+  }, [serverWaUrl, initialProperty]);
 
   if (!loaded) {
     return (
@@ -39,10 +41,10 @@ export default function WhatsAppButton({ room, className = '', iconOnlyMobile = 
         type="button"
         disabled
         aria-label="Memuat WhatsApp"
-        className={`inline-flex items-center justify-center gap-2 ${sizeClasses} bg-[#2563EB]/60 text-white font-semibold rounded-xl cursor-wait ${className}`}
+        className={`${buttonClass({ variant: 'primary', size: 'lg' })} opacity-60 ${className}`}
       >
-        <WhatsAppIcon className="w-5 h-5" />
-        <span className={labelClasses}>Memuat WhatsApp...</span>
+        <MessageIcon className="h-5 w-5 shrink-0" />
+        <span>Memuat…</span>
       </button>
     );
   }
@@ -50,7 +52,7 @@ export default function WhatsAppButton({ room, className = '', iconOnlyMobile = 
   const pageOrigin = typeof window !== 'undefined' ? window.location.origin : '';
   const waUrl = buildRoomWhatsAppUrl({
     serverWaUrl,
-    property,
+    property: initialProperty || property,
     room,
     pageOrigin,
     publicWebUrl: import.meta.env.VITE_PUBLIC_WEB_URL || '',
@@ -59,15 +61,12 @@ export default function WhatsAppButton({ room, className = '', iconOnlyMobile = 
 
   if (!waUrl) {
     return (
-      <button
-        type="button"
-        disabled
-        aria-label="Nomor WhatsApp belum tersedia"
-        className={`inline-flex items-center justify-center gap-2 ${sizeClasses} bg-slate-300 text-slate-600 font-semibold rounded-xl cursor-not-allowed ${className}`}
+      <p
+        data-testid="whatsapp-missing"
+        className={`py-2 text-center text-[13px] leading-5 font-semibold text-ink-2 ${className}`}
       >
-        <WhatsAppIcon className="w-5 h-5" />
-        <span className={labelClasses}>Nomor WhatsApp belum tersedia</span>
-      </button>
+        {WHATSAPP_MISSING_NOTE}
+      </p>
     );
   }
 
@@ -76,13 +75,20 @@ export default function WhatsAppButton({ room, className = '', iconOnlyMobile = 
       href={waUrl}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Tanya pengelola via WhatsApp"
-      title="Tanya pengelola via WhatsApp"
+      aria-label="Tanya lewat WhatsApp"
+      data-testid="room-whatsapp-button"
       onClick={() => trackRoomEvent(room.code, 'wa_click')}
-      className={`inline-flex items-center justify-center gap-2 ${sizeClasses} bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white font-bold rounded-xl shadow-xs transition-colors ${className}`}
+      className={`${buttonClass({ variant: 'primary', size: 'lg' })} shadow-front ${className}`}
     >
-      <WhatsAppIcon className="w-5 h-5" />
-      <span className={labelClasses}>Tanya pengelola via WhatsApp</span>
+      <MessageIcon className="h-5 w-5 shrink-0" />
+      {compactMobileLabel ? (
+        <>
+          <span className="md:hidden">WhatsApp</span>
+          <span className="hidden md:inline">Tanya kamar ini lewat WhatsApp</span>
+        </>
+      ) : (
+        <span>Tanya kamar ini lewat WhatsApp</span>
+      )}
     </a>
   );
 }

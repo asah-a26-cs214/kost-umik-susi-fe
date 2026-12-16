@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { MapPin, ExternalLink } from 'lucide-react';
 import propertyDummy from '../data/property.dummy.json';
+import { MapPinIcon } from './ui/Icons';
+import PanelTitle from './ui/PanelTitle';
+import { buttonClass } from './ui/buttonClass';
 
 function hasValidCoords(lat, lng) {
   return (
@@ -11,7 +13,11 @@ function hasValidCoords(lat, lng) {
   );
 }
 
-export default function LocationSection({ property = propertyDummy }) {
+export default function LocationSection({
+  property = propertyDummy,
+  wideMap = false,
+  className = '',
+}) {
   const [showMap, setShowMap] = useState(false);
   const { address, latitude, longitude, maps_url: mapsUrl } = property || {};
   const hasCoords = hasValidCoords(latitude, longitude);
@@ -20,27 +26,25 @@ export default function LocationSection({ property = propertyDummy }) {
     mapsUrl ||
     (hasCoords ? `https://www.google.com/maps/search/?api=1&query=${query}` : null);
 
+  const mapRatioClass = wideMap ? 'min-h-[240px] aspect-[16/10] lg:aspect-[16/7]' : 'min-h-[240px] aspect-[16/10]';
+
   return (
     <section
       id="lokasi"
+      data-motion-section=""
       aria-labelledby="lokasi-heading"
-      className="bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-[var(--shadow-card)] h-full flex flex-col"
+      className={`scroll-mt-20 flex h-full flex-col space-y-4 rounded-[20px] border border-card-line bg-surface p-5 shadow-card lg:p-6 ${className}`}
     >
-      <div className="flex items-center gap-2.5 mb-3">
-        <span className="w-9 h-9 rounded-xl bg-[#EEF4FF] text-[#1D4ED8] flex items-center justify-center shrink-0">
-          <MapPin className="w-4 h-4" aria-hidden="true" />
-        </span>
-        <h2 id="lokasi-heading" className="text-lg font-extrabold text-[#0F1E4B]">
-          Lokasi
-        </h2>
-      </div>
+      <PanelTitle id="lokasi-heading" icon={<MapPinIcon className="h-5 w-5" />}>
+        Lokasi
+      </PanelTitle>
 
-      <p className="flex items-start gap-2 text-sm text-[#334155] leading-relaxed">
-        <MapPin className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" aria-hidden="true" />
+      <p className="flex max-w-[70ch] items-start gap-2 text-[14px] leading-6 text-ink-2">
+        <MapPinIcon className="mt-1 h-4 w-4 shrink-0 text-primary" />
         <span>{address || 'Alamat belum tersedia'}</span>
       </p>
 
-      <div className="mt-4 flex-1">
+      <div className="flex-1">
         {hasCoords ? (
           showMap ? (
             <iframe
@@ -50,41 +54,46 @@ export default function LocationSection({ property = propertyDummy }) {
               height={360}
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
-              className="w-full aspect-[16/10] rounded-xl border border-[#E2E8F0] bg-[#EEF2F7]"
+              className={`w-full rounded-2xl border border-card-line bg-photo ${mapRatioClass}`}
             />
           ) : (
-            <div className="map-preview-pattern w-full aspect-[16/10] rounded-xl border border-[#E2E8F0] flex flex-col items-center justify-center p-4 text-center">
-              <span className="w-10 h-10 rounded-full bg-white text-[#0F1E4B] border border-[#E2E8F0] flex items-center justify-center mb-2.5 shadow-xs">
-                <MapPin className="w-5 h-5 text-[#2563EB]" aria-hidden="true" />
+            <div
+              className={`map-preview-pattern flex w-full flex-col items-center justify-center rounded-2xl border border-card-line p-4 text-center ${mapRatioClass}`}
+            >
+              <span
+                aria-hidden="true"
+                className="mb-2.5 flex h-11 w-11 items-center justify-center rounded-full bg-surface text-primary shadow-card"
+              >
+                <MapPinIcon className="h-5 w-5" />
               </span>
               <button
                 type="button"
                 onClick={() => setShowMap(true)}
-                className="min-h-11 px-5 py-2.5 rounded-xl bg-white hover:bg-[#F8FAFC] active:bg-[#EEF4FF] text-[#0F1E4B] text-sm font-bold border border-[#CBD5E1] shadow-xs transition-colors"
+                className={`${buttonClass({ variant: 'outline', size: 'md' })} shadow-card`}
               >
                 Tampilkan peta
               </button>
-              <p className="mt-2 text-xs text-[#475569]">
+              <p className="mt-2 max-w-[40ch] text-[12px] leading-4 font-medium text-photo-ink">
                 Peta dimuat dari Google Maps saat tombol ditekan.
               </p>
             </div>
           )
         ) : (
-          <p className="p-3.5 rounded-xl bg-[#FEF3C7] border border-[#FDE68A] text-xs text-[#92400E]">
+          <p className="rounded-xl border border-dashed border-unconfirmed-line bg-unconfirmed-bg p-3.5 text-[13px] leading-5 text-unconfirmed-ink">
             Titik peta belum dikonfirmasi pengelola.
           </p>
         )}
       </div>
 
       {linkUrl && (
-        <div className="mt-4">
+        <div>
           <a
             href={linkUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 min-h-11 w-full sm:w-auto px-4 py-2.5 rounded-xl bg-white hover:bg-[#EEF4FF] active:bg-[#DCE7FF] text-[#0F1E4B] hover:text-[#1D4ED8] border border-[#CBD5E1] hover:border-[#93C5FD] text-sm font-semibold transition-colors"
+            className={`${buttonClass({ variant: 'outline', size: 'md' })} w-full sm:w-auto`}
           >
-            <ExternalLink className="w-4 h-4" aria-hidden="true" />
+            <MapPinIcon className="h-4 w-4 shrink-0" />
             <span>Buka di Google Maps</span>
           </a>
         </div>

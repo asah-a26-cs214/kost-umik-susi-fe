@@ -1,35 +1,45 @@
-import { Suspense, lazy, useState, useEffect, useMemo } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  MapPin,
-  Home,
-  Bot,
-  Zap,
-  Wind,
-  Wallet,
-  Check,
-  Lock,
-  HelpCircle,
-  Info,
-  ShieldCheck,
-  Clock,
-  IdCard,
-  Plus,
-  Minus,
-  Loader2,
-  AlertCircle,
-  RotateCcw,
-  Menu,
-  X,
-  TrendingUp,
-  ChevronRight,
-} from 'lucide-react';
-import { getRooms, getPropertySettings, getPopularRooms } from '../services/api';
+import { getPopularRooms, getPropertySettings, getRooms } from '../services/api';
 import { filterRooms } from '../utils/normalizeRoom';
+import {
+  WHATSAPP_MISSING_NOTE,
+  buildGeneralWaUrl,
+  formatRupiahCompact,
+  normalizeStatus,
+} from '../utils/roomStatus';
+import { requestOpenChatbot } from '../utils/chatOpenRequest';
+import PublicHeader from '../components/PublicHeader';
+import PublicFooter from '../components/PublicFooter';
 import RoomCard from '../components/RoomCard';
 import LocationSection from '../components/LocationSection';
 import InlineShareSection from '../components/InlineShareSection';
-import WhatsAppIcon from '../components/WhatsAppIcon';
+import SectionEntries from '../components/SectionEntries';
+import StatusPill from '../components/ui/StatusPill';
+import PanelTitle from '../components/ui/PanelTitle';
+import { ACCENT_ON_PRIMARY_PILL, buttonClass } from '../components/ui/buttonClass';
+import {
+  BanknoteIcon,
+  BoltIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  ClockIcon,
+  CloseIcon,
+  HomeIcon,
+  HousesIcon,
+  InfoIcon,
+  LoadingIcon,
+  LockIcon,
+  MessageIcon,
+  PlusIcon,
+  RotateIcon,
+  ShieldIcon,
+  SlidersIcon,
+  SnowflakeIcon,
+  StarIcon,
+  UserIcon,
+} from '../components/ui/Icons';
 
 const ChatbotWidget = lazy(() => import('../components/ChatbotWidget'));
 
@@ -42,23 +52,23 @@ const INITIAL_FORM_FILTERS = {
 
 const HIGHLIGHTS = [
   {
-    icon: IdCard,
+    Icon: UserIcon,
     title: 'Tanpa jaminan KTP',
     description: 'KTP tidak ditahan oleh pengelola; cukup tunjukkan identitas saat pendaftaran.',
   },
   {
-    icon: Clock,
-    title: 'Bebas jam malam (akses 24 jam)',
+    Icon: ClockIcon,
+    title: 'Bebas jam malam',
     description: 'Tidak ada batasan jam pulang; setiap penghuni memegang kunci gerbang masing-masing.',
   },
   {
-    icon: Zap,
+    Icon: BoltIcon,
     title: 'Listrik termasuk harga kamar',
     description:
-      'Pemakaian listrik standar sudah termasuk. Perangkat berdaya besar dikenakan penyesuaian biaya.',
+      'Pemakaian listrik standar sudah termasuk. Perangkat berdaya besar perlu dikonfirmasi ke pengelola.',
   },
   {
-    icon: ShieldCheck,
+    Icon: ShieldIcon,
     title: 'Keamanan lingkungan terjaga',
     description: 'Area kost dilengkapi pagar gerbang terkunci dengan akses mandiri bagi setiap penghuni.',
   },
@@ -84,35 +94,76 @@ const RULES_FAQ = [
   },
   {
     id: 'electricity',
-    question: 'Apakah listrik termasuk kamar?',
+    question: 'Apakah listrik termasuk harga kamar?',
     answer:
       'Ya, pemakaian listrik standar sudah termasuk biaya bulanan. Perangkat elektronik tambahan berdaya besar perlu dikonfirmasi ke pengelola.',
   },
   {
     id: 'deposit',
-    question: 'Apakah ada uang muka?',
+    question: 'Apakah ada uang muka atau jaminan?',
     answer:
-      'Tanyakan langsung kepada pengelola melalui WhatsApp untuk ketentuan pembayaran awal dan ketersediaan jadwal masuk.',
+      'Tanyakan langsung kepada pengelola melalui WhatsApp untuk ketentuan pembayaran awal dan jadwal masuk.',
   },
 ];
 
-function formatRupiahCompact(amount) {
-  return new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  })
-    .format(amount ?? 0)
-    .replace(/\s+/g, '');
+const STATUS_TILE_STYLE = {
+  available: {
+    className: 'border-[1.5px] border-available-ink bg-available-bg text-available-ink',
+    Icon: CheckIcon,
+    word: 'tersedia',
+  },
+  occupied: {
+    className: 'border-[1.5px] border-transparent bg-occupied-soft-bg text-occupied-soft-ink',
+    Icon: LockIcon,
+    word: 'terisi',
+  },
+  unconfirmed: {
+    className:
+      'border-[1.5px] border-dashed border-unconfirmed-line bg-unconfirmed-bg text-unconfirmed-ink',
+    Icon: InfoIcon,
+    word: 'belum terkonfirmasi',
+  },
+};
+
+function SelectRow({ id, label, Icon, value, onChange, options }) {
+  return (
+    <div className="relative flex min-h-14 items-center gap-3 rounded-xl border border-control-line bg-surface pr-9 pl-3 transition-colors hover:border-primary has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink">
+      <span
+        aria-hidden="true"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-strong"
+      >
+        <Icon className="h-4 w-4" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <label htmlFor={id} className="pt-1.5 text-[12px] leading-4 font-medium text-ink-3">
+          {label}
+        </label>
+        <select
+          id={id}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="-mt-1 min-h-11 w-full cursor-pointer appearance-none truncate bg-transparent text-[13px] leading-[18px] font-medium text-ink focus-visible:outline-none"
+        >
+          {options.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+      </span>
+      <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-ink-2" />
+    </div>
+  );
 }
 
-function buildGeneralWaUrl(property, text) {
-  const phone = (property?.whatsapp_number || '').replace(/[^0-9]/g, '');
-  if (!phone) return null;
-  const message =
-    text ||
-    'Halo pengelola Kost Umik Susi, saya ingin menanyakan informasi kamar yang tersedia.';
-  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+function roomsInfoCountText(occupiedCount, unconfirmedCount) {
+  const parts = [];
+  if (occupiedCount > 0) parts.push(`${occupiedCount} kamar terisi`);
+  if (unconfirmedCount > 0) parts.push(`${unconfirmedCount} kamar belum terkonfirmasi`);
+  if (parts.length === 0) {
+    return 'Hubungi pengelola untuk menanyakan fasilitas kamar atau menjadwalkan survei lokasi.';
+  }
+  return `${parts.join(' dan ')} saat ini. Tanyakan ke pengelola untuk info kamar yang akan kosong.`;
 }
 
 export default function CatalogPage() {
@@ -125,9 +176,6 @@ export default function CatalogPage() {
   const [reloadToken, setReloadToken] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [chatOpen, setChatOpen] = useState(false);
-  const [openFaqIds, setOpenFaqIds] = useState([]);
 
   useEffect(() => {
     let active = true;
@@ -180,7 +228,7 @@ export default function CatalogPage() {
         }
       } catch {
         if (active) {
-          setError('Gagal memuat data kamar. Pastikan koneksi internet stabil lalu coba lagi.');
+          setError('Daftar kamar belum bisa dimuat. Periksa koneksi lalu coba muat ulang.');
         }
       } finally {
         if (active) {
@@ -195,15 +243,6 @@ export default function CatalogPage() {
     };
   }, [reloadToken]);
 
-  useEffect(() => {
-    if (!mobileMenuOpen) return;
-    function onKeyDown(e) {
-      if (e.key === 'Escape') setMobileMenuOpen(false);
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mobileMenuOpen]);
-
   const availableCount = useMemo(
     () => allRooms.filter((r) => r.status === 'available').length,
     [allRooms],
@@ -217,8 +256,10 @@ export default function CatalogPage() {
     [allRooms],
   );
 
-  const minPrice = useMemo(() => {
+  // Harga "Mulai dari" dari kamar tersedia dengan harga > 0
+  const startingPrice = useMemo(() => {
     const prices = allRooms
+      .filter((r) => r.status === 'available')
       .map((r) => Number(r.price_monthly))
       .filter((n) => Number.isFinite(n) && n > 0);
     return prices.length > 0 ? Math.min(...prices) : null;
@@ -233,42 +274,68 @@ export default function CatalogPage() {
     });
   }, [allRooms, appliedFilters]);
 
-  const frontRooms = useMemo(
-    () => allRooms.filter((r) => r.house === 'depan'),
-    [allRooms],
-  );
-  const backRooms = useMemo(
-    () => allRooms.filter((r) => r.house === 'belakang'),
-    [allRooms],
-  );
+  const statusGroups = useMemo(() => {
+    const front = allRooms.filter((r) => r.house === 'depan');
+    const back = allRooms.filter((r) => r.house === 'belakang');
+    const other = allRooms.filter((r) => r.house !== 'depan' && r.house !== 'belakang');
+    return [
+      { key: 'depan', label: 'Rumah depan', rooms: front },
+      { key: 'belakang', label: 'Rumah belakang', rooms: back },
+      { key: 'lainnya', label: 'Letak belum dicatat', rooms: other },
+    ].filter((g) => g.rooms.length > 0);
+  }, [allRooms]);
 
   const hasCustomFilters = Boolean(
     appliedFilters.ac || appliedFilters.house || appliedFilters.max_price,
   );
+  const activeFilterChips = useMemo(() => {
+    const chips = [];
+    if (appliedFilters.ac === 'true') chips.push({ key: 'ac', label: 'AC' });
+    if (appliedFilters.ac === 'false') chips.push({ key: 'ac', label: 'Non-AC' });
+    if (appliedFilters.house === 'depan') chips.push({ key: 'house', label: 'Rumah depan' });
+    if (appliedFilters.house === 'belakang') chips.push({ key: 'house', label: 'Rumah belakang' });
+    if (appliedFilters.max_price) {
+      chips.push({
+        key: 'max_price',
+        label: `Maks. ${formatRupiahCompact(appliedFilters.max_price)}`,
+      });
+    }
+    if (!appliedFilters.onlyAvailable && availableCount > 0) {
+      chips.push({ key: 'onlyAvailable', label: 'Semua status' });
+    }
+    return chips;
+  }, [appliedFilters, availableCount]);
 
   const propertyName = property?.name || 'Kost Umik Susi';
   const waGeneralUrl = buildGeneralWaUrl(property);
   const waSurveyUrl = buildGeneralWaUrl(
     property,
-    'Halo pengelola Kost Umik Susi, saya ingin menanyakan jadwal survei kamar.',
+    `Halo pengelola ${propertyName}, saya ingin menanyakan jadwal survei kamar.`,
   );
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     setAppliedFilters({ ...formFilters });
-    document.getElementById('kamar')?.scrollIntoView({ behavior: 'smooth' });
+    const target = document.getElementById('kamar');
+    if (target) {
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+    }
   };
 
   const handleResetFilters = () => {
-    const reset = { ac: '', house: '', max_price: '', onlyAvailable: false };
+    const reset = { ac: '', house: '', max_price: '', onlyAvailable: availableCount > 0 };
     setFormFilters(reset);
     setAppliedFilters(reset);
   };
 
-  const handleToggleShowAll = () => {
-    const nextOnlyAvailable = !appliedFilters.onlyAvailable;
-    setFormFilters((prev) => ({ ...prev, onlyAvailable: nextOnlyAvailable }));
-    setAppliedFilters((prev) => ({ ...prev, onlyAvailable: nextOnlyAvailable }));
+  const handleRemoveChip = (key) => {
+    const patch =
+      key === 'onlyAvailable'
+        ? { onlyAvailable: true }
+        : { [key]: '' };
+    setFormFilters((prev) => ({ ...prev, ...patch }));
+    setAppliedFilters((prev) => ({ ...prev, ...patch }));
   };
 
   const handleRetry = () => {
@@ -277,811 +344,812 @@ export default function CatalogPage() {
     setReloadToken((prev) => prev + 1);
   };
 
-  const allFaqOpen = openFaqIds.length === RULES_FAQ.length;
-  const toggleFaqItem = (id) => {
-    setOpenFaqIds((prev) => (prev.length === 1 && prev[0] === id ? [] : [id]));
-  };
-  const toggleAllFaq = () => {
-    setOpenFaqIds(allFaqOpen ? [] : RULES_FAQ.map((item) => item.id));
-  };
-
+  const showZeroAvailableState = !loading && !error && !hasCustomFilters && allRooms.length > 0 && availableCount === 0;
+  const showSideInfoCard =
+    !loading && !error && !hasCustomFilters && availableCount === 1 && (occupiedCount > 0 || unconfirmedCount > 0);
   const roomSectionTitle = hasCustomFilters
-    ? 'Hasil pencarian kamar'
+    ? 'Hasil saringan'
     : appliedFilters.onlyAvailable
       ? 'Kamar tersedia'
       : 'Semua kamar';
 
+  const mobileSummaryLabel =
+    activeFilterChips.length > 0 ? `Cari kamar · ${activeFilterChips.length}` : 'Cari kamar';
+
   return (
-    <div className="min-h-screen bg-[#F4F7FE] text-[#334155] flex flex-col">
-      {/* Top Sticky Navbar */}
-      <header className="bg-white border-b border-[#E2E8F0] sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <a href="#beranda" className="flex items-center gap-2.5 min-w-0">
-            <img
-              src="/logo-kost-umik-susi.webp"
-              alt=""
-              width={40}
-              height={40}
-              decoding="async"
-              className="w-10 h-10 shrink-0 rounded-xl object-cover shadow-2xs"
-            />
-            <span className="min-w-0">
-              <span className="block font-extrabold text-[#0F1E4B] text-sm sm:text-base leading-tight truncate">
-                {propertyName}
-              </span>
-              <span className="flex items-center gap-1 text-xs text-[#475569] truncate">
-                <MapPin className="w-3 h-3 text-[#2563EB] shrink-0" aria-hidden="true" />
-                <span>Surabaya</span>
-              </span>
-            </span>
-          </a>
+    <div data-theme="public" className="flex min-h-screen flex-col bg-page text-ink">
+      <a
+        href="#isi-utama"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-xl focus:border-2 focus:border-ink focus:bg-surface focus:px-4 focus:text-sm focus:font-semibold focus:text-ink focus:underline"
+      >
+        Lewati ke isi utama
+      </a>
 
-          <nav
-            aria-label="Navigasi utama"
-            className="hidden md:flex items-center gap-6 text-sm font-semibold text-[#334155]"
-          >
-            <a href="#beranda" className="hover:text-[#1D4ED8] transition-colors py-2">
-              Beranda
-            </a>
-            <a href="#kamar" className="hover:text-[#1D4ED8] transition-colors py-2">
-              Kamar
-            </a>
-            <a href="#lokasi" className="hover:text-[#1D4ED8] transition-colors py-2">
-              Lokasi
-            </a>
-            <a href="#biaya-aturan" className="hover:text-[#1D4ED8] transition-colors py-2">
-              Biaya &amp; aturan
-            </a>
-          </nav>
+      <PublicHeader property={property} context="catalog" />
 
-          <div className="hidden md:flex items-center gap-2.5 shrink-0">
-            {waGeneralUrl ? (
-              <a
-                href={waGeneralUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 min-h-11 px-4 py-2 rounded-xl bg-white hover:bg-[#EEF4FF] text-[#0F1E4B] hover:text-[#1D4ED8] border border-[#CBD5E1] hover:border-[#93C5FD] text-sm font-semibold transition-colors"
-              >
-                <WhatsAppIcon className="w-4 h-4 text-[#2563EB]" />
-                <span>Tanya pengelola</span>
-              </a>
-            ) : (
-              <a
-                href="#lokasi"
-                className="inline-flex items-center gap-1.5 min-h-11 px-4 py-2 rounded-xl bg-white hover:bg-[#EEF4FF] text-[#0F1E4B] border border-[#CBD5E1] text-sm font-semibold transition-colors"
-              >
-                <span>Lihat lokasi</span>
-              </a>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-expanded={mobileMenuOpen}
-            aria-controls="mobile-nav-menu"
-            className="md:hidden inline-flex items-center gap-1.5 min-h-11 px-3.5 py-2 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0F1E4B] text-sm font-semibold"
-          >
-            {mobileMenuOpen ? (
-              <X className="w-4 h-4" aria-hidden="true" />
-            ) : (
-              <Menu className="w-4 h-4" aria-hidden="true" />
-            )}
-            <span>{mobileMenuOpen ? 'Tutup' : 'Menu'}</span>
-          </button>
-        </div>
-
-        {/* Menu Navigasi Mobile */}
-        {mobileMenuOpen && (
-          <div
-            id="mobile-nav-menu"
-            className="md:hidden bg-white border-t border-[#E2E8F0] px-4 py-3 space-y-2"
-          >
-            <nav aria-label="Navigasi mobile" className="grid grid-cols-2 gap-2">
-              {[
-                { href: '#beranda', label: 'Beranda' },
-                { href: '#kamar', label: 'Kamar' },
-                { href: '#lokasi', label: 'Lokasi' },
-                { href: '#biaya-aturan', label: 'Biaya & aturan' },
-              ].map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="min-h-11 px-3.5 rounded-xl bg-[#F8FAFC] hover:bg-[#EEF4FF] text-[#0F1E4B] hover:text-[#1D4ED8] text-sm font-semibold flex items-center"
-                >
-                  {item.label}
-                </a>
-              ))}
-            </nav>
-            {waGeneralUrl && (
-              <div className="pt-2 border-t border-[#F1F5F9]">
-                <a
-                  href={waGeneralUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="w-full min-h-11 px-3 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5"
-                >
-                  <WhatsAppIcon className="w-4 h-4" />
-                  <span>Tanya pengelola via WhatsApp</span>
-                </a>
-              </div>
-            )}
-          </div>
-        )}
-      </header>
-
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 sm:pt-7 pb-14">
+      <main
+        id="isi-utama"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-[480px] flex-1 px-5 pt-4 pb-12 outline-none md:max-w-[960px] md:px-6 md:pt-6 lg:max-w-[1184px] lg:px-8 lg:pt-12 lg:pb-16"
+      >
         {!import.meta.env.VITE_API_BASE_URL && (
-          <div className="mb-4 p-3.5 rounded-2xl bg-[#FEF3C7] border border-[#FDE68A] text-xs sm:text-sm text-[#92400E]">
-            <strong>Mode simulasi lokal:</strong> Data yang tampil menggunakan data contoh sementara karena VITE_API_BASE_URL belum diisi.
-          </div>
+          <p
+            role="status"
+            className="mb-4 rounded-xl bg-simulated-bg px-4 py-2.5 text-[13px] leading-5 font-medium text-simulated-ink"
+          >
+            Mode simulasi lokal aktif karena <code className="font-mono">VITE_API_BASE_URL</code> belum diatur.
+          </p>
         )}
 
-        {/* Hero Banner + Overlapping Floating Filter Bar */}
-        <section id="beranda" aria-labelledby="hero-heading">
-          <div className="relative bg-gradient-to-br from-[#225CE6] to-[#1D4ED8] rounded-3xl px-5 pt-7 pb-12 sm:px-10 sm:pt-10 sm:pb-16 text-white overflow-hidden">
-            <div
+        {/* Banner Beranda v5 + Kartu Cari Kamar menumpang */}
+        <section id="beranda" aria-labelledby="catalog-hero-title" data-testid="catalog-hero">
+          <div
+            data-testid="hero-banner"
+            className="relative overflow-hidden rounded-3xl bg-primary px-5 pt-6 pb-16 md:grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:items-center md:gap-x-8 md:px-8 md:pt-9 md:pb-16 lg:rounded-[32px] lg:px-12 lg:pt-12 lg:pb-[104px]"
+          >
+            <span
               aria-hidden="true"
-              className="pointer-events-none absolute -top-12 -right-12 w-56 h-56 rounded-full bg-white/10"
+              className="pointer-events-none absolute -top-12 -right-12 h-44 w-44 rounded-full bg-surface/10"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-16 left-1/3 h-32 w-32 rounded-full bg-surface/5"
             />
 
-            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
-              <div className="lg:col-span-8">
-                <span className="inline-flex items-center gap-1.5 bg-[#FACC15] text-[#0F1E4B] text-xs font-bold px-3.5 py-1.5 rounded-full">
-                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
+            <div className="on-primary relative space-y-3">
+              <span
+                aria-hidden="true"
+                className="flex h-14 w-14 items-center justify-center rounded-2xl bg-surface/15 text-surface lg:hidden"
+              >
+                <HomeIcon className="h-7 w-7" />
+              </span>
+
+              {!loading && !error && availableCount > 0 && (
+                <p data-testid="hero-chip-available" className={ACCENT_ON_PRIMARY_PILL}>
+                  <CheckIcon className="h-4 w-4 shrink-0" />
                   <span>
-                    {loading
-                      ? 'Memeriksa ketersediaan kamar...'
-                      : availableCount > 0
-                        ? `${availableCount} kamar tersedia sekarang`
-                        : `${allRooms.length} kamar terdaftar di katalog`}
+                    {`${availableCount} kamar tersedia`}
+                    <span className="hidden lg:inline"> sekarang</span>
                   </span>
-                </span>
-
-                <h1
-                  id="hero-heading"
-                  className="mt-4 font-extrabold tracking-tight leading-[1.12] text-white"
-                  style={{ fontSize: 'clamp(1.75rem, 3.8vw, 2.75rem)' }}
-                >
-                  Kost putra dekat kampus UPN Surabaya
-                </h1>
-
-                <p className="mt-3 text-sm sm:text-base text-[#EFF6FF] max-w-xl leading-relaxed">
-                  Cek foto, harga bulanan, fasilitas, dan status setiap kamar sebelum datang atau menghubungi pengelola.
                 </p>
-              </div>
+              )}
 
-              {/* 2 Kartu Info Kanan Hero */}
-              <div className="lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
-                <a
-                  href="#biaya-aturan"
-                  className="bg-white rounded-2xl p-4 text-[#0F1E4B] flex items-start gap-3 hover:bg-[#F8FAFC] transition-colors"
-                >
-                  <span className="w-9 h-9 rounded-xl bg-[#EEF4FF] text-[#1D4ED8] flex items-center justify-center shrink-0">
-                    <Zap className="w-4 h-4" aria-hidden="true" />
+              <h1
+                id="catalog-hero-title"
+                className="text-[30px] leading-[38px] font-bold tracking-[-0.6px] text-balance text-surface lg:text-[48px] lg:leading-[58px] lg:tracking-[-1px]"
+              >
+                Kost putra dekat kampus UPN Surabaya
+              </h1>
+
+              <p className="max-w-[44ch] text-[13px] leading-5 text-surface md:text-[15px] md:leading-6">
+                Cek foto, harga bulanan, fasilitas, dan status kamar sebelum datang atau menghubungi pengelola.
+              </p>
+            </div>
+
+            <div data-testid="hero-facts" className="relative hidden md:block">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 right-0 hidden h-60 w-60 -translate-y-1/2 items-center justify-center rounded-full bg-surface/15 text-surface xl:flex"
+              >
+                <HousesIcon className="h-24 w-24" />
+              </span>
+
+              <div className="relative flex flex-col gap-3 lg:ml-auto lg:max-w-[240px] xl:ml-0 xl:pt-4">
+                <div className="flex items-start gap-3 rounded-2xl bg-surface px-4 py-3 text-ink shadow-card">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-strong"
+                  >
+                    <BoltIcon className="h-5 w-5" />
                   </span>
-                  <span className="min-w-0">
-                    <span className="block text-sm font-bold leading-snug">
+                  <span className="flex flex-col items-start">
+                    <span className="text-[15px] leading-[22px] font-semibold">
                       Listrik termasuk harga kamar
                     </span>
-                    <span className="block mt-0.5 text-xs font-medium text-[#1D4ED8]">
+                    <a
+                      href="#biaya-aturan"
+                      className="inline-flex min-h-11 items-center text-[13px] font-medium text-primary-strong underline underline-offset-4 transition-colors hover:decoration-2"
+                    >
                       Lihat biaya &amp; aturan kost
-                    </span>
+                    </a>
                   </span>
-                </a>
-
-                <div className="bg-white rounded-2xl p-4 text-[#0F1E4B]">
-                  <p className="text-xs font-semibold text-[#475569]">Mulai dari</p>
-                  <p className="mt-1 text-2xl font-extrabold text-[#1D4ED8] tabular-nums leading-none">
-                    {loading ? '...' : minPrice ? formatRupiahCompact(minPrice) : '-'}
-                    <span className="text-xs font-medium text-[#475569]"> / bln</span>
-                  </p>
                 </div>
-              </div>
-            </div>
-          </div>
 
-          {/* Floating Filter Bar */}
-          <form
-            onSubmit={handleSearchSubmit}
-            aria-label="Filter pencarian kamar"
-            className="-mt-7 sm:-mt-9 mx-1 sm:mx-6 relative z-20 bg-white rounded-2xl border border-[#E2E8F0] p-3.5 sm:p-4 shadow-[var(--shadow-floating)]"
-          >
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto_auto] gap-3 items-end">
-              <div className="rounded-xl border border-[#CBD5E1] bg-white px-3 py-2 flex items-center gap-2.5 focus-within:border-[#2563EB]">
-                <span className="w-8 h-8 rounded-lg bg-[#EEF4FF] text-[#1D4ED8] flex items-center justify-center shrink-0">
-                  <Wind className="w-4 h-4" aria-hidden="true" />
-                </span>
-                <div className="flex-1 min-w-0">
-                  <label htmlFor="filter-ac" className="block text-[11px] font-semibold text-[#475569]">
-                    Pendingin
-                  </label>
-                  <select
-                    id="filter-ac"
-                    value={formFilters.ac}
-                    onChange={(e) => setFormFilters((prev) => ({ ...prev, ac: e.target.value }))}
-                    className="w-full text-sm font-bold text-[#0F1E4B] bg-transparent focus:outline-none"
+                {!loading && !error && startingPrice !== null && (
+                  <p
+                    data-testid="hero-starting-price"
+                    className="flex flex-col rounded-2xl bg-surface px-4 py-3 shadow-card"
                   >
-                    <option value="">Semua</option>
-                    <option value="true">Dengan AC</option>
-                    <option value="false">Tanpa AC</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-[#CBD5E1] bg-white px-3 py-2 flex items-center gap-2.5 focus-within:border-[#2563EB]">
-                <span className="w-8 h-8 rounded-lg bg-[#EEF4FF] text-[#1D4ED8] flex items-center justify-center shrink-0">
-                  <Home className="w-4 h-4" aria-hidden="true" />
-                </span>
-                <div className="flex-1 min-w-0">
-                  <label htmlFor="filter-house" className="block text-[11px] font-semibold text-[#475569]">
-                    Rumah
-                  </label>
-                  <select
-                    id="filter-house"
-                    value={formFilters.house}
-                    onChange={(e) => setFormFilters((prev) => ({ ...prev, house: e.target.value }))}
-                    className="w-full text-sm font-bold text-[#0F1E4B] bg-transparent focus:outline-none"
-                  >
-                    <option value="">Semua</option>
-                    <option value="depan">Rumah depan</option>
-                    <option value="belakang">Rumah belakang</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-[#CBD5E1] bg-white px-3 py-2 flex items-center gap-2.5 focus-within:border-[#2563EB]">
-                <span className="w-8 h-8 rounded-lg bg-[#EEF4FF] text-[#1D4ED8] flex items-center justify-center shrink-0">
-                  <Wallet className="w-4 h-4" aria-hidden="true" />
-                </span>
-                <div className="flex-1 min-w-0">
-                  <label htmlFor="filter-price" className="block text-[11px] font-semibold text-[#475569]">
-                    Harga maksimal
-                  </label>
-                  <select
-                    id="filter-price"
-                    value={formFilters.max_price}
-                    onChange={(e) =>
-                      setFormFilters((prev) => ({ ...prev, max_price: e.target.value }))
-                    }
-                    className="w-full text-sm font-bold text-[#0F1E4B] bg-transparent focus:outline-none"
-                  >
-                    <option value="">Semua</option>
-                    <option value="600000">Maks. Rp600.000</option>
-                    <option value="750000">Maks. Rp750.000</option>
-                    <option value="850000">Maks. Rp850.000</option>
-                    <option value="1000000">Maks. Rp1.000.000</option>
-                  </select>
-                </div>
-              </div>
-
-              <label
-                htmlFor="filter-only-available"
-                className="min-h-[54px] px-3.5 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] flex items-center gap-2.5 text-sm font-semibold text-[#0F1E4B] whitespace-nowrap"
-              >
-                <input
-                  id="filter-only-available"
-                  type="checkbox"
-                  checked={formFilters.onlyAvailable}
-                  onChange={(e) =>
-                    setFormFilters((prev) => ({ ...prev, onlyAvailable: e.target.checked }))
-                  }
-                  className="w-4 h-4 rounded border-[#94A3B8] text-[#2563EB]"
-                />
-                <span>Hanya yang tersedia</span>
-              </label>
-
-              <button
-                type="submit"
-                className="min-h-[54px] px-6 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white text-sm font-bold transition-colors sm:col-span-2 lg:col-span-1"
-              >
-                Cari kamar
-              </button>
-            </div>
-          </form>
-        </section>
-
-        {/* Section 1: Kamar Tersedia + Side Info Card */}
-        <section id="kamar" aria-labelledby="kamar-heading" className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-8">
-            <div className="flex flex-wrap items-end justify-between gap-2 mb-4">
-              <div>
-                <h2 id="kamar-heading" className="text-xl sm:text-2xl font-extrabold text-[#0F1E4B]">
-                  {roomSectionTitle}
-                </h2>
-                {!loading && !error && (
-                  <p className="text-xs sm:text-sm text-[#475569] mt-0.5">
-                    Menampilkan {displayedRooms.length} dari {allRooms.length} kamar
+                    <span className="text-[12px] leading-4 font-medium text-ink-3">Mulai dari</span>
+                    <span className="flex items-baseline gap-1">
+                      <span className="text-[20px] leading-7 font-bold tracking-[-0.2px] text-primary tabular-nums">
+                        {formatRupiahCompact(startingPrice)}
+                      </span>
+                      <span className="text-[12px] leading-4 font-medium text-ink-3">/bln</span>
+                    </span>
                   </p>
                 )}
               </div>
+            </div>
+          </div>
 
-              {!loading && !error && allRooms.length > 0 && (
-                <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={handleToggleShowAll}
-                    className="min-h-11 inline-flex items-center text-sm font-bold text-[#1D4ED8] hover:text-[#1E40AF] underline underline-offset-2"
+          {/* Kartu Cari Kamar (menumpang di bawah banner) */}
+          <div
+            id="catalog-search-card"
+            className="relative z-20 mx-0 -mt-10 rounded-[20px] border border-card-line bg-surface p-4 shadow-card md:mx-4 lg:mx-8 lg:-mt-14 lg:p-5"
+          >
+            <h2 className="sr-only">Cari kamar</h2>
+
+            <details className="filter-details group" open={!hasCustomFilters}>
+              <summary
+                data-testid="mobile-filter-toggle"
+                className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-control-line bg-surface px-3 text-[14px] leading-5 font-semibold text-ink transition-colors hover:border-primary md:hidden [&::-webkit-details-marker]:hidden"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <SlidersIcon className="h-4 w-4 shrink-0 text-primary-strong" />
+                  <span>{mobileSummaryLabel}</span>
+                </span>
+                <ChevronDownIcon className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+              </summary>
+
+              <form
+                onSubmit={handleSearchSubmit}
+                aria-label="Saringan kamar"
+                data-testid="room-filter-form"
+                className="mt-3 md:mt-0 md:grid md:grid-cols-3 md:items-center md:gap-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto_auto]"
+              >
+                <div className="space-y-2.5 md:contents">
+                  <SelectRow
+                    id="filter-ac"
+                    label="Pendingin"
+                    Icon={SnowflakeIcon}
+                    value={formFilters.ac}
+                    onChange={(val) => setFormFilters((prev) => ({ ...prev, ac: val }))}
+                    options={[
+                      { value: '', label: 'Semua' },
+                      { value: 'true', label: 'AC' },
+                      { value: 'false', label: 'Non-AC' },
+                    ]}
+                  />
+                  <SelectRow
+                    id="filter-house"
+                    label="Rumah"
+                    Icon={HousesIcon}
+                    value={formFilters.house}
+                    onChange={(val) => setFormFilters((prev) => ({ ...prev, house: val }))}
+                    options={[
+                      { value: '', label: 'Semua' },
+                      { value: 'depan', label: 'Rumah depan' },
+                      { value: 'belakang', label: 'Rumah belakang' },
+                    ]}
+                  />
+                  <SelectRow
+                    id="filter-price"
+                    label="Harga maksimal"
+                    Icon={BanknoteIcon}
+                    value={formFilters.max_price}
+                    onChange={(val) => setFormFilters((prev) => ({ ...prev, max_price: val }))}
+                    options={[
+                      { value: '', label: 'Semua' },
+                      { value: '600000', label: 'Maks. Rp600.000' },
+                      { value: '750000', label: 'Maks. Rp750.000' },
+                      { value: '850000', label: 'Maks. Rp850.000' },
+                      { value: '1000000', label: 'Maks. Rp1.000.000' },
+                    ]}
+                  />
+
+                  <label
+                    htmlFor="filter-only-available"
+                    className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-control-line bg-surface px-3 text-[13px] leading-[18px] font-medium text-ink transition-colors hover:border-primary"
                   >
-                    {appliedFilters.onlyAvailable
-                      ? `Lihat semua ${allRooms.length} kamar`
-                      : `Tampilkan kamar tersedia (${availableCount})`}
-                  </button>
-                  {hasCustomFilters && (
+                    <input
+                      id="filter-only-available"
+                      type="checkbox"
+                      checked={formFilters.onlyAvailable}
+                      onChange={(e) =>
+                        setFormFilters((prev) => ({ ...prev, onlyAvailable: e.target.checked }))
+                      }
+                      className="h-5 w-5 shrink-0 accent-primary"
+                    />
+                    <span className="whitespace-nowrap">Hanya yang tersedia</span>
+                  </label>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center gap-2 md:col-span-2 md:mt-0 md:justify-end lg:col-span-1 lg:flex-nowrap">
+                  {(hasCustomFilters || (!appliedFilters.onlyAvailable && availableCount > 0)) && (
                     <button
                       type="button"
                       onClick={handleResetFilters}
-                      className="min-h-11 inline-flex items-center gap-1 text-xs font-semibold text-[#475569] hover:text-[#0F1E4B]"
+                      className={buttonClass({ variant: 'soft', size: 'md' })}
                     >
-                      <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Reset filter</span>
+                      Reset
                     </button>
                   )}
-                </div>
-              )}
-            </div>
-
-            {loading ? (
-              <div className="bg-white rounded-2xl border border-[#E2E8F0] p-10 flex flex-col items-center justify-center text-[#475569] shadow-[var(--shadow-card)]">
-                <Loader2 className="w-7 h-7 animate-spin text-[#2563EB] mb-2" aria-hidden="true" />
-                <p className="text-sm font-semibold">Memuat daftar kamar dari server...</p>
-              </div>
-            ) : error ? (
-              <div
-                role="alert"
-                className="bg-white rounded-2xl border border-[#FECACA] p-8 text-center shadow-[var(--shadow-card)]"
-              >
-                <AlertCircle className="w-10 h-10 text-[#DC2626] mx-auto mb-2" aria-hidden="true" />
-                <p className="font-bold text-[#0F1E4B]">{error}</p>
-                <button
-                  type="button"
-                  onClick={handleRetry}
-                  className="mt-4 inline-flex items-center justify-center gap-1.5 min-h-11 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors"
-                >
-                  <RotateCcw className="w-4 h-4" aria-hidden="true" />
-                  <span>Coba lagi</span>
-                </button>
-              </div>
-            ) : displayedRooms.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-[#E2E8F0] p-8 text-center shadow-[var(--shadow-card)]">
-                <p className="font-bold text-[#0F1E4B]">
-                  {hasCustomFilters || appliedFilters.onlyAvailable
-                    ? 'Tidak ada kamar yang cocok dengan filter ini'
-                    : 'Belum ada kamar terverifikasi di katalog'}
-                </p>
-                <p className="text-sm text-[#475569] mt-1">
-                  {hasCustomFilters || appliedFilters.onlyAvailable
-                    ? 'Coba ubah pilihan filter atau lihat seluruh kamar untuk membandingkan tipe yang ada.'
-                    : 'Hubungi pengelola lewat WhatsApp untuk mengecek ketersediaan terbaru.'}
-                </p>
-                {(hasCustomFilters || appliedFilters.onlyAvailable) && allRooms.length > 0 && (
                   <button
-                    type="button"
-                    onClick={handleResetFilters}
-                    className="mt-4 inline-flex items-center justify-center gap-1.5 min-h-11 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition-colors"
+                    type="submit"
+                    className={`${buttonClass({ variant: 'outline', size: 'lg' })} w-full md:w-auto lg:hidden ${
+                      hasCustomFilters ? 'flex-1 md:flex-none' : ''
+                    }`}
                   >
-                    <RotateCcw className="w-4 h-4" aria-hidden="true" />
-                    <span>Tampilkan semua kamar</span>
+                    Cari kamar
                   </button>
-                )}
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {displayedRooms.map((room, idx) => (
-                  <RoomCard key={room.id ?? room.code} room={room} priority={idx < 2} />
+                  <button
+                    type="submit"
+                    className={`hidden lg:inline-flex ${buttonClass({ variant: 'primary', size: 'lg' })} shadow-front`}
+                  >
+                    Cari kamar
+                  </button>
+                </div>
+              </form>
+            </details>
+
+            {activeFilterChips.length > 0 && (
+              <div
+                data-testid="active-filter-chips"
+                className="motion-trail mt-3 flex flex-wrap gap-2 md:hidden"
+              >
+                {activeFilterChips.map((chip) => (
+                  <button
+                    key={chip.key}
+                    type="button"
+                    onClick={() => handleRemoveChip(chip.key)}
+                    aria-label={`Hapus saringan ${chip.label}`}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary-soft px-3.5 text-[13px] leading-[18px] font-medium text-primary-strong hover:underline"
+                  >
+                    <span>{chip.label}</span>
+                    <CloseIcon className="h-3.5 w-3.5 shrink-0" />
+                  </button>
                 ))}
               </div>
             )}
           </div>
-
-          {/* Side Callout Card */}
-          <aside className="lg:col-span-4 bg-[#EEF4FF] border border-[#DCE7FF] rounded-2xl p-5 sm:p-6">
-            <span className="w-10 h-10 rounded-xl bg-white text-[#1D4ED8] border border-[#DCE7FF] flex items-center justify-center">
-              <Info className="w-5 h-5" aria-hidden="true" />
-            </span>
-
-            <h3 className="mt-3.5 text-base font-extrabold text-[#0F1E4B]">
-              {occupiedCount > 0 ? 'Kamar lain sedang terisi' : 'Butuh bantuan pilih kamar?'}
-            </h3>
-
-            <p className="mt-1.5 text-sm text-[#334155] leading-relaxed">
-              {loading
-                ? 'Memuat status kamar terbaru...'
-                : occupiedCount > 0
-                  ? `${occupiedCount} kamar sedang ditempati. Tanyakan ke pengelola jika ingin tahu perkiraan kamar kosong berikutnya.`
-                  : 'Hubungi pengelola untuk menanyakan fasilitas kamar atau menjadwalkan survei lokasi.'}
-            </p>
-
-            <div className="mt-4 flex flex-col gap-2.5">
-              {waGeneralUrl && (
-                <a
-                  href={waGeneralUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2.5 rounded-xl bg-white hover:bg-[#EEF4FF] text-[#0F1E4B] hover:text-[#1D4ED8] border border-[#CBD5E1] hover:border-[#93C5FD] text-sm font-bold transition-colors w-full sm:w-auto lg:w-full"
-                >
-                  <WhatsAppIcon className="w-4 h-4 text-[#2563EB]" />
-                  <span>Tanya pengelola</span>
-                </a>
-              )}
-              <a
-                href="#status-kamar"
-                className="inline-flex items-center min-h-11 text-sm font-bold text-[#1D4ED8] hover:text-[#1E40AF] underline underline-offset-2"
-              >
-                Lihat status semua kamar
-              </a>
-            </div>
-          </aside>
         </section>
 
-        {/* Section 2: Status Semua Kamar + Informasi Penting Kost */}
-        <section
-          id="status-kamar"
-          aria-labelledby="status-kamar-heading"
-          className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
-        >
-          {/* Peta Status Kamar */}
-          <div className="lg:col-span-7 bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-[var(--shadow-card)]">
-            <h2 id="status-kamar-heading" className="text-lg sm:text-xl font-extrabold text-[#0F1E4B]">
-              Status {allRooms.length} kamar
-            </h2>
-
-            <div className="mt-3 flex flex-wrap gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-[#ECFDF3] text-[#166534] border border-[#BBF7D0] px-2.5 py-1 rounded-full">
-                <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Tersedia ({availableCount})</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-[#EEF2F7] text-[#475569] border border-[#CBD5E1] px-2.5 py-1 rounded-full">
-                <Lock className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Terisi ({occupiedCount})</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A] px-2.5 py-1 rounded-full">
-                <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Belum terkonfirmasi ({unconfirmedCount})</span>
-              </span>
-            </div>
-
-            {loading ? (
-              <p className="mt-5 text-sm text-[#475569]">Memuat peta kode kamar...</p>
-            ) : allRooms.length === 0 ? (
-              <p className="mt-5 text-sm text-[#475569]">Belum ada kamar aktif untuk ditampilkan.</p>
-            ) : (
-              <div className="mt-5 space-y-5">
-                {[
-                  { label: 'Rumah depan', items: frontRooms },
-                  { label: 'Rumah belakang', items: backRooms },
-                ]
-                  .filter((group) => group.items.length > 0)
-                  .map((group) => (
-                    <div key={group.label}>
-                      <h3 className="text-xs font-bold text-[#475569] mb-2.5">
-                        {group.label}, {group.items.length} kamar
-                      </h3>
-                      <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
-                        {group.items.map((room) => {
-                          const isAvailable = room.status === 'available';
-                          const isOccupied = room.status === 'occupied';
-                          const tileClass = isAvailable
-                            ? 'bg-[#ECFDF3] border-[#22C55E] text-[#166534] hover:bg-[#DCFCE7]'
-                            : isOccupied
-                              ? 'bg-[#EEF2F7] border-[#CBD5E1] text-[#475569] hover:bg-[#E2E8F0]'
-                              : 'bg-[#FEF3C7] border-[#F59E0B] text-[#92400E] hover:bg-[#FDE68A]';
-                          const TileIcon = isAvailable ? Check : isOccupied ? Lock : HelpCircle;
-                          const statusWord = isAvailable
-                            ? 'Tersedia'
-                            : isOccupied
-                              ? 'Terisi'
-                              : 'Belum terkonfirmasi';
-
-                          return (
-                            <Link
-                              key={room.id ?? room.code}
-                              to={`/kamar/${room.code}`}
-                              aria-label={`Kamar ${room.code}, status ${statusWord}`}
-                              className={`min-h-12 rounded-xl border px-2 py-2 flex flex-col items-center justify-center gap-0.5 text-xs font-bold transition-colors ${tileClass}`}
-                            >
-                              <TileIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                              <span className="truncate max-w-full">{room.code}</span>
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
-              </div>
-            )}
-
-            <p className="mt-5 text-xs text-[#475569]">
-              Klik kode kamar untuk melihat foto, harga bulanan, dan fasilitasnya.
-            </p>
-          </div>
-
-          {/* Informasi Penting Kost */}
-          <div className="lg:col-span-5">
-            <h2 className="text-lg sm:text-xl font-extrabold text-[#0F1E4B] mb-3.5">
-              Informasi penting kost
-            </h2>
-            <div className="space-y-3">
-              {HIGHLIGHTS.map(({ icon: IconComp, title, description }) => (
-                <div
-                  key={title}
-                  className="bg-white rounded-2xl border border-[#E2E8F0] p-4 shadow-[var(--shadow-card)] flex items-start gap-3.5"
+        {/* Bagian Daftar Kamar & Grid Status */}
+        <div className="mt-10 space-y-10 lg:mt-16 lg:space-y-16">
+          {showZeroAvailableState ? (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+              <div className="space-y-6 lg:col-span-8">
+                <section
+                  id="kamar"
+                  aria-labelledby="zero-available-title"
+                  className="scroll-mt-20 space-y-4 rounded-[20px] bg-primary-soft p-5 lg:p-6"
                 >
-                  <span className="w-9 h-9 rounded-xl bg-[#EEF4FF] text-[#1D4ED8] flex items-center justify-center shrink-0">
-                    <IconComp className="w-4 h-4" aria-hidden="true" />
+                  <span
+                    aria-hidden="true"
+                    className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-primary-strong shadow-card"
+                  >
+                    <ClockIcon className="h-5 w-5" />
                   </span>
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-bold text-[#0F1E4B] leading-snug">{title}</h3>
-                    <p className="mt-1 text-xs sm:text-sm text-[#475569] leading-relaxed">
-                      {description}
+                  <div className="space-y-1.5">
+                    <h2
+                      id="zero-available-title"
+                      className="text-[18px] leading-[26px] font-semibold text-ink"
+                    >
+                      Belum ada kamar yang kosong
+                    </h2>
+                    <p className="max-w-[70ch] text-[15px] leading-6 text-ink-2">
+                      {roomsInfoCountText(occupiedCount, unconfirmedCount)}
                     </p>
                   </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+                  <div className="flex flex-col items-start gap-2 pt-1">
+                    {waGeneralUrl && (
+                      <a
+                        href={waGeneralUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`${buttonClass({ variant: 'outline', size: 'lg' })} w-full sm:w-auto`}
+                      >
+                        <MessageIcon className="h-5 w-5 shrink-0" />
+                        <span>Tanya pengelola</span>
+                      </a>
+                    )}
+                    <a
+                      href="#status-kamar"
+                      className="inline-flex min-h-11 items-center gap-1 text-[13px] leading-[18px] font-semibold text-primary-strong underline underline-offset-4 hover:decoration-2"
+                    >
+                      <span>Lihat status semua kamar</span>
+                      <ChevronDownIcon className="h-4 w-4 shrink-0" />
+                    </a>
+                  </div>
+                </section>
 
-        {/* Section 3: Paling Banyak Ditanyakan (hanya tampil jika backend memiliki data acuan resmi) */}
-        {popularRooms.length > 0 && (
-          <section
-            aria-labelledby="populer-heading"
-            className="mt-10 bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-[var(--shadow-card)]"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-              <div className="flex items-center gap-2.5">
-                <span className="w-9 h-9 rounded-xl bg-[#EEF4FF] text-[#1D4ED8] flex items-center justify-center shrink-0">
-                  <TrendingUp className="w-4 h-4" aria-hidden="true" />
-                </span>
-                <h2 id="populer-heading" className="text-lg sm:text-xl font-extrabold text-[#0F1E4B]">
-                  Paling banyak ditanyakan
-                </h2>
+                <StatusGridSection allRooms={allRooms} statusGroups={statusGroups} />
               </div>
-              {popularMeta?.period && (
-                <span className="text-xs font-semibold bg-[#EEF4FF] text-[#1D4ED8] px-2.5 py-1 rounded-full">
-                  Periode: {popularMeta.period}
-                </span>
-              )}
+
+              <div className="lg:col-span-4">
+                <HighlightsSection />
+              </div>
             </div>
-            <p className="text-xs sm:text-sm text-[#475569] mb-4">
-              Daftar kamar berdasarkan data acuan resmi yang disetujui pengelola Kost Umik Susi.
-            </p>
-
-            <ol className="divide-y divide-[#F1F5F9] border border-[#E2E8F0] rounded-xl overflow-hidden">
-              {popularRooms.map((room, index) => {
-                const rank = room.popularity?.rank ?? index + 1;
-                return (
-                  <li key={room.id ?? room.code}>
-                    <Link
-                      to={`/kamar/${room.code}`}
-                      className="flex items-center justify-between gap-3 px-4 py-3.5 bg-white hover:bg-[#F8FAFC] transition-colors"
-                    >
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        <span className="w-7 h-7 rounded-lg bg-[#EEF4FF] text-[#1D4ED8] text-xs font-extrabold flex items-center justify-center shrink-0">
-                          {rank}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-sm font-extrabold text-[#0F1E4B]">Kamar {room.code}</p>
-                          <p className="text-xs text-[#475569] truncate">
-                            {room.room_type} · {formatRupiahCompact(room.price_monthly)} / bulan
-                            {typeof room.popularity?.value === 'number'
-                              ? ` · Skor acuan ${room.popularity.value}`
-                              : ''}
-                          </p>
-                        </div>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-[#475569] shrink-0" aria-hidden="true" />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-        )}
-
-        {/* Section 4: Lokasi + Biaya & Aturan */}
-        <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div className="lg:col-span-6">
-            <LocationSection property={property} />
-          </div>
-
-          <section
-            id="biaya-aturan"
-            aria-labelledby="biaya-aturan-heading"
-            className="lg:col-span-6 flex flex-col"
-          >
-            <div className="flex items-center justify-between gap-2 mb-3.5">
-              <h2 id="biaya-aturan-heading" className="text-lg sm:text-xl font-extrabold text-[#0F1E4B]">
-                Biaya &amp; aturan
-              </h2>
-              <button
-                type="button"
-                onClick={toggleAllFaq}
-                className="min-h-11 px-2 text-sm font-bold text-[#1D4ED8] hover:text-[#1E40AF]"
+          ) : (
+            <>
+              {/* Daftar Kamar */}
+              <section
+                id="kamar"
+                aria-labelledby="kamar-heading"
+                className="scroll-mt-20 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
               >
-                {allFaqOpen ? 'Tutup semua' : 'Buka semua'}
-              </button>
-            </div>
+                <div className={showSideInfoCard ? 'lg:col-span-8' : 'lg:col-span-12'}>
+                  <div className="mb-4 space-y-1">
+                    <h2
+                      id="kamar-heading"
+                      className="text-[22px] leading-[30px] font-bold text-ink lg:text-[26px] lg:leading-[36px]"
+                    >
+                      {roomSectionTitle}
+                    </h2>
 
-            <div className="space-y-2.5 flex-1">
-              {RULES_FAQ.map((item) => {
-                const isOpen = openFaqIds.includes(item.id);
-                return (
-                  <div
-                    key={item.id}
-                    className="bg-white rounded-2xl border border-[#E2E8F0] shadow-[var(--shadow-card)] overflow-hidden"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => toggleFaqItem(item.id)}
-                      aria-expanded={isOpen}
-                      aria-controls={`faq-panel-${item.id}`}
-                      className="w-full min-h-[52px] px-4 sm:px-5 py-3.5 text-left flex items-center justify-between gap-3 hover:bg-[#F8FAFC] transition-colors"
-                    >
-                      <span className="text-sm font-bold text-[#0F1E4B]">{item.question}</span>
-                      <span className="w-7 h-7 rounded-lg bg-[#EEF4FF] text-[#1D4ED8] flex items-center justify-center shrink-0">
-                        {isOpen ? (
-                          <Minus className="w-4 h-4" aria-hidden="true" />
+                    {!loading && !error && (
+                      <p className="text-[14px] leading-5 text-ink-2">
+                        Menampilkan {displayedRooms.length} dari {allRooms.length} kamar
+                      </p>
+                    )}
+
+                    {!loading && !error && allRooms.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-4 pt-1">
+                        {!hasCustomFilters ? (
+                          <a
+                            href="#status-kamar"
+                            className="inline-flex min-h-11 items-center text-[14px] leading-5 font-semibold text-primary-strong underline underline-offset-4 hover:decoration-2"
+                          >
+                            Lihat semua {allRooms.length} kamar
+                          </a>
                         ) : (
-                          <Plus className="w-4 h-4" aria-hidden="true" />
+                          <button
+                            type="button"
+                            onClick={handleResetFilters}
+                            className="inline-flex min-h-11 items-center gap-1.5 text-[14px] leading-5 font-semibold text-primary-strong underline underline-offset-4 hover:decoration-2"
+                          >
+                            <RotateIcon className="h-4 w-4 shrink-0" />
+                            <span>Reset saringan</span>
+                          </button>
                         )}
-                      </span>
-                    </button>
-                    <div
-                      id={`faq-panel-${item.id}`}
-                      aria-hidden={!isOpen}
-                      className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
-                        isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-                      }`}
-                    >
-                      <div className="overflow-hidden">
-                        <div className="px-4 sm:px-5 pb-4 text-sm text-[#475569] leading-relaxed border-t border-[#F1F5F9] pt-3">
-                          {item.answer}
-                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {loading ? (
+                    <div className="min-h-[60svh] space-y-4">
+                      <p
+                        role="status"
+                        className="flex items-center gap-2 text-[13px] leading-5 font-medium text-ink-2"
+                      >
+                        <LoadingIcon className="h-4 w-4 shrink-0 text-primary" />
+                        <span>Memuat daftar kamar…</span>
+                      </p>
+                      <div aria-hidden="true" className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-1">
+                        {[0, 1].map((idx) => (
+                          <div
+                            key={idx}
+                            className="flex flex-col gap-3 rounded-[20px] border border-card-line bg-surface p-3 shadow-card lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-5 xl:grid-cols-[340px_minmax(0,1fr)]"
+                          >
+                            <div className="h-[180px] w-full rounded-2xl bg-photo lg:h-[220px]" />
+                            <div className="space-y-3 p-1">
+                              <div className="h-5 w-40 rounded-lg bg-card-line" />
+                              <div className="h-4 w-56 rounded-lg bg-card-line" />
+                              <div className="h-4 w-32 rounded-lg bg-card-line" />
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        </div>
+                  ) : error ? (
+                    <div
+                      role="alert"
+                      data-testid="catalog-failed"
+                      className="space-y-4 rounded-[20px] border border-card-line bg-surface p-6 text-center shadow-card"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary-strong"
+                      >
+                        <InfoIcon className="h-6 w-6" />
+                      </span>
+                      <div className="space-y-1">
+                        <h3 className="text-[18px] leading-[26px] font-semibold text-ink">
+                          Daftar kamar belum bisa dimuat
+                        </h3>
+                        <p className="mx-auto max-w-[50ch] text-[15px] leading-6 text-ink-2">
+                          {error}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleRetry}
+                        className={`${buttonClass({ variant: 'outline', size: 'lg' })} w-full sm:w-auto`}
+                      >
+                        Muat ulang
+                      </button>
+                    </div>
+                  ) : displayedRooms.length === 0 ? (
+                    <div className="space-y-4 rounded-[20px] border border-card-line bg-surface p-6 text-center shadow-card">
+                      <span
+                        aria-hidden="true"
+                        className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary-strong"
+                      >
+                        <InfoIcon className="h-6 w-6" />
+                      </span>
+                      <div className="space-y-1">
+                        <h3 className="text-[18px] leading-[26px] font-semibold text-ink">
+                          {hasCustomFilters || appliedFilters.onlyAvailable
+                            ? 'Belum ada kamar yang cocok dengan saringan ini'
+                            : 'Belum ada kamar di katalog'}
+                        </h3>
+                        <p className="mx-auto max-w-[56ch] text-[15px] leading-6 text-ink-2">
+                          {hasCustomFilters || appliedFilters.onlyAvailable
+                            ? 'Ubah pilihan saringan atau lihat semua kamar untuk membandingkan tipe yang ada.'
+                            : 'Hubungi pengelola lewat WhatsApp untuk menanyakan ketersediaan terbaru.'}
+                        </p>
+                      </div>
+                      {(hasCustomFilters || appliedFilters.onlyAvailable) && allRooms.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleResetFilters}
+                          className={buttonClass({ variant: 'outline', size: 'md' })}
+                        >
+                          <RotateIcon className="h-4 w-4 shrink-0" />
+                          <span>Reset saringan</span>
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <div
+                      data-filtered={hasCustomFilters ? 'true' : undefined}
+                      className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-1"
+                    >
+                      {displayedRooms.map((room, idx) => (
+                        <RoomCard key={room.id ?? room.code} room={room} priority={idx < 3} />
+                      ))}
+                    </div>
+                  )}
+                </div>
 
-        {/* Section 5: Banner Survei Kamar */}
-        <section
-          aria-labelledby="survei-heading"
-          className="mt-10 bg-gradient-to-r from-[#225CE6] to-[#1D4ED8] rounded-3xl px-6 py-7 sm:px-8 sm:py-8 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5"
-        >
-          <div className="max-w-2xl">
-            <h2 id="survei-heading" className="text-xl sm:text-2xl font-extrabold text-white">
-              Kapan bisa survei kamar?
-            </h2>
-            <p className="mt-1.5 text-sm text-[#EFF6FF] leading-relaxed">
-              Survei kamar biasanya antara pukul 08.00-17.00 menyesuaikan waktu pengelola. Hubungi pengelola lewat WhatsApp untuk mengatur waktunya.
-            </p>
+                {showSideInfoCard && (
+                  <aside className="space-y-4 rounded-[20px] bg-primary-soft p-5 lg:col-span-4 lg:mt-14 lg:p-6">
+                    <span
+                      aria-hidden="true"
+                      className="flex h-11 w-11 items-center justify-center rounded-full bg-surface text-primary-strong shadow-card"
+                    >
+                      <ClockIcon className="h-5 w-5" />
+                    </span>
+                    <div className="space-y-1.5">
+                      <h3 className="text-[18px] leading-[26px] font-semibold text-ink">
+                        Kamar lain sedang terisi
+                      </h3>
+                      <p className="text-[14px] leading-6 text-ink-2">
+                        {roomsInfoCountText(occupiedCount, unconfirmedCount)}
+                      </p>
+                    </div>
+                    <div className="flex flex-col items-start gap-2">
+                      {waGeneralUrl && (
+                        <a
+                          href={waGeneralUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`${buttonClass({ variant: 'outline', size: 'md' })} w-full`}
+                        >
+                          <MessageIcon className="h-4 w-4 shrink-0" />
+                          <span>Tanya pengelola</span>
+                        </a>
+                      )}
+                      <a
+                        href="#status-kamar"
+                        className="inline-flex min-h-11 items-center gap-1 text-[13px] leading-[18px] font-semibold text-primary-strong underline underline-offset-4 hover:decoration-2"
+                      >
+                        <span>Lihat status semua kamar</span>
+                        <ChevronDownIcon className="h-4 w-4 shrink-0" />
+                      </a>
+                    </div>
+                  </aside>
+                )}
+              </section>
+
+              {/* Status semua kamar (8/12) + Kenapa di sini (4/12) */}
+              {!loading && !error && allRooms.length > 0 && (
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+                  <div className="lg:col-span-8">
+                    <StatusGridSection allRooms={allRooms} statusGroups={statusGroups} />
+                  </div>
+                  <div className="lg:col-span-4">
+                    <HighlightsSection />
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* Paling banyak ditanyakan (tampil bila backend punya data) */}
+          {popularRooms.length > 0 && (
+            <section
+              data-motion-section=""
+              aria-labelledby="popular-rooms-heading"
+              className="space-y-4 rounded-[20px] border border-card-line bg-surface p-5 shadow-card lg:p-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <PanelTitle id="popular-rooms-heading" icon={<StarIcon className="h-5 w-5" />}>
+                  Paling banyak ditanyakan
+                </PanelTitle>
+                {popularMeta?.period && (
+                  <span className="rounded-full bg-primary-soft px-3 py-1 text-[12px] leading-4 font-semibold text-primary-strong">
+                    {popularMeta.period}
+                  </span>
+                )}
+              </div>
+
+              <p className="max-w-[70ch] text-[13px] leading-5 text-ink-2">
+                Daftar kamar berdasarkan catatan acuan resmi pengelola {propertyName}.
+              </p>
+
+              <ol className="divide-y divide-card-line overflow-hidden rounded-2xl border border-card-line">
+                {popularRooms.map((room, index) => {
+                  const rank = room.popularity?.rank ?? index + 1;
+                  return (
+                    <li key={room.id ?? room.code}>
+                      <Link
+                        to={`/kamar/${encodeURIComponent(room.code)}`}
+                        className="flex min-h-14 items-center justify-between gap-3 bg-surface px-4 py-3 text-ink transition-colors hover:bg-page"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-[13px] font-bold text-primary-strong">
+                            {rank}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-[15px] leading-[22px] font-semibold text-ink">
+                              Kamar <span translate="no">{room.code}</span>
+                            </p>
+                            <p className="truncate text-[13px] leading-5 text-ink-2">
+                              {room.room_type}
+                              {typeof room.popularity?.value === 'number'
+                                ? ` · ${room.popularity.value}`
+                                : ''}
+                            </p>
+                          </div>
+                        </div>
+                        <ChevronRightIcon className="h-5 w-5 shrink-0 text-ink-3" />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
+
+          {/* Lokasi (6/12) + Biaya & aturan (6/12) */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
+            <div className="lg:col-span-6">
+              <LocationSection property={property} wideMap />
+            </div>
+
+            <section
+              id="biaya-aturan"
+              data-motion-section=""
+              aria-labelledby="biaya-aturan-heading"
+              className="scroll-mt-20 flex flex-col space-y-4 rounded-[20px] border border-card-line bg-surface p-5 shadow-card lg:col-span-6 lg:p-6"
+            >
+              <PanelTitle id="biaya-aturan-heading" icon={<BanknoteIcon className="h-5 w-5" />}>
+                Biaya &amp; aturan
+              </PanelTitle>
+
+              <div className="motion-trail flex-1 divide-y divide-card-line">
+                {RULES_FAQ.map((item) => (
+                  <details key={item.id} name="home-faq" className="group py-1">
+                    <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-2 text-[15px] leading-[22px] font-semibold text-ink hover:text-primary-strong [&::-webkit-details-marker]:hidden">
+                      <span>{item.question}</span>
+                      <span
+                        aria-hidden="true"
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-strong"
+                      >
+                        <PlusIcon className="h-4 w-4" />
+                      </span>
+                    </summary>
+                    <p className="max-w-[70ch] pb-3 text-[13px] leading-5 text-ink-2">
+                      {item.answer}
+                    </p>
+                  </details>
+                ))}
+              </div>
+            </section>
           </div>
 
-          {waSurveyUrl ? (
-            <a
-              href={waSurveyUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 min-h-12 px-5 py-3 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] active:bg-[#CA8A04] text-[#0F1E4B] text-sm font-extrabold transition-colors shrink-0 w-full sm:w-auto"
-            >
-              <WhatsAppIcon className="w-4 h-4" />
-              <span>Tanya pengelola</span>
-            </a>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setChatOpen(true)}
-              className="inline-flex items-center justify-center gap-2 min-h-12 px-5 py-3 rounded-xl bg-[#FACC15] hover:bg-[#EAB308] text-[#0F1E4B] text-sm font-extrabold transition-colors shrink-0 w-full sm:w-auto"
-            >
-              <Bot className="w-4 h-4" aria-hidden="true" />
-              <span>Tanya chatbot</span>
-            </button>
-          )}
-        </section>
+          {/* Ajakan Survei */}
+          <section
+            data-motion-section=""
+            aria-labelledby="survei-heading"
+            className="on-primary flex flex-col items-start justify-between gap-5 rounded-3xl bg-primary px-6 py-7 text-surface sm:flex-row sm:items-center lg:px-8 lg:py-8"
+          >
+            <div className="max-w-[60ch] space-y-1.5">
+              <h2 id="survei-heading" className="text-[20px] leading-7 font-bold text-surface lg:text-[24px] lg:leading-8">
+                Kapan bisa survei kamar?
+              </h2>
+              <p className="text-[14px] leading-6 text-primary-soft">
+                Survei kamar biasanya antara pukul 08.00–17.00 menyesuaikan waktu pengelola. Hubungi pengelola lewat WhatsApp untuk mengatur waktunya.
+              </p>
+            </div>
 
-        {/* Section 6: Bagikan Katalog Inline */}
-        <div className="mt-8">
-          <InlineShareSection title={`Katalog ${propertyName}`} path="/" />
+            {waSurveyUrl ? (
+              <>
+                <a
+                  href={waSurveyUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-surface px-5 text-[14px] leading-5 font-semibold text-primary-strong transition-colors hover:bg-primary-soft sm:w-auto lg:hidden"
+                >
+                  <MessageIcon className="h-5 w-5 shrink-0" />
+                  <span>Tanya pengelola</span>
+                </a>
+                <a
+                  href={waSurveyUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`hidden shrink-0 lg:inline-flex ${buttonClass({
+                    variant: 'accent',
+                    size: 'lg',
+                    onPrimary: true,
+                  })}`}
+                >
+                  <MessageIcon className="h-5 w-5 shrink-0" />
+                  <span>Tanya pengelola</span>
+                </a>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={requestOpenChatbot}
+                className="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-surface px-5 text-[14px] leading-5 font-semibold text-primary-strong transition-colors hover:bg-primary-soft sm:w-auto"
+              >
+                <span>Tanya chatbot</span>
+              </button>
+            )}
+          </section>
+
+          {/* Bagikan Katalog */}
+          <InlineShareSection
+            id="bagikan"
+            heading="Bagikan katalog"
+            label="Tautan katalog"
+            title={`Katalog ${propertyName}`}
+            path="/"
+          />
         </div>
       </main>
 
-      {/* Footer Navy */}
-      <footer className="bg-[#0F1E4B] text-white mt-auto">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 md:grid-cols-12 gap-8">
-          <div className="md:col-span-7">
-            <div className="flex items-center gap-2.5">
-              <img
-                src="/logo-kost-umik-susi.webp"
-                alt="Logo Kost Umik Susi"
-                width={40}
-                height={40}
-                loading="lazy"
-                decoding="async"
-                className="w-10 h-10 rounded-xl object-cover shrink-0"
-              />
-              <span className="font-extrabold text-base text-white">{propertyName}</span>
-            </div>
-            <p className="mt-3 flex items-start gap-2 text-sm text-[#CBD5E1] max-w-md leading-relaxed">
-              <MapPin className="w-4 h-4 text-[#93C5FD] shrink-0 mt-0.5" aria-hidden="true" />
-              <span>{property?.address || 'Area Kampus UPN Surabaya, Jawa Timur'}</span>
+      {/* Bilah bawah Beranda khusus HP (< 768 px) */}
+      <div
+        data-testid="home-bottom-bar"
+        data-sticky-bar=""
+        className="fixed inset-x-0 bottom-0 z-30 rounded-t-[20px] bg-surface px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-6px_20px_rgba(38,69,153,0.12)] md:hidden print:hidden"
+      >
+        <div className="mx-auto flex max-w-[480px] items-center justify-between gap-3">
+          {!loading && !error && startingPrice !== null && (
+            <p data-testid="home-bar-price" className="min-w-0 shrink-0">
+              <span className="block text-[12px] leading-4 text-ink-3">Mulai dari</span>
+              <span className="text-[18px] leading-6 font-bold whitespace-nowrap text-primary tabular-nums">
+                {formatRupiahCompact(startingPrice)}
+                <span className="text-[12px] leading-4 font-normal text-ink-3">/bln</span>
+              </span>
             </p>
-            <p className="mt-3 text-xs text-[#CBD5E1]">
-              Harga dan ketersediaan bisa berubah. Konfirmasi pengelola sebelum datang.
+          )}
+          {waGeneralUrl ? (
+            <a
+              href={waGeneralUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="home-bar-ask-link"
+              className={`${buttonClass({ variant: 'primary', size: 'lg' })} min-w-0 flex-1 shadow-front`}
+            >
+              <MessageIcon className="h-5 w-5 shrink-0" />
+              <span>Tanya pengelola</span>
+            </a>
+          ) : (
+            <p
+              data-testid="whatsapp-missing"
+              className={`min-w-0 flex-1 py-2 text-[13px] leading-5 font-semibold text-ink-2 ${
+                startingPrice !== null ? 'text-right' : 'text-center'
+              }`}
+            >
+              {WHATSAPP_MISSING_NOTE}
             </p>
-          </div>
-
-          <div className="md:col-span-5 grid grid-cols-2 gap-6 text-sm">
-            <div>
-              <h2 className="font-bold text-white mb-3">Jelajah</h2>
-              <ul className="space-y-2 text-[#CBD5E1]">
-                <li>
-                  <a href="#kamar" className="hover:text-white underline-offset-2 hover:underline">
-                    Kamar tersedia
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="#status-kamar"
-                    className="hover:text-white underline-offset-2 hover:underline"
-                  >
-                    Status kamar
-                  </a>
-                </li>
-                <li>
-                  <a href="#lokasi" className="hover:text-white underline-offset-2 hover:underline">
-                    Lokasi
-                  </a>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h2 className="font-bold text-white mb-3">Bantuan</h2>
-              <ul className="space-y-2 text-[#CBD5E1]">
-                <li>
-                  <a
-                    href="#biaya-aturan"
-                    className="hover:text-white underline-offset-2 hover:underline"
-                  >
-                    Biaya &amp; aturan
-                  </a>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => setChatOpen(true)}
-                    className="hover:text-white underline-offset-2 hover:underline text-left"
-                  >
-                    Tanya chatbot
-                  </button>
-                </li>
-                {waGeneralUrl && (
-                  <li>
-                    <a
-                      href={waGeneralUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hover:text-white underline-offset-2 hover:underline"
-                    >
-                      Tanya pengelola
-                    </a>
-                  </li>
-                )}
-              </ul>
-            </div>
-          </div>
+          )}
         </div>
-      </footer>
+      </div>
+
+      <PublicFooter property={property} floatingSpace />
+      <SectionEntries watchKey={`${allRooms.length}-${displayedRooms.length}-${loading}`} />
 
       <Suspense fallback={null}>
-        <ChatbotWidget open={chatOpen} onOpenChange={setChatOpen} />
+        <ChatbotWidget property={property} hasStickyBar />
       </Suspense>
     </div>
+  );
+}
+
+function StatusGridSection({ allRooms, statusGroups }) {
+  return (
+    <section
+      id="status-kamar"
+      data-motion-section=""
+      aria-labelledby="status-grid-title"
+      data-testid="status-grid"
+      className="scroll-mt-20 space-y-4 rounded-[20px] border border-card-line bg-surface p-4 shadow-card md:p-5"
+    >
+      <div className="space-y-2.5">
+        <h2 id="status-grid-title" className="text-[20px] leading-7 font-semibold text-ink">
+          Status {allRooms.length} kamar
+        </h2>
+        <ul aria-label="Arti warna petak" className="flex flex-wrap gap-2">
+          {['available', 'occupied', 'unconfirmed'].map((status) => (
+            <li key={status}>
+              <StatusPill status={status} />
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {statusGroups.map((group) => (
+        <div key={group.key} data-testid="status-group" className="space-y-2">
+          <h3 className="text-[14px] leading-5 font-semibold text-ink-2">
+            {group.label}, {group.rooms.length} kamar
+          </h3>
+          <ul
+            aria-label={`Kamar di ${group.label}`}
+            className="motion-trail grid grid-cols-5 gap-1.5 md:grid-cols-8 lg:grid-cols-[repeat(10,51px)] xl:grid-cols-[repeat(10,54px)] xl:gap-2"
+          >
+            {group.rooms.map((room) => {
+              const status = normalizeStatus(room.status);
+              const { className, Icon, word } = STATUS_TILE_STYLE[status];
+              return (
+                <li key={room.id ?? room.code}>
+                  <Link
+                    to={`/kamar/${encodeURIComponent(room.code)}`}
+                    data-testid="status-tile"
+                    data-code={room.code}
+                    data-status={status}
+                    aria-label={`Kamar ${room.code}, ${word}`}
+                    className={`flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-[10px] px-1 text-[12px] leading-4 font-medium ${className}`}
+                  >
+                    <Icon className="h-3 w-3 shrink-0" />
+                    <span className="max-w-full truncate" translate="no">
+                      {room.code}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+
+      <p className="text-[12px] leading-4 text-ink-3">
+        Ketuk kode untuk membuka halaman kamar.
+      </p>
+    </section>
+  );
+}
+
+function HighlightsSection() {
+  return (
+    <section data-motion-section="" aria-labelledby="kenapa-heading" className="space-y-3">
+      <h2 id="kenapa-heading" className="text-[18px] leading-[26px] font-semibold text-ink">
+        Kenapa di sini
+      </h2>
+      <div className="motion-trail grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-1">
+        {HIGHLIGHTS.map(({ Icon, title, description }) => (
+          <div
+            key={title}
+            className="flex flex-col items-start gap-2.5 rounded-2xl border border-card-line bg-surface p-4 shadow-card lg:flex-row lg:items-start lg:gap-3"
+          >
+            <span
+              aria-hidden="true"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-strong lg:h-[42px] lg:w-[42px]"
+            >
+              <Icon className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <h3 className="text-[15px] leading-[22px] font-semibold text-ink">{title}</h3>
+              <p className="mt-0.5 text-[12px] leading-4 text-ink-3">{description}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

@@ -1,57 +1,96 @@
 @import "tailwindcss";
 
+/* Token warna & gaya v4/v5 "Biru" (satu tema terang, WCAG >= 4.5:1 teks & >= 3:1 batas komponen) */
+@theme {
+  --color-page: #F4F7FE;
+  --color-surface: #FFFFFF;
+  --color-card-line: #E2E8F0;
+  --color-control-line: #7B8AA3;
+  --color-ink: #0F172A;
+  --color-ink-2: #475569;
+  --color-ink-3: #5A6A80;
+  --color-accent: #FFC83D;
+  --color-accent-hover: #FFD466;
+  --color-available-bg: #DCFCE7;
+  --color-available-ink: #166534;
+  --color-occupied-bg: #E2E8F0;
+  --color-occupied-ink: #334155;
+  --color-occupied-soft-bg: #E2E8F0;
+  --color-occupied-soft-ink: #334155;
+  --color-unconfirmed-bg: #FFF7E6;
+  --color-unconfirmed-line: #B45309;
+  --color-unconfirmed-ink: #92400E;
+  --color-simulated-bg: #F5EEFA;
+  --color-simulated-ink: #5E2A7E;
+  --color-error-bg: #FCEDEA;
+  --color-error-ink: #8A2414;
+  --color-placeholder-a: #DED7CA;
+  --color-placeholder-b: #E6E0D5;
+  --color-placeholder-ink: #5B5446;
+  --color-inactive-bg: #F1F5F9;
+  --color-primary: #2563EB;
+  --color-primary-strong: #1D4ED8;
+  --color-primary-soft: #E8EFFE;
+  --color-navy: #0F1E4A;
+  --color-photo: #D6E2F5;
+  --color-photo-ink: #3B4A63;
+
+  --shadow-front: 0 6px 16px rgb(30 42 43 / 0.18);
+  --shadow-card: 0 8px 24px rgb(38 69 153 / 0.08);
+  --shadow-floating: 0 12px 32px rgb(30 42 43 / 0.16);
+
+  --font-sans: 'Poppins', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
 :root {
-  --bg-page: #f4f7fe;
-  --bg-surface: #ffffff;
-  --bg-tint: #eef4ff;
-  --bg-tint-border: #dce7ff;
-  --bg-footer: #0f1e4b;
+  --bg-page: #F4F7FE;
+  --bg-surface: #FFFFFF;
+  --bg-tint: #E8EFFE;
+  --bg-footer: #0F1E4A;
+  --brand-primary: #2563EB;
+  --brand-primary-hover: #1D4ED8;
+  --accent-warm: #FFC83D;
+  --ink-primary: #0F172A;
+  --ink-body: #475569;
+  --ink-muted: #5A6A80;
+  --border-subtle: #E2E8F0;
+  --border-strong: #7B8AA3;
 
-  --brand-primary: #2563eb;
-  --brand-primary-hover: #1d4ed8;
-  --brand-hero-start: #225ce6;
-  --brand-hero-end: #1d4ed8;
-  --accent-warm: #facc15;
-  --accent-warm-hover: #eab308;
-
-  --ink-primary: #0f1e4b;
-  --ink-body: #334155;
-  --ink-muted: #475569;
-  --border-subtle: #e2e8f0;
-  --border-strong: #cbd5e1;
-
-  --status-available-bg: #ecfdf3;
-  --status-available-border: #22c55e;
-  --status-available-ink: #166534;
-  --status-occupied-bg: #eef2f7;
-  --status-occupied-border: #cbd5e1;
-  --status-occupied-ink: #475569;
-  --status-unconfirmed-bg: #fef3c7;
-  --status-unconfirmed-border: #f59e0b;
-  --status-unconfirmed-ink: #92400e;
-
-  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --shadow-card: 0 2px 12px rgba(15, 30, 75, 0.04);
-  --shadow-floating: 0 12px 30px rgba(15, 30, 75, 0.1);
+  /* Token gerak (100ms - 480ms, siklus indikator proses 900ms) */
+  --motion-press: 100ms;
+  --motion-hover: 220ms;
+  --motion-select: 280ms;
+  --motion-feedback: 360ms;
+  --motion-enter: 480ms;
+  --motion-step: 55ms;
+  --motion-cycle: 900ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+  --motion-spring: cubic-bezier(0.22, 1.48, 0.4, 1);
 }
 
 @layer base {
   html {
+    color-scheme: light;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
-    color: var(--ink-body);
-    background-color: var(--bg-page);
+    color: var(--color-ink);
+    background-color: var(--color-page);
+    -webkit-tap-highlight-color: rgb(37 99 235 / 0.15);
     max-width: 100%;
     overflow-x: clip;
   }
 
   body {
-    background-color: var(--bg-page);
-    color: var(--ink-body);
+    background-color: var(--color-page);
+    color: var(--color-ink);
     max-width: 100%;
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  :is(a, button, summary, label, input, select, textarea) {
+    touch-action: manipulation;
   }
 
   a[href],
@@ -73,32 +112,336 @@
     cursor: not-allowed;
   }
 
-  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 2px solid var(--brand-primary);
+  /* Penanda fokus konsisten 3 px ink; putih pada latar primary & navy */
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
     outline-offset: 2px;
+  }
+
+  :is(.on-primary, .on-navy) :focus-visible {
+    outline-color: var(--color-surface);
   }
 }
 
+/* Skala pil status publik & panel (12/16, berat 500, tracking 0.2px) */
+span[data-status] {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  padding: 4px 10px 4px 8px;
+}
+
+/* Pola pratinjau peta / foto pengganti */
 .map-preview-pattern {
-  background-color: #ebe6db;
+  background-color: var(--color-photo);
   background-image: repeating-linear-gradient(
     -45deg,
-    rgba(255, 255, 255, 0.32),
-    rgba(255, 255, 255, 0.32) 10px,
+    rgb(255 255 255 / 0.35),
+    rgb(255 255 255 / 0.35) 10px,
     transparent 10px,
     transparent 20px
   );
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
+.photo-placeholder-pattern {
+  background-color: var(--color-photo);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--color-placeholder-a),
+    var(--color-placeholder-a) 10px,
+    var(--color-placeholder-b) 10px,
+    var(--color-placeholder-b) 20px
+  );
+}
+
+/* Scroll padding agar elemen fokus keyboard tidak tertutup kepala/bilah menempel */
+@media (max-width: 767px) {
+  html:has([data-theme="public"]) {
+    scroll-padding-top: 80px;
   }
+  html:has([data-testid="home-bottom-bar"]) {
+    scroll-padding-bottom: 96px;
+  }
+}
+
+@media (max-width: 1023px) {
+  html:has([data-testid="whatsapp-bar"]) {
+    scroll-padding-bottom: 96px;
+  }
+  html:has([data-panel-bottom-nav]) {
+    scroll-padding-bottom: 96px;
+  }
+}
+
+html:has([data-panel-save-bar]) {
+  scroll-padding-bottom: 160px;
+}
+
+/* Saringan HP pakai <details>, terbuka otomatis mulai 768 px tanpa duplikasi form */
+@media (min-width: 768px) {
+  .filter-details::details-content {
+    display: block;
+    content-visibility: visible;
+  }
+}
+
+/* Efek gerak opt-in pada layar; fokus & disabled tetap instan */
+@media screen {
+  :where(a[href]:not(.room-card), button:enabled, summary, [data-choice-chip]):active {
+    text-decoration-line: underline;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @media screen {
+    :where(a[href], button:enabled, summary, [data-choice-chip], .transition-colors) {
+      transition-property: transform, color, background-color, border-color, box-shadow;
+      transition-duration: var(--motion-hover);
+      transition-timing-function: var(--motion-spring), var(--motion-ease), var(--motion-ease),
+        var(--motion-ease), var(--motion-ease);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      :where(button:enabled, a.transition-colors, a[data-status], [data-choice-chip]):hover {
+        transform: translateY(-2px);
+      }
+      [data-chat-launcher]:hover:not(:active) {
+        transform: translateY(-3px) scale(1.06);
+        box-shadow: var(--shadow-front);
+      }
+    }
+
+    :where(button:enabled, a[href], summary, [data-choice-chip]):active {
+      transform: scale(0.96);
+      transition-duration: var(--motion-press);
+      transition-timing-function: var(--motion-ease);
+    }
+
+    summary :is(.transition-transform, [data-icon="plus"]) {
+      transition: rotate var(--motion-select) var(--motion-spring),
+        transform var(--motion-select) var(--motion-spring);
+    }
+
+    details[open] > summary [data-icon="plus"] {
+      rotate: 45deg;
+    }
+
+    @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+      details[name="home-faq"]::details-content {
+        interpolate-size: allow-keywords;
+        block-size: 0;
+        overflow: clip;
+        transition: block-size var(--motion-select) var(--motion-ease),
+          content-visibility var(--motion-select) allow-discrete;
+      }
+      details[name="home-faq"][open]::details-content {
+        block-size: auto;
+      }
+    }
+
+    /* Kartu kamar: angkat 5 px, foto membesar 1.055x, tombol geser 5 px saat hover presisi */
+    .room-card img {
+      transition: transform var(--motion-enter) var(--motion-ease);
+    }
+    .room-action {
+      transition: transform var(--motion-select) var(--motion-spring);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .room-entry:hover .room-card:not(:active) {
+        transform: translateY(-5px);
+        box-shadow: 0 14px 30px rgb(38 69 153 / 0.18);
+      }
+      .room-card:hover img {
+        transform: scale(1.055);
+      }
+      .room-card:hover .room-action {
+        transform: translateX(5px);
+      }
+    }
+    .room-card:active {
+      transform: scale(0.98);
+    }
+    .room-card:active .room-action {
+      transform: scale(0.96);
+    }
+
+    .photo-dot > span {
+      transition: transform var(--motion-select) var(--motion-spring),
+        background-color var(--motion-hover) var(--motion-ease);
+    }
+    .photo-dot[aria-current="true"] > span {
+      transform: scale(1.55, 1.2);
+    }
+
+    /* Masuk bagian di bawah layar pertama (sekali per elemen) */
+    [data-motion-section="entered"] {
+      animation: section-in var(--motion-enter) var(--motion-ease);
+    }
+    @media (48rem <= width < 64rem) {
+      .room-entry[data-motion-section="entered"]:nth-child(even) {
+        animation-delay: var(--motion-step);
+        animation-fill-mode: backwards;
+      }
+    }
+    @keyframes section-in {
+      from {
+        transform: translateY(24px);
+        opacity: 0.35;
+      }
+    }
+
+    /* Jeda bertahap maksimal 6 elemen */
+    :is([data-motion-section="entered"], [data-panel]) .motion-trail > :nth-child(-n+6),
+    .filter-details + .motion-trail > :nth-child(-n+6) {
+      animation: trail-in var(--motion-feedback) var(--motion-ease)
+        calc(var(--step, 0) * var(--motion-step)) backwards;
+    }
+    .motion-trail > :nth-child(2) { --step: 1; }
+    .motion-trail > :nth-child(3) { --step: 2; }
+    .motion-trail > :nth-child(4) { --step: 3; }
+    .motion-trail > :nth-child(5) { --step: 4; }
+    .motion-trail > :nth-child(6) { --step: 5; }
+    @keyframes trail-in {
+      from {
+        transform: translateY(12px);
+        opacity: 0.4;
+      }
+    }
+
+    details[name="home-faq"][open] > p,
+    [data-panel] details[open] > :not(summary),
+    [data-chat-panel] [role="alert"] {
+      animation: feedback-in var(--motion-feedback) var(--motion-ease);
+    }
+    @keyframes feedback-in {
+      from {
+        transform: translateY(12px);
+        opacity: 0.45;
+      }
+    }
+
+    [data-chat-launcher][aria-expanded="true"] > svg {
+      animation: selection-in var(--motion-select) var(--motion-spring);
+    }
+    @keyframes selection-in {
+      from {
+        transform: scale(0.62) rotate(-12deg);
+        opacity: 0.5;
+      }
+    }
+    @keyframes pill-in {
+      from { transform: scaleX(0.65); }
+    }
+
+    [data-theme="public"] nav a[aria-current="page"] {
+      position: relative;
+    }
+    [data-theme="public"] nav a[aria-current="page"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 12px 4px;
+      height: 2px;
+      border-radius: 2px;
+      background: currentColor;
+      animation: pill-in var(--motion-select) var(--motion-spring);
+    }
+
+    /* Widget chat: naik dari bawah di HP, membesar dari kanan bawah di desktop */
+    [data-chat-panel] {
+      animation: chat-open var(--motion-feedback) var(--motion-ease);
+      transform-origin: bottom right;
+    }
+    @media (min-width: 48rem) {
+      [data-chat-panel] {
+        --chat-scale: 0.88;
+        animation-timing-function: var(--motion-spring);
+      }
+    }
+    @keyframes chat-open {
+      from {
+        transform: translateY(24px) scale(var(--chat-scale, 1));
+        opacity: 0.35;
+      }
+    }
+
+    [data-chat-new] {
+      animation: bubble-in var(--motion-feedback) var(--motion-spring) backwards;
+    }
+    [data-chat-new][data-role="assistant"] {
+      --bubble-x: -12px;
+      animation-delay: var(--motion-step);
+    }
+    @keyframes bubble-in {
+      from {
+        transform: translateX(var(--bubble-x, 12px));
+        opacity: 0.3;
+      }
+    }
+
+    /* Tiga titik menunggu chat naik 5 px bergantian selama mengirim */
+    .chat-dot {
+      animation: chat-dot var(--motion-cycle) ease-in-out infinite;
+    }
+    .chat-dot:nth-child(2) {
+      animation-delay: calc(var(--motion-cycle) / 6);
+    }
+    .chat-dot:nth-child(3) {
+      animation-delay: calc(var(--motion-cycle) / 3);
+    }
+    @keyframes chat-dot {
+      0%, 50%, 100% { transform: translateY(0); }
+      25% { transform: translateY(-5px); }
+    }
+
+    /* Efek gerak panel pengelola */
+    [data-panel] nav a[aria-current="page"] svg {
+      animation: selection-in var(--motion-select) var(--motion-spring);
+    }
+    [data-panel-bottom-nav] a[aria-current="page"] > span {
+      animation: pill-in var(--motion-select) var(--motion-spring);
+    }
+    [data-panel] nav:not([data-panel-bottom-nav]) a[aria-current="page"] {
+      animation: menu-in var(--motion-select) var(--motion-ease);
+    }
+    @keyframes menu-in {
+      from { transform: translateX(-10px); }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce), print {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important;
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+
+  dialog::backdrop {
+    transition: none !important;
+    animation-duration: 0s !important;
+  }
+
+  details::details-content {
+    transition: none !important;
+    animation-duration: 0s !important;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }

@@ -1,28 +1,36 @@
 import { Link, useLocation } from 'react-router-dom';
-import { AlertCircle, ArrowLeft } from 'lucide-react';
+import { ArrowLeftIcon, InfoIcon } from '../components/ui/Icons';
+import { buttonClass } from '../components/ui/buttonClass';
 
 export default function NotFoundPage() {
   const location = useLocation();
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-      <div className="max-w-sm w-full bg-white rounded-2xl border border-slate-200 p-6 text-center shadow-sm">
-        <AlertCircle className="w-12 h-12 text-rose-500 mx-auto mb-3" />
-        <h1 className="text-lg font-bold text-slate-900">Halaman Tidak Ditemukan</h1>
-        <p className="text-sm text-slate-500 mt-1">
-          Tautan{' '}
-          <span className="font-mono text-xs bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded break-all">
-            {location.pathname}
-          </span>{' '}
-          tidak valid atau tidak tersedia di katalog Kost Umik Susi.
-        </p>
-        <Link
-          to="/"
-          className="mt-5 inline-flex items-center justify-center gap-2 w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold py-2.5 px-4 rounded-xl transition-colors"
+    <main className="flex min-h-screen items-center justify-center bg-page px-5 py-10 text-ink">
+      <div className="w-full max-w-sm space-y-4 rounded-[20px] border border-card-line bg-surface p-6 text-center shadow-card">
+        <span
+          aria-hidden="true"
+          className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary-strong"
         >
-          <ArrowLeft className="w-4 h-4" /> Kembali ke Katalog
+          <InfoIcon className="h-6 w-6" />
+        </span>
+        <div className="space-y-1.5">
+          <h1 className="text-[18px] leading-[26px] font-semibold text-ink">
+            Halaman tidak ditemukan
+          </h1>
+          <p className="text-[14px] leading-6 text-ink-2">
+            Tautan{' '}
+            <span className="rounded bg-page px-1.5 py-0.5 font-mono text-xs break-all text-ink">
+              {location.pathname}
+            </span>{' '}
+            tidak tersedia di katalog Kost Umik Susi.
+          </p>
+        </div>
+        <Link to="/" className={`${buttonClass({ variant: 'primary', size: 'lg' })} w-full`}>
+          <ArrowLeftIcon className="h-4 w-4 shrink-0" />
+          <span>Kembali ke katalog</span>
         </Link>
       </div>
-    </div>
+    </main>
   );
 }

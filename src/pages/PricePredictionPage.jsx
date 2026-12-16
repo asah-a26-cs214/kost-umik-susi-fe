@@ -300,25 +300,28 @@ export default function PricePredictionPage({ embedded = false }) {
 
   const groupOrder = ['room', 'bath', 'park', 'share', 'near'];
 
+  const fieldClass =
+    'min-h-11 w-full rounded-xl border border-control-line bg-page px-3 py-2 text-sm text-ink focus:border-primary focus:bg-surface';
+
   return (
-    <div className={embedded ? '' : 'min-h-screen bg-slate-50 pb-12'}>
+    <div className={embedded ? '' : 'min-h-screen bg-page pb-12 text-ink'}>
       {!embedded && (
-        <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
-          <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
+        <header className="sticky top-0 z-10 border-b border-card-line bg-surface">
+          <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+            <div className="flex min-w-0 items-center gap-3">
               <Link
                 to="/"
-                className="p-2 -ml-2 rounded-xl hover:bg-slate-100 text-slate-700 transition-colors shrink-0"
+                className="-ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-2 transition-colors hover:bg-primary-soft hover:text-primary-strong"
                 aria-label="Kembali ke katalog"
               >
-                <ArrowLeft className="w-5 h-5" />
+                <ArrowLeft className="h-5 w-5" />
               </Link>
               <div className="min-w-0">
-                <h1 className="font-bold text-slate-900 text-base leading-tight truncate">
-                  Prediksi Harga Pasar Kost (AI)
+                <h1 className="truncate text-[16px] leading-6 font-bold text-ink">
+                  Prediksi harga pasar kost (AI)
                 </h1>
-                <p className="text-xs text-slate-500 truncate">
-                  Estimasi harga sewa bulanan berdasarkan wilayah & 77+ karakteristik fasilitas
+                <p className="truncate text-[12px] leading-4 text-ink-3">
+                  Estimasi harga sewa bulanan berdasarkan wilayah &amp; 77+ karakteristik fasilitas
                 </p>
               </div>
             </div>
@@ -326,56 +329,61 @@ export default function PricePredictionPage({ embedded = false }) {
         </header>
       )}
 
-      <main className="max-w-5xl mx-auto px-4 py-6">
+      <main className="mx-auto max-w-[960px] px-5 py-6 sm:px-6 lg:px-8 lg:py-8">
         {embedded && (
           <div className="mb-5">
-            <h1 className="text-xl font-bold text-slate-900">Prediksi Harga Pasar Kost (AI)</h1>
-            <p className="text-sm text-slate-500 mt-0.5">
+            <h1 className="text-[26px] leading-[34px] font-bold text-ink lg:text-[30px] lg:leading-[38px]">
+              Prediksi harga pasar kost
+            </h1>
+            <p className="mt-1 text-[14px] leading-5 text-ink-2">
               Simulasikan harga pasar kamar berdasarkan wilayah Surabaya dan detail fasilitas model{' '}
-              <code>price-ensemble-v2</code>.
+              <code className="rounded bg-primary-soft px-1.5 py-0.5 text-xs text-primary-strong">
+                price-ensemble-v2
+              </code>
+              .
             </p>
           </div>
         )}
 
         {loadingOptions ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-10 flex flex-col items-center justify-center text-slate-500">
-            <Loader2 className="w-7 h-7 animate-spin text-sky-600 mb-2" />
-            <p className="text-sm font-medium">Memuat katalog wilayah & fitur AI...</p>
+          <div className="flex flex-col items-center justify-center rounded-[20px] border border-card-line bg-surface p-10 text-ink-2 shadow-card">
+            <Loader2 className="mb-2 h-7 w-7 animate-spin text-primary" />
+            <p className="text-sm font-medium">Memuat katalog wilayah &amp; fitur AI…</p>
           </div>
         ) : optionsError ? (
-          <div className="bg-white rounded-2xl border border-rose-200 p-8 text-center">
-            <AlertCircle className="w-10 h-10 text-rose-500 mx-auto mb-2" />
-            <p className="font-semibold text-slate-800">{optionsError}</p>
+          <div className="rounded-[20px] border border-card-line bg-surface p-8 text-center shadow-card">
+            <AlertCircle className="mx-auto mb-2 h-10 w-10 text-error-ink" />
+            <p className="font-semibold text-ink">{optionsError}</p>
             <button
               type="button"
               onClick={loadInitialOptions}
-              className="mt-4 inline-flex items-center gap-1.5 bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors cursor-pointer"
+              className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-surface transition-colors hover:bg-primary-strong"
             >
-              <RotateCcw className="w-4 h-4" /> Coba Lagi
+              <RotateCcw className="h-4 w-4" /> Coba lagi
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <form onSubmit={handleSubmit} className="lg:col-span-7 space-y-4">
+          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+            <form onSubmit={handleSubmit} className="space-y-4 lg:col-span-7">
               {/* 1. Informasi Wilayah */}
-              <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
+              <section className="space-y-3 rounded-[20px] border border-card-line bg-surface p-4 shadow-card sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                    <MapPin className="w-4 h-4 text-sky-600" />
-                    <span>1. Informasi Wilayah & Kampus</span>
+                  <h2 className="flex items-center gap-1.5 text-[15px] leading-[22px] font-semibold text-ink">
+                    <MapPin className="h-4 w-4 text-primary" />
+                    <span>1. Informasi wilayah &amp; kampus</span>
                   </h2>
-                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200">
+                  <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-[12px] font-medium text-primary-strong">
                     Default: {options?.default_region?.subdistrict} ({options?.default_region?.source})
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <label className="block">
-                    <span className="block text-xs font-semibold text-slate-700 mb-1">Provinsi</span>
+                    <span className="mb-1 block text-[13px] font-medium text-ink">Provinsi</span>
                     <select
                       value={provinceCode}
                       onChange={(e) => handleProvinceChange(e.target.value)}
-                      className="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500"
+                      className={fieldClass}
                     >
                       {provinces.map((prov) => (
                         <option key={prov.code} value={prov.code}>
@@ -386,11 +394,11 @@ export default function PricePredictionPage({ embedded = false }) {
                   </label>
 
                   <label className="block">
-                    <span className="block text-xs font-semibold text-slate-700 mb-1">Kota / Kabupaten</span>
+                    <span className="mb-1 block text-[13px] font-medium text-ink">Kota / Kabupaten</span>
                     <select
                       value={cityCode}
                       onChange={(e) => handleCityChange(e.target.value)}
-                      className="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500"
+                      className={fieldClass}
                     >
                       {cities.map((city) => (
                         <option key={city.code} value={city.code}>
@@ -401,11 +409,11 @@ export default function PricePredictionPage({ embedded = false }) {
                   </label>
 
                   <label className="block">
-                    <span className="block text-xs font-semibold text-slate-700 mb-1">Kecamatan</span>
+                    <span className="mb-1 block text-[13px] font-medium text-ink">Kecamatan</span>
                     <select
                       value={subdistrict}
                       onChange={(e) => handleSubdistrictChange(e.target.value)}
-                      className="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500"
+                      className={fieldClass}
                     >
                       {subdistricts.map((sub) => (
                         <option key={sub.code} value={sub.name}>
@@ -416,13 +424,13 @@ export default function PricePredictionPage({ embedded = false }) {
                   </label>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="block">
-                    <span className="block text-xs font-semibold text-slate-700 mb-1">Kampus Terdekat</span>
+                    <span className="mb-1 block text-[13px] font-medium text-ink">Kampus terdekat</span>
                     <select
                       value={nearestCampus}
                       onChange={(e) => setNearestCampus(e.target.value)}
-                      className="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500"
+                      className={fieldClass}
                     >
                       {(options?.campuses || []).map((c) => (
                         <option key={c.key} value={c.key}>
@@ -433,8 +441,8 @@ export default function PricePredictionPage({ embedded = false }) {
                   </label>
 
                   <label className="block">
-                    <span className="block text-xs font-semibold text-slate-700 mb-1">
-                      Jarak ke Kampus (km)
+                    <span className="mb-1 block text-[13px] font-medium text-ink">
+                      Jarak ke kampus (km)
                     </span>
                     <input
                       type="number"
@@ -443,29 +451,31 @@ export default function PricePredictionPage({ embedded = false }) {
                       step="0.05"
                       value={distCampusKm}
                       onChange={(e) => setDistCampusKm(e.target.value)}
-                      className="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500"
+                      className={fieldClass}
                     />
                   </label>
                 </div>
 
                 {options?.regions?.villages_note && (
-                  <p className="text-[11px] text-slate-500 flex items-start gap-1.5 bg-slate-50 border border-slate-100 rounded-xl p-2.5">
-                    <Info className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                  <p className="flex items-start gap-1.5 rounded-xl border border-card-line bg-page p-2.5 text-[12px] text-ink-2">
+                    <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-3" />
                     <span>{options.regions.villages_note}</span>
                   </p>
                 )}
               </section>
 
               {/* 2. Tipe Kost & Ketentuan Sewa */}
-              <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
-                <h2 className="text-sm font-bold text-slate-900">2. Tipe Kost & Ketentuan Sewa</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <section className="space-y-3 rounded-[20px] border border-card-line bg-surface p-4 shadow-card sm:p-5">
+                <h2 className="text-[15px] leading-[22px] font-semibold text-ink">
+                  2. Tipe kost &amp; ketentuan sewa
+                </h2>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="block">
-                    <span className="block text-xs font-semibold text-slate-700 mb-1">Kategori Penghuni</span>
+                    <span className="mb-1 block text-[13px] font-medium text-ink">Kategori penghuni</span>
                     <select
                       value={genderLabel}
                       onChange={(e) => setGenderLabel(e.target.value)}
-                      className="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500"
+                      className={fieldClass}
                     >
                       {(options?.genders || []).map((g) => (
                         <option key={g.value} value={g.value}>
@@ -476,11 +486,11 @@ export default function PricePredictionPage({ embedded = false }) {
                   </label>
 
                   <label className="block">
-                    <span className="block text-xs font-semibold text-slate-700 mb-1">Tipe / Kelas Kost</span>
+                    <span className="mb-1 block text-[13px] font-medium text-ink">Tipe / kelas kost</span>
                     <select
                       value={kostTypeBucket}
                       onChange={(e) => setKostTypeBucket(e.target.value)}
-                      className="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500"
+                      className={fieldClass}
                     >
                       {(options?.kost_types || []).map((t) => (
                         <option key={t.value} value={t.value}>
@@ -491,11 +501,11 @@ export default function PricePredictionPage({ embedded = false }) {
                   </label>
 
                   <label className="block">
-                    <span className="block text-xs font-semibold text-slate-700 mb-1">Kebijakan Listrik</span>
+                    <span className="mb-1 block text-[13px] font-medium text-ink">Kebijakan listrik</span>
                     <select
                       value={electricityIncluded}
                       onChange={(e) => setElectricityIncluded(e.target.value)}
-                      className="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500"
+                      className={fieldClass}
                     >
                       {(options?.electricity_options || []).map((el) => (
                         <option key={el.value} value={el.value}>
@@ -506,8 +516,8 @@ export default function PricePredictionPage({ embedded = false }) {
                   </label>
 
                   <label className="block">
-                    <span className="block text-xs font-semibold text-slate-700 mb-1">
-                      Tahun Bangunan (Opsional)
+                    <span className="mb-1 block text-[13px] font-medium text-ink">
+                      Tahun bangunan (opsional)
                     </span>
                     <input
                       type="number"
@@ -516,18 +526,20 @@ export default function PricePredictionPage({ embedded = false }) {
                       placeholder="Contoh: 2018"
                       value={buildingYear}
                       onChange={(e) => setBuildingYear(e.target.value)}
-                      className="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500"
+                      className={fieldClass}
                     />
                   </label>
                 </div>
               </section>
 
               {/* 3. Dimensi & Fasilitas Utama */}
-              <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
-                <h2 className="text-sm font-bold text-slate-900">3. Dimensi Kamar & Fasilitas Utama</h2>
+              <section className="space-y-3 rounded-[20px] border border-card-line bg-surface p-4 shadow-card sm:p-5">
+                <h2 className="text-[15px] leading-[22px] font-semibold text-ink">
+                  3. Dimensi kamar &amp; fasilitas utama
+                </h2>
                 <div className="grid grid-cols-3 gap-3">
                   <label className="block">
-                    <span className="block text-xs font-semibold text-slate-700 mb-1">Panjang (m)</span>
+                    <span className="mb-1 block text-[13px] font-medium text-ink">Panjang (m)</span>
                     <input
                       type="number"
                       min="1"
@@ -535,11 +547,11 @@ export default function PricePredictionPage({ embedded = false }) {
                       step="0.1"
                       value={lengthM}
                       onChange={(e) => handleDimensionChange(e.target.value, widthM)}
-                      className="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800"
+                      className={fieldClass}
                     />
                   </label>
                   <label className="block">
-                    <span className="block text-xs font-semibold text-slate-700 mb-1">Lebar (m)</span>
+                    <span className="mb-1 block text-[13px] font-medium text-ink">Lebar (m)</span>
                     <input
                       type="number"
                       min="1"
@@ -547,11 +559,11 @@ export default function PricePredictionPage({ embedded = false }) {
                       step="0.1"
                       value={widthM}
                       onChange={(e) => handleDimensionChange(lengthM, e.target.value)}
-                      className="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800"
+                      className={fieldClass}
                     />
                   </label>
                   <label className="block">
-                    <span className="block text-xs font-semibold text-slate-700 mb-1">Luas (m²)</span>
+                    <span className="mb-1 block text-[13px] font-medium text-ink">Luas (m²)</span>
                     <input
                       type="number"
                       min="4"
@@ -559,29 +571,29 @@ export default function PricePredictionPage({ embedded = false }) {
                       step="0.5"
                       value={sizeM2}
                       onChange={(e) => setSizeM2(e.target.value)}
-                      className="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 font-semibold"
+                      className={`${fieldClass} font-semibold`}
                     />
                   </label>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
+                <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-3">
                   {[
                     ['has_ac', 'AC'],
-                    ['has_private_bathroom', 'Kamar Mandi Dalam'],
+                    ['has_private_bathroom', 'Kamar mandi dalam'],
                     ['has_wifi', 'Wi-Fi'],
-                    ['has_hot_water', 'Water Heater'],
-                    ['has_car_parking', 'Parkir Mobil'],
-                    ['is_furnished', 'Berperabot (Kasur + Lemari)'],
+                    ['has_hot_water', 'Water heater'],
+                    ['has_car_parking', 'Parkir mobil'],
+                    ['is_furnished', 'Berperabot (kasur + lemari)'],
                   ].map(([key, label]) => (
                     <label
                       key={key}
-                      className="flex items-center gap-2 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 cursor-pointer hover:border-sky-300"
+                      className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-control-line bg-surface px-3 py-2 text-xs font-medium text-ink transition-colors hover:border-primary"
                     >
                       <input
                         type="checkbox"
                         checked={Boolean(coreFlags[key])}
                         onChange={(e) => handleCoreToggle(key, e.target.checked)}
-                        className="rounded border-slate-300 text-sky-600 focus:ring-sky-500"
+                        className="h-4 w-4 shrink-0 accent-primary"
                       />
                       <span>{label}</span>
                     </label>
@@ -598,36 +610,36 @@ export default function PricePredictionPage({ embedded = false }) {
                   <details
                     key={groupKey}
                     open={groupKey === 'room' || groupKey === 'bath'}
-                    className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 group"
+                    className="group rounded-[20px] border border-card-line bg-surface p-4 shadow-card sm:p-5"
                   >
-                    <summary className="flex items-center justify-between gap-2 cursor-pointer list-none">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
                       <div>
-                        <h3 className="text-sm font-bold text-slate-900">
+                        <h3 className="text-[15px] leading-[22px] font-semibold text-ink">
                           {idx + 4}. {group.title}
                         </h3>
                         {group.description && (
-                          <p className="text-[11px] text-slate-500 mt-0.5">{group.description}</p>
+                          <p className="mt-0.5 text-[12px] text-ink-3">{group.description}</p>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-xs font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-[12px] font-medium text-primary-strong">
                           {activeCount}/{group.items?.length || 0} dipilih
                         </span>
-                        <ChevronDown className="w-4 h-4 text-slate-400 transition-transform group-open:rotate-180" />
+                        <ChevronDown className="h-4 w-4 text-ink-2 transition-transform group-open:rotate-180" />
                       </div>
                     </summary>
 
-                    <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
                       {(group.items || []).map((item) => (
                         <label
                           key={item.key}
-                          className="flex items-center gap-2 text-xs text-slate-700 bg-slate-50 border border-slate-100 rounded-xl px-2.5 py-2 cursor-pointer hover:border-sky-300"
+                          className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-card-line bg-page px-2.5 py-2 text-xs text-ink transition-colors hover:border-primary"
                         >
                           <input
                             type="checkbox"
                             checked={Boolean(facilityFlags[item.key])}
                             onChange={(e) => handleFacilityToggle(item.key, e.target.checked)}
-                            className="rounded border-slate-300 text-sky-600 focus:ring-sky-500 shrink-0"
+                            className="h-4 w-4 shrink-0 accent-primary"
                           />
                           <span className="leading-tight">{item.label}</span>
                         </label>
@@ -640,9 +652,9 @@ export default function PricePredictionPage({ embedded = false }) {
               {submitError && (
                 <div
                   role="alert"
-                  className="bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium rounded-xl p-3 flex items-center gap-2"
+                  className="flex items-center gap-2 rounded-xl bg-error-bg p-3 text-sm font-medium text-error-ink"
                 >
-                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <AlertCircle className="h-4 w-4 shrink-0" />
                   <span>{submitError}</span>
                 </div>
               )}
@@ -650,59 +662,59 @@ export default function PricePredictionPage({ embedded = false }) {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full inline-flex items-center justify-center gap-2 bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white font-semibold py-3 px-5 rounded-2xl transition-colors shadow-xs cursor-pointer"
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 text-[14px] font-semibold text-surface transition-colors hover:bg-primary-strong disabled:bg-ink-3"
               >
                 {submitting ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Menghitung Estimasi Harga...</span>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Menghitung estimasi harga…</span>
                   </>
                 ) : (
                   <>
-                    <Calculator className="w-4 h-4" />
-                    <span>Hitung Perkiraan Harga Pasar</span>
+                    <Calculator className="h-4 w-4" />
+                    <span>Hitung perkiraan harga pasar</span>
                   </>
                 )}
               </button>
             </form>
 
             {/* Panel Hasil Prediksi */}
-            <aside className="lg:col-span-5 lg:sticky lg:top-20 space-y-4">
+            <aside className="space-y-4 lg:sticky lg:top-8 lg:col-span-5">
               {!result ? (
-                <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center text-slate-500">
-                  <Calculator className="w-10 h-10 text-sky-600 mx-auto mb-2 opacity-80" />
-                  <h2 className="text-sm font-bold text-slate-800">Hasil Estimasi Harga</h2>
-                  <p className="text-xs mt-1 leading-relaxed">
+                <div className="rounded-[20px] border border-card-line bg-surface p-6 text-center text-ink-2 shadow-card">
+                  <Calculator className="mx-auto mb-2 h-10 w-10 text-primary" />
+                  <h2 className="text-[16px] leading-6 font-semibold text-ink">Hasil estimasi harga</h2>
+                  <p className="mt-1 text-[13px] leading-5">
                     Sesuaikan wilayah, ukuran kamar, kebijakan listrik, dan fasilitas di sebelah kiri lalu tekan{' '}
-                    <strong>Hitung Perkiraan Harga Pasar</strong>.
+                    <strong className="text-ink">Hitung perkiraan harga pasar</strong>.
                   </p>
                 </div>
               ) : (
-                <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-2xs">
+                <div className="space-y-4 rounded-[20px] border border-card-line bg-surface p-5 shadow-card">
                   <div>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                      <CheckCircle2 className="w-3 h-3" /> Model {result.model_version}
+                    <span className="inline-flex items-center gap-1 rounded-full bg-available-bg px-2.5 py-0.5 text-[12px] font-semibold text-available-ink">
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Model {result.model_version}
                     </span>
-                    <p className="text-xs text-slate-500 mt-2">Perkiraan Harga Pasar / Bulan</p>
-                    <p className="text-3xl font-extrabold text-sky-700 mt-0.5">
+                    <p className="mt-2 text-[12px] text-ink-3">Perkiraan harga pasar / bulan</p>
+                    <p className="mt-0.5 text-[28px] leading-tight font-bold text-primary tabular-nums">
                       {formatRupiah(result.predicted_price)}
                     </p>
-                    <p className="text-xs text-slate-600 mt-1">
+                    <p className="mt-1 text-[13px] text-ink-2">
                       Rentang wajar (P10–P90):{' '}
-                      <strong>
+                      <strong className="text-ink">
                         {formatRupiah(result.range?.low)} – {formatRupiah(result.range?.high)}
                       </strong>
                     </p>
                   </div>
 
                   {result.resolved_region && (
-                    <div className="bg-slate-50 border border-slate-100 rounded-xl p-3 text-xs text-slate-700 space-y-1">
-                      <p className="font-semibold text-slate-900">Wilayah Terpetakan</p>
+                    <div className="space-y-1 rounded-xl border border-card-line bg-page p-3 text-xs text-ink-2">
+                      <p className="font-semibold text-ink">Wilayah terpetakan</p>
                       <p>
                         Kec. {result.resolved_region.subdistrict}, {result.resolved_region.city},{' '}
                         {result.resolved_region.province}
                       </p>
-                      <p className="text-slate-500">
+                      <p className="text-ink-3">
                         Kampus terdekat: {result.resolved_region.nearest_campus} (
                         {result.resolved_region.dist_nearest_campus_km} km)
                       </p>
@@ -711,8 +723,8 @@ export default function PricePredictionPage({ embedded = false }) {
 
                   {Array.isArray(result.feature_contributions) && result.feature_contributions.length > 0 && (
                     <div>
-                      <h3 className="text-xs font-bold text-slate-900 mb-2">
-                        Kontribusi Fitur Utama (Estimasi Marginal)
+                      <h3 className="mb-2 text-[13px] font-semibold text-ink">
+                        Kontribusi fitur utama (estimasi marginal)
                       </h3>
                       <div className="space-y-2">
                         {result.feature_contributions.map((item) => {
@@ -721,24 +733,24 @@ export default function PricePredictionPage({ embedded = false }) {
                           const positive = impact >= 0;
                           return (
                             <div key={item.feature} className="text-xs">
-                              <div className="flex items-center justify-between mb-0.5">
-                                <span className="text-slate-700 font-medium truncate pr-2">
+                              <div className="mb-0.5 flex items-center justify-between">
+                                <span className="truncate pr-2 font-medium text-ink-2">
                                   {item.feature}
                                 </span>
                                 <span
-                                  className={`font-semibold shrink-0 ${
-                                    positive ? 'text-emerald-700' : 'text-rose-700'
+                                  className={`shrink-0 font-semibold tabular-nums ${
+                                    positive ? 'text-available-ink' : 'text-error-ink'
                                   }`}
                                 >
                                   {positive ? '+' : '-'}
                                   {formatRupiah(Math.abs(impact))}
                                 </span>
                               </div>
-                              <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                              <div className="h-2 w-full overflow-hidden rounded-full bg-primary-soft">
                                 <div
                                   style={{ width: `${pct}%` }}
                                   className={`h-full rounded-full ${
-                                    positive ? 'bg-emerald-500' : 'bg-rose-500'
+                                    positive ? 'bg-primary' : 'bg-unconfirmed-line'
                                   }`}
                                 />
                               </div>
@@ -750,7 +762,7 @@ export default function PricePredictionPage({ embedded = false }) {
                   )}
 
                   {result.disclaimer && (
-                    <p className="text-[11px] text-slate-500 bg-amber-50/70 border border-amber-200/80 rounded-xl p-2.5 leading-relaxed">
+                    <p className="rounded-xl border border-dashed border-unconfirmed-line bg-unconfirmed-bg p-3 text-[12px] leading-5 text-unconfirmed-ink">
                       {result.disclaimer}
                     </p>
                   )}
