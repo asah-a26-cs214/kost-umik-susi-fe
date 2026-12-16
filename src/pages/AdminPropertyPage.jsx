@@ -3,6 +3,11 @@ import { Loader2, AlertCircle, RotateCcw, Save } from 'lucide-react';
 import { getAdminProperty, updateAdminProperty } from '../api/admin';
 import { extractApiFieldErrors, getAdminErrorMessage } from '../utils/adminError';
 import { validatePropertyForm } from '../utils/adminValidation';
+import { wibTodayIso } from '../utils/availableFrom';
+import {
+  OFFICIAL_DATA_GUIDANCE,
+  evaluateOfficialDataStartInput,
+} from '../utils/officialDataStart';
 
 const PROPERTY_FIELDS = [
   'name',
@@ -109,8 +114,12 @@ export default function AdminPropertyPage() {
     setNotice('');
 
     const validation = validatePropertyForm(values);
-    if (!validation.valid) {
-      setFieldErrors(validation.errors);
+    const officialCheck = evaluateOfficialDataStartInput(values.official_data_from);
+    if (!validation.valid || !officialCheck.valid) {
+      setFieldErrors({
+        ...(validation.errors || {}),
+        ...(!officialCheck.valid ? { official_data_from: officialCheck.error } : {}),
+      });
       return;
     }
 
@@ -406,6 +415,7 @@ export default function AdminPropertyPage() {
             <input
               id="prop-official-data"
               type="date"
+              max={wibTodayIso()}
               value={values.official_data_from}
               onChange={(e) => handleChange('official_data_from', e.target.value)}
               aria-invalid={Boolean(fieldErrors.official_data_from)}
@@ -413,8 +423,22 @@ export default function AdminPropertyPage() {
               className={`${inputBase} ${inputBorder('official_data_from')}`}
             />
             <p id="prop-official-data-help" className="mt-1 text-[11px] text-ink-3">
-              Dipakai pada Ringkasan bulanan untuk memisahkan masa uji coba dan data operasional resmi.
+              {OFFICIAL_DATA_GUIDANCE}
             </p>
+            {(() => {
+              const check = evaluateOfficialDataStartInput(values.official_data_from);
+              if (check.status === 'valid' && check.previewText) {
+                return (
+                  <p
+                    aria-live="polite"
+                    className="mt-1.5 rounded-xl bg-primary-soft px-3 py-2 text-xs font-medium text-primary-strong"
+                  >
+                    {check.previewText}
+                  </p>
+                );
+              }
+              return null;
+            })()}
             {fieldErrors.official_data_from && (
               <p role="alert" className="mt-1 text-xs text-error-ink">
                 {fieldErrors.official_data_from}
