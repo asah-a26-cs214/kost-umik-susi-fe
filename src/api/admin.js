@@ -204,6 +204,11 @@ export function getAdminIndicators(filter = {}) {
   return request(`/api/admin/indicators${qs ? `?${qs}` : ''}`);
 }
 
+// GET /api/admin/indicators/occupancy-cycles
+export function getAdminOccupancyCycles() {
+  return request('/api/admin/indicators/occupancy-cycles');
+}
+
 // GET /api/admin/indicators/export?jenis=status|harian (unduh CSV lewat fetch dengan cookie sesi)
 export async function downloadAdminIndicatorsCsv(jenis) {
   let res;

@@ -23,6 +23,7 @@ import {
 } from '../utils/indicators';
 import { DownloadIcon, InfoIcon, LoadingIcon, RotateIcon } from '../components/ui/Icons';
 import { buttonClass } from '../components/ui/buttonClass';
+import OccupancyCyclesView from '../components/indicators/OccupancyCyclesView';
 
 const FIELD_LABEL_CLASS = 'block text-[13px] leading-[18px] font-semibold text-ink';
 const FIELD_INPUT_CLASS =
@@ -30,6 +31,7 @@ const FIELD_INPUT_CLASS =
 
 export default function AdminIndicatorsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const isCyclesView = searchParams.get('siklus') === '1';
   const filter = useMemo(() => parseIndicatorSearchParams(searchParams), [searchParams]);
   const nonDefault = hasNonDefaultIndicatorFilter(filter);
 
@@ -43,9 +45,10 @@ export default function AdminIndicatorsPage() {
   const [downloadError, setDownloadError] = useState('');
 
   const requestKey = `${filter.rumah}|${filter.ac}|${filter.periode}|${reloadToken}`;
-  const isLoading = state.key !== requestKey;
+  const isLoading = !isCyclesView && state.key !== requestKey;
 
   useEffect(() => {
+    if (isCyclesView) return undefined;
     let active = true;
     async function load() {
       try {
@@ -67,7 +70,7 @@ export default function AdminIndicatorsPage() {
     return () => {
       active = false;
     };
-  }, [filter, requestKey]);
+  }, [filter, requestKey, isCyclesView]);
 
   function handleFilterSubmit(e) {
     e.preventDefault();
@@ -110,15 +113,27 @@ export default function AdminIndicatorsPage() {
   const traffic = state.data?.traffic;
   const chat = state.data?.chat;
 
+  if (isCyclesView) {
+    return <OccupancyCyclesView />;
+  }
+
   return (
     <main className="mx-auto max-w-5xl space-y-6 px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8">
-      <header className="space-y-1">
-        <h1 className="text-[24px] leading-8 font-bold tracking-tight text-ink">
-          {INDICATOR_PAGE_TITLE}
-        </h1>
-        <p className="text-sm text-ink-2">
-          Keterisian kamar asli terverifikasi, rekap 30 hari sumber promosi, metadata chatbot, dan ekspor CSV.
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <h1 className="text-[24px] leading-8 font-bold tracking-tight text-ink">
+            {INDICATOR_PAGE_TITLE}
+          </h1>
+          <p className="text-sm text-ink-2">
+            Keterisian kamar asli terverifikasi, rekap 30 hari sumber promosi, metadata chatbot, dan ekspor CSV.
+          </p>
+        </div>
+        <Link
+          to="/admin/indikator?siklus=1"
+          className={buttonClass({ variant: 'outline', size: 'md' })}
+        >
+          <span>Siklus dan perawatan per kamar</span>
+        </Link>
       </header>
 
       {/* Form Filter */}
