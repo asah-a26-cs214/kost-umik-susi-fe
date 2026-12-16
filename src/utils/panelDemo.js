@@ -115,6 +115,25 @@ export function getDashboardDemoData() {
         { id: -2, location: '__shared__', category: 'water', status: 'in_progress', reported_day: '2026-12-13', open_days: 3 },
       ],
     },
+    incompleteRooms: {
+      total_incomplete: 2,
+      rooms: [
+        {
+          id: -104,
+          code: 'SIM-B02',
+          room_type: 'Kamar Non-AC (Simulasi)',
+          verification_status: 'draft',
+          reasons: ['no_photo', 'no_facilities'],
+        },
+        {
+          id: -103,
+          code: 'SIM-B01',
+          room_type: 'Kamar Non-AC (Simulasi)',
+          verification_status: 'verified',
+          reasons: ['no_photo'],
+        },
+      ],
+    },
     rooms,
     property: {
       name: 'Kost Umik Susi (Mode Demo)',

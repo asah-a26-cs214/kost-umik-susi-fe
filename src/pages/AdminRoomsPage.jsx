@@ -12,18 +12,22 @@ import {
   Check,
   Lock,
   HelpCircle,
+  Power,
 } from 'lucide-react';
 import {
   getAdminRooms,
   getAdminFacilities,
   getAdminProperty,
   updateRoomStatus,
+  updateRoomActive,
   deleteAdminRoom,
 } from '../api/admin';
 import { getPriceOptions } from '../services/api';
 import { getAdminErrorMessage } from '../utils/adminError';
 import { ROOM_STATUS_OPTIONS } from '../utils/adminValidation';
+import { wibTodayIso } from '../utils/availableFrom';
 import RoomFormModal from '../components/RoomFormModal';
+import StatusToast from '../components/panel/StatusToast';
 
 const STATUS_SEGMENTS = [
   {
@@ -98,6 +102,9 @@ export default function AdminRoomsPage() {
   const [statusFilter, setStatusFilter] = useState('all');
 
   const [updatingStatusId, setUpdatingStatusId] = useState(null);
+  const [updatingActiveId, setUpdatingActiveId] = useState(null);
+  const [statusToast, setStatusToast] = useState(null);
+  const [undoingToast, setUndoingToast] = useState(false);
   const [modalState, setModalState] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -283,6 +290,8 @@ export default function AdminRoomsPage() {
 
   async function handleStatusChange(room, nextStatus) {
     if (nextStatus === room.status || updatingStatusId === room.id) return;
+    const prevStatus = room.status;
+    const prevAvailableFrom = room.available_from || null;
     setActionError('');
     setNotice('');
     setUpdatingStatusId(room.id);
@@ -291,6 +300,15 @@ export default function AdminRoomsPage() {
       await loadRooms({ silent: true });
       const label = ROOM_STATUS_OPTIONS.find((o) => o.value === nextStatus)?.label || nextStatus;
       setNotice(`Status kamar ${room.code} diubah menjadi ${label}.`);
+      setStatusToast({
+        kind: 'status',
+        roomId: room.id,
+        roomCode: room.code,
+        prevStatus,
+        prevAvailableFrom,
+        message: `Status kamar ${room.code} diubah menjadi ${label}.`,
+        canUndo: true,
+      });
     } catch (err) {
       if (err?.status === 401) return;
       if (err?.status === 404) {
@@ -301,6 +319,66 @@ export default function AdminRoomsPage() {
       }
     } finally {
       setUpdatingStatusId(null);
+    }
+  }
+
+  async function handleToggleActive(room) {
+    if (updatingActiveId === room.id) return;
+    const prevActive = room.is_active !== false;
+    const nextActive = !prevActive;
+    setActionError('');
+    setNotice('');
+    setUpdatingActiveId(room.id);
+    try {
+      await updateRoomActive(room.id, nextActive);
+      await loadRooms({ silent: true });
+      const msg = nextActive
+        ? `Kamar ${room.code} diaktifkan kembali (status perlu dikonfirmasi).`
+        : `Kamar ${room.code} dinonaktifkan sementara (riwayat tetap tersimpan).`;
+      setNotice(msg);
+      setStatusToast({
+        kind: 'active',
+        roomId: room.id,
+        roomCode: room.code,
+        prevActive,
+        message: msg,
+        canUndo: true,
+      });
+    } catch (err) {
+      if (err?.status === 401) return;
+      setActionError(getAdminErrorMessage(err, `Gagal mengubah keaktifan kamar ${room.code}.`));
+    } finally {
+      setUpdatingActiveId(null);
+    }
+  }
+
+  async function handleUndoToast() {
+    if (!statusToast || undoingToast) return;
+    setUndoingToast(true);
+    setActionError('');
+    try {
+      if (statusToast.kind === 'status') {
+        const today = wibTodayIso();
+        const restoreAvail =
+          statusToast.prevStatus === 'occupied' &&
+          statusToast.prevAvailableFrom &&
+          statusToast.prevAvailableFrom >= today
+            ? statusToast.prevAvailableFrom
+            : undefined;
+        await updateRoomStatus(statusToast.roomId, statusToast.prevStatus, restoreAvail);
+        await loadRooms({ silent: true });
+        setNotice(`Perubahan status kamar ${statusToast.roomCode} diurungkan.`);
+      } else if (statusToast.kind === 'active') {
+        await updateRoomActive(statusToast.roomId, statusToast.prevActive);
+        await loadRooms({ silent: true });
+        setNotice(`Perubahan keaktifan kamar ${statusToast.roomCode} diurungkan.`);
+      }
+      setStatusToast(null);
+    } catch (err) {
+      if (err?.status === 401) return;
+      setActionError(getAdminErrorMessage(err, 'Gagal mengurungkan perubahan.'));
+    } finally {
+      setUndoingToast(false);
     }
   }
 
@@ -613,7 +691,7 @@ export default function AdminRoomsPage() {
                     <span>Diperbarui {formatShortDateTime(room.updated_at)}</span>
                   </div>
 
-                  {/* Kolom 5: Aksi Edit & Hapus */}
+                  {/* Kolom 5: Aksi Edit, Aktif/Nonaktif, & Hapus */}
                   <div className="flex items-center justify-end lg:justify-center gap-2 pt-2 border-t border-[#F1F5F9] lg:pt-0 lg:border-t-0">
                     <button
                       type="button"
@@ -627,6 +705,28 @@ export default function AdminRoomsPage() {
                       className="min-w-10 min-h-10 inline-flex items-center justify-center rounded-xl bg-[#EEF4FF] hover:bg-[#DCE7FF] text-[#1D4ED8] transition-colors"
                     >
                       <Pencil className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={updatingActiveId === room.id}
+                      onClick={() => handleToggleActive(room)}
+                      aria-label={
+                        room.is_active === false
+                          ? `Aktifkan kamar ${room.code}`
+                          : `Nonaktifkan kamar ${room.code}`
+                      }
+                      title={
+                        room.is_active === false
+                          ? `Aktifkan kembali kamar ${room.code}`
+                          : `Nonaktifkan sementara kamar ${room.code}`
+                      }
+                      className={`min-w-10 min-h-10 inline-flex items-center justify-center rounded-xl border transition-colors disabled:opacity-50 ${
+                        room.is_active === false
+                          ? 'bg-[#ECFDF3] border-[#BBF7D0] text-[#166534] hover:bg-[#DCFCE7]'
+                          : 'bg-white border-[#CBD5E1] text-[#475569] hover:bg-[#F8FAFC]'
+                      }`}
+                    >
+                      <Power className="w-4 h-4" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
@@ -672,6 +772,13 @@ export default function AdminRoomsPage() {
       )}
 
       {/* Dialog Konfirmasi Hapus Kamar */}
+      <StatusToast
+        toast={statusToast}
+        undoing={undoingToast}
+        onUndo={handleUndoToast}
+        onDismiss={() => setStatusToast(null)}
+      />
+
       {deleteTarget && (
         <div
           className="fixed inset-0 z-50 bg-[#0F1E4B]/50 flex items-center justify-center p-4"

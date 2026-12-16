@@ -70,6 +70,7 @@ export async function getAdminSummary() {
     waClicks30d: json?.wa_clicks_30d ?? null,
     faqDraftCount: Number(json?.faq_draft_count ?? 0),
     pendingMaintenance: json?.pending_maintenance ?? { total: 0, oldest: [] },
+    incompleteRooms: json?.incomplete_rooms ?? { total_incomplete: 0, rooms: [] },
   };
 }
 
@@ -117,6 +118,14 @@ export function updateRoomStatus(id, status, availableFrom = undefined) {
   return request(`/api/admin/rooms/${id}/status`, {
     method: 'PATCH',
     body: JSON.stringify(body),
+  });
+}
+
+// PATCH /api/admin/rooms/:id/active
+export function updateRoomActive(id, isActive) {
+  return request(`/api/admin/rooms/${id}/active`, {
+    method: 'PATCH',
+    body: JSON.stringify({ is_active: Boolean(isActive) }),
   });
 }
 
