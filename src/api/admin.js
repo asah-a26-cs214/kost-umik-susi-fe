@@ -187,3 +187,9 @@ export function updateAdminFaqStatus(id, payload) {
     body: JSON.stringify(payload),
   });
 }
+
+// GET /api/admin/owner-summary?bulan=YYYY-MM
+export function getAdminOwnerSummary(bulan = '') {
+  const query = bulan ? `?bulan=${encodeURIComponent(bulan)}` : '';
+  return request(`/api/admin/owner-summary${query}`);
+}

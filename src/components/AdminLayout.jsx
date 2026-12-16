@@ -16,6 +16,7 @@ import {
   InfoIcon,
   LoadingIcon,
   LogOutIcon,
+  PrinterIcon,
   ShareIcon,
   SlidersIcon,
 } from './ui/Icons';
@@ -26,6 +27,7 @@ const ShareQRModal = lazy(() => import('./ShareQRModal'));
 const NAV_ITEMS = [
   { to: '/admin', label: 'Beranda', Icon: HomeIcon, end: true },
   { to: '/admin/kamar', label: 'Kamar', Icon: BedIcon, end: false },
+  { to: '/admin/ringkasan', label: 'Ringkasan', Icon: PrinterIcon, end: false },
   { to: '/admin/faq', label: 'Biaya & aturan', Icon: InfoIcon, end: false },
   { to: '/admin/perawatan', label: 'Perawatan', Icon: SlidersIcon, end: false },
   { to: '/admin/properti', label: 'Profil kost', Icon: HousesIcon, end: false },

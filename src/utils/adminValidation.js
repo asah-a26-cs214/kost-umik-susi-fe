@@ -256,6 +256,24 @@ export function validatePropertyForm(values) {
     errors.wa_message_template = 'Template pesan WhatsApp maksimal 500 karakter.';
   }
 
+  let officialDataFrom;
+  if (values.official_data_from !== undefined) {
+    const rawOfficial = String(values.official_data_from ?? '').trim();
+    if (rawOfficial === '') {
+      officialDataFrom = null;
+    } else if (!/^\d{4}-\d{2}-\d{2}$/.test(rawOfficial)) {
+      errors.official_data_from = 'Format tanggal mulai data resmi harus YYYY-MM-DD.';
+    } else {
+      const [y, m, d] = rawOfficial.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) {
+        errors.official_data_from = 'Tanggal mulai data resmi bukan tanggal kalender yang sah.';
+      } else {
+        officialDataFrom = rawOfficial;
+      }
+    }
+  }
+
   if (Object.keys(errors).length > 0) {
     return { valid: false, errors, payload: null };
   }
@@ -279,6 +297,9 @@ export function validatePropertyForm(values) {
     )
       ? values.electricity_included
       : null;
+  }
+  if (values.official_data_from !== undefined) {
+    payload.official_data_from = officialDataFrom;
   }
 
   return {
