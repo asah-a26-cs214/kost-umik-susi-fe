@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { HomeIcon, MapPinIcon, MessageIcon } from './ui/Icons';
+import BrandLogo from './ui/BrandLogo';
+import { MapPinIcon, MessageIcon } from './ui/Icons';
 import { buttonClass } from './ui/buttonClass';
 import { buildGeneralWaUrl } from '../utils/roomStatus';
 
@@ -24,12 +25,7 @@ export default function PublicHeader({
     >
       <div className="mx-auto flex max-w-[480px] items-center justify-between gap-3 px-5 py-3 md:max-w-[960px] md:px-6 lg:max-w-[1184px] lg:px-8">
         <Link to="/" className="group flex min-h-11 min-w-0 items-center gap-3 rounded-xl">
-          <span
-            aria-hidden="true"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-surface"
-          >
-            <HomeIcon className="h-5 w-5" />
-          </span>
+          <BrandLogo alt="" size={40} className="h-10 w-10 rounded-xl shadow-2xs" />
           <span className="min-w-0">
             <span
               data-testid="header-brand-name"

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { login } from '../api/auth';
-import { ArrowRightIcon, EyeIcon, EyeOffIcon, HomeIcon } from '../components/ui/Icons';
+import BrandLogo from '../components/ui/BrandLogo';
+import { ArrowRightIcon, EyeIcon, EyeOffIcon } from '../components/ui/Icons';
 import {
   errorBoxClass,
   fieldLabelClass,
@@ -41,12 +42,11 @@ export default function LoginPage({ onSuccess, initialMessage = '' }) {
           className="rounded-[20px] border border-card-line bg-surface p-6 shadow-card sm:p-8"
         >
           <div className="flex items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-surface"
-            >
-              <HomeIcon className="h-6 w-6" />
-            </span>
+            <BrandLogo
+              alt="Logo Kost Umik Susi"
+              size={44}
+              className="h-11 w-11 rounded-2xl shadow-2xs"
+            />
             <div className="min-w-0">
               <p className="text-[15px] leading-5 font-bold text-ink" translate="no">
                 Kost Umik Susi
