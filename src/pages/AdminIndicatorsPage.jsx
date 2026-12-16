@@ -24,6 +24,7 @@ import {
 import { DownloadIcon, InfoIcon, LoadingIcon, RotateIcon } from '../components/ui/Icons';
 import { buttonClass } from '../components/ui/buttonClass';
 import OccupancyCyclesView from '../components/indicators/OccupancyCyclesView';
+import PromotionChannelInsightsSection from '../components/indicators/PromotionChannelInsightsSection';
 import DemoBanner from '../components/panel/DemoBanner';
 import {
   PANEL_DEMO_CSV_DISABLED_NOTE,
@@ -123,6 +124,7 @@ export default function AdminIndicatorsPage() {
   const occupancy = activeData?.occupancy;
   const traffic = activeData?.traffic;
   const chat = activeData?.chat;
+  const promotionChannels = activeData?.promotion_channels;
 
   if (isCyclesView) {
     return (
@@ -459,6 +461,8 @@ export default function AdminIndicatorsPage() {
             </p>
           </section>
 
+          <PromotionChannelInsightsSection data={promotionChannels} isDemo={isDemo} />
+
           {/* Bagian 3: Aktivitas chatbot 30 hari */}
           <section aria-labelledby="chatbot-indicators-title" className="space-y-4">
             <div>
@@ -519,6 +523,41 @@ export default function AdminIndicatorsPage() {
                   </div>
                   <p className="mt-3 text-xs text-ink-3">{INDICATOR_CHATBOT_PRIVACY_NOTE}</p>
                 </div>
+
+                {Array.isArray(chat.unanswered_topics) && chat.unanswered_topics.length > 0 && (
+                  <div className="space-y-2 rounded-2xl border border-card-line bg-surface p-4 shadow-card">
+                    <h3 className="text-sm font-bold text-ink">
+                      Topik chatbot yang belum terjawab (30 hari terakhir)
+                    </h3>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-sm tabular-nums">
+                        <thead>
+                          <tr className="border-b border-card-line text-xs text-ink-3">
+                            <th className="py-2 pr-3 font-semibold">Topik terdekat</th>
+                            <th className="py-2 pr-3 text-right font-semibold">Belum ada info</th>
+                            <th className="py-2 pr-3 text-right font-semibold">Terjawab sebagian</th>
+                            <th className="py-2 text-right font-semibold">Dialihkan ke pengelola</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {chat.unanswered_topics.map((row) => (
+                            <tr
+                              key={row.intent}
+                              className="border-b border-card-line last:border-b-0"
+                            >
+                              <td className="py-2 pr-3 font-medium text-ink">{row.label}</td>
+                              <td className="py-2 pr-3 text-right text-ink">{row.no_info}</td>
+                              <td className="py-2 pr-3 text-right text-ink">{row.partial}</td>
+                              <td className="py-2 text-right font-bold text-ink">
+                                {row.handed_off}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </section>
