@@ -13,8 +13,8 @@ export class ApiError extends Error {
   }
 }
 
-async function fetchJson(endpoint) {
-  const response = await fetch(`${API_BASE_URL}${endpoint}`);
+async function fetchJson(endpoint, options = {}) {
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, options);
   if (!response.ok) {
     throw new ApiError(response.status, `HTTP ${response.status}: Gagal memuat data dari ${endpoint}`);
   }
@@ -163,7 +163,7 @@ export function trackCatalogVisit({ source = 'langsung', page = null, filters = 
   }).catch(() => {});
 }
 
-async function postJson(endpoint, body) {
+async function postJson(endpoint, body, options = {}) {
   if (!API_BASE_URL) {
     throw new ApiError(503, 'VITE_API_BASE_URL belum dikonfigurasi untuk terhubung ke backend.');
   }
@@ -171,6 +171,7 @@ async function postJson(endpoint, body) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+    ...options,
   });
   let json;
   try {
@@ -190,19 +191,19 @@ async function postJson(endpoint, body) {
 /**
  * Mengambil opsi wilayah, kampus, dan fitur model AI (GET /api/price-options).
  */
-export async function getPriceOptions() {
+export async function getPriceOptions(options = {}) {
   if (!API_BASE_URL) {
     throw new ApiError(503, 'VITE_API_BASE_URL belum dikonfigurasi untuk terhubung ke backend.');
   }
-  const result = await fetchJson('/api/price-options');
+  const result = await fetchJson('/api/price-options', options);
   return result.data ?? result;
 }
 
 /**
  * Mengirim fitur kamar & wilayah ke POST /api/predict-price untuk prediksi harga AI.
  */
-export async function predictRoomPrice(payload) {
-  const result = await postJson('/api/predict-price', payload);
+export async function predictRoomPrice(payload, options = {}) {
+  const result = await postJson('/api/predict-price', payload, options);
   return result.data ?? result;
 }
 

@@ -13,7 +13,14 @@ import {
   Lock,
   HelpCircle,
 } from 'lucide-react';
-import { getAdminRooms, getAdminFacilities, updateRoomStatus, deleteAdminRoom } from '../api/admin';
+import {
+  getAdminRooms,
+  getAdminFacilities,
+  getAdminProperty,
+  updateRoomStatus,
+  deleteAdminRoom,
+} from '../api/admin';
+import { getPriceOptions } from '../services/api';
 import { getAdminErrorMessage } from '../utils/adminError';
 import { ROOM_STATUS_OPTIONS } from '../utils/adminValidation';
 import RoomFormModal from '../components/RoomFormModal';
@@ -78,6 +85,11 @@ export default function AdminRoomsPage() {
   const [facilities, setFacilities] = useState([]);
   const [facilitiesLoading, setFacilitiesLoading] = useState(true);
   const [facilitiesError, setFacilitiesError] = useState('');
+  const [propertySettings, setPropertySettings] = useState(null);
+  const [propertyStatus, setPropertyStatus] = useState('loading');
+  const [priceOptions, setPriceOptions] = useState(null);
+  const [priceOptionsStatus, setPriceOptionsStatus] = useState('loading');
+  const [priceContextToken, setPriceContextToken] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
@@ -177,6 +189,43 @@ export default function AdminRoomsPage() {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+
+    async function loadPriceContext() {
+      const [propResult, optResult] = await Promise.allSettled([
+        getAdminProperty(),
+        getPriceOptions({ signal: controller.signal }),
+      ]);
+      if (!active) return;
+      if (propResult.status === 'fulfilled') {
+        setPropertySettings(propResult.value);
+        setPropertyStatus('ready');
+      } else if (propResult.reason?.status !== 401) {
+        setPropertyStatus('error');
+      }
+      if (optResult.status === 'fulfilled') {
+        setPriceOptions(optResult.value);
+        setPriceOptionsStatus('ready');
+      } else {
+        setPriceOptionsStatus('error');
+      }
+    }
+
+    loadPriceContext();
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [priceContextToken]);
+
+  const handleRetryPriceContext = useCallback(() => {
+    setPropertyStatus('loading');
+    setPriceOptionsStatus('loading');
+    setPriceContextToken((n) => n + 1);
   }, []);
 
   const counts = useMemo(() => {
@@ -608,6 +657,11 @@ export default function AdminRoomsPage() {
           facilities={facilities}
           facilitiesLoading={facilitiesLoading}
           facilitiesError={facilitiesError}
+          property={propertySettings}
+          propertyStatus={propertyStatus}
+          priceOptions={priceOptions}
+          priceOptionsStatus={priceOptionsStatus}
+          onRetryPriceContext={handleRetryPriceContext}
           initialPhotoError={modalState.initialPhotoError || ''}
           onClose={() => setModalState(null)}
           onSaved={handleFormSaved}
