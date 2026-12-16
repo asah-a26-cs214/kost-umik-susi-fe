@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { getPopularRooms, getPropertySettings, getPublicFaqs, getRooms } from '../services/api';
 import { filterRooms } from '../utils/normalizeRoom';
 import {
@@ -172,6 +172,8 @@ function roomsInfoCountText(occupiedCount, unconfirmedCount) {
 }
 
 export default function CatalogPage() {
+  const [searchParams] = useSearchParams();
+  const forceAvailableParam = searchParams.get('tersedia') === '1';
   const [allRooms, setAllRooms] = useState([]);
   const [popularRooms, setPopularRooms] = useState([]);
   const [popularMeta, setPopularMeta] = useState(null);
@@ -249,7 +251,7 @@ export default function CatalogPage() {
           const list = Array.isArray(data) ? data : [];
           setAllRooms(list);
           setError('');
-          if (list.length > 0 && !list.some((r) => r.status === 'available')) {
+          if (list.length > 0 && !forceAvailableParam && !list.some((r) => r.status === 'available')) {
             setFormFilters((prev) => ({ ...prev, onlyAvailable: false }));
             setAppliedFilters((prev) => ({ ...prev, onlyAvailable: false }));
           }
@@ -269,7 +271,7 @@ export default function CatalogPage() {
     return () => {
       active = false;
     };
-  }, [reloadToken]);
+  }, [reloadToken, forceAvailableParam]);
 
   const availableCount = useMemo(
     () => allRooms.filter((r) => r.status === 'available').length,
