@@ -13,6 +13,7 @@ import {
   GridIcon,
   HomeIcon,
   HousesIcon,
+  ImageIcon,
   InfoIcon,
   LoadingIcon,
   LogOutIcon,
@@ -30,6 +31,8 @@ const NAV_ITEMS = [
   { to: '/admin/ringkasan', label: 'Ringkasan', Icon: PrinterIcon, end: false },
   { to: '/admin/faq', label: 'Biaya & aturan', Icon: InfoIcon, end: false },
   { to: '/admin/perawatan', label: 'Perawatan', Icon: SlidersIcon, end: false },
+  { to: '/admin/bagikan', label: 'Bagikan', Icon: ShareIcon, end: false },
+  { to: '/admin/poster', label: 'Poster', Icon: ImageIcon, end: false },
   { to: '/admin/properti', label: 'Profil kost', Icon: HousesIcon, end: false },
   { to: '/admin/prediksi-harga', label: 'Prediksi harga', Icon: BanknoteIcon, end: false },
 ];
@@ -188,19 +191,6 @@ export default function AdminLayout() {
               </NavLink>
             </li>
           ))}
-          <li>
-            <button
-              type="button"
-              onClick={() => {
-                onNavigate?.();
-                setShareOpen(true);
-              }}
-              className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-[14px] leading-5 font-medium text-ink-2 transition-colors hover:bg-page hover:text-ink"
-            >
-              <ShareIcon className="h-5 w-5 shrink-0" />
-              <span className="truncate">Bagikan</span>
-            </button>
-          </li>
         </ul>
       </nav>
 
