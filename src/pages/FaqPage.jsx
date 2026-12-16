@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getPropertySettings, getPublicFaqs } from '../services/api';
+import { getPropertySettings, getPublicFaqs, trackCatalogVisit } from '../services/api';
+import { resolveTrafficSource } from '../utils/trafficAttribution';
 import { groupFaqsByTopic } from '../utils/faq';
 import { buildGeneralWaUrl } from '../utils/roomStatus';
 import PublicHeader from '../components/PublicHeader';
@@ -59,6 +60,7 @@ export default function FaqPage() {
 
   useEffect(() => {
     let active = true;
+    trackCatalogVisit({ source: resolveTrafficSource(), page: 'biaya_dan_aturan' });
     getPropertySettings()
       .then((data) => {
         if (active) setProperty(data);

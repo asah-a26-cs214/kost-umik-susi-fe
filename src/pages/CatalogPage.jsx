@@ -1,6 +1,16 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { getPopularRooms, getPropertySettings, getPublicFaqs, getRooms } from '../services/api';
+import {
+  getPopularRooms,
+  getPropertySettings,
+  getPublicFaqs,
+  getRooms,
+  trackCatalogVisit,
+} from '../services/api';
+import {
+  extractAppliedFilterKeys,
+  resolveTrafficSource,
+} from '../utils/trafficAttribution';
 import { filterRooms } from '../utils/normalizeRoom';
 import {
   pickHomeHighlights,
@@ -191,6 +201,9 @@ export default function CatalogPage() {
   useEffect(() => {
     let active = true;
 
+    const source = resolveTrafficSource();
+    trackCatalogVisit({ source, page: 'katalog' });
+
     getPropertySettings()
       .then((data) => {
         if (active) setProperty(data);
@@ -366,6 +379,10 @@ export default function CatalogPage() {
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     setAppliedFilters({ ...formFilters });
+    const filterKeys = extractAppliedFilterKeys(formFilters);
+    if (filterKeys.length > 0) {
+      trackCatalogVisit({ source: resolveTrafficSource(), page: null, filters: filterKeys });
+    }
     const target = document.getElementById('kamar');
     if (target) {
       const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

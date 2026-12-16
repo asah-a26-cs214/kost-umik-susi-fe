@@ -1,0 +1,519 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { downloadAdminIndicatorsCsv, getAdminIndicators } from '../api/admin';
+import { getAdminErrorMessage } from '../utils/adminError';
+import {
+  DEFAULT_INDICATOR_PERIOD,
+  INDICATOR_CHATBOT_PRIVACY_NOTE,
+  INDICATOR_CHATBOT_TITLE,
+  INDICATOR_CSV_PRIVACY_NOTE,
+  INDICATOR_DOWNLOAD_TITLE,
+  INDICATOR_OCCUPANCY_TITLE,
+  INDICATOR_PAGE_TITLE,
+  INDICATOR_PERIOD_OPTIONS,
+  INDICATOR_RECORDED_DISCLAIMER,
+  INDICATOR_TRAFFIC_DISCLAIMER,
+  INDICATOR_TRAFFIC_TITLE,
+  formatIndonesianDate,
+  formatPercentId,
+  hasNonDefaultIndicatorFilter,
+  houseLabelId,
+  parseIndicatorSearchParams,
+  vacantDaysText,
+} from '../utils/indicators';
+import { DownloadIcon, InfoIcon, LoadingIcon, RotateIcon } from '../components/ui/Icons';
+import { buttonClass } from '../components/ui/buttonClass';
+
+const FIELD_LABEL_CLASS = 'block text-[13px] leading-[18px] font-semibold text-ink';
+const FIELD_INPUT_CLASS =
+  'block min-h-11 w-full rounded-xl border border-control-line bg-surface px-3 py-2 text-sm text-ink focus:border-primary';
+
+export default function AdminIndicatorsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filter = useMemo(() => parseIndicatorSearchParams(searchParams), [searchParams]);
+  const nonDefault = hasNonDefaultIndicatorFilter(filter);
+
+  const [state, setState] = useState({
+    key: null,
+    error: '',
+    data: null,
+  });
+  const [reloadToken, setReloadToken] = useState(0);
+  const [downloading, setDownloading] = useState('');
+  const [downloadError, setDownloadError] = useState('');
+
+  const requestKey = `${filter.rumah}|${filter.ac}|${filter.periode}|${reloadToken}`;
+  const isLoading = state.key !== requestKey;
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const data = await getAdminIndicators(filter);
+        if (active) {
+          setState({ key: requestKey, error: '', data });
+        }
+      } catch (err) {
+        if (active) {
+          setState({
+            key: requestKey,
+            error: getAdminErrorMessage(err, 'Indikator usaha belum bisa dimuat.'),
+            data: null,
+          });
+        }
+      }
+    }
+    load();
+    return () => {
+      active = false;
+    };
+  }, [filter, requestKey]);
+
+  function handleFilterSubmit(e) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const nextParams = new URLSearchParams();
+    const rumah = String(fd.get('rumah') || '');
+    const ac = String(fd.get('ac') || '');
+    const periode = String(fd.get('periode') || DEFAULT_INDICATOR_PERIOD);
+    if (rumah) nextParams.set('rumah', rumah);
+    if (ac) nextParams.set('ac', ac);
+    if (periode && periode !== DEFAULT_INDICATOR_PERIOD) nextParams.set('periode', periode);
+    setSearchParams(nextParams);
+  }
+
+  function handleResetFilter() {
+    setSearchParams({});
+  }
+
+  async function handleDownloadCsv(jenis) {
+    setDownloading(jenis);
+    setDownloadError('');
+    try {
+      const { blob, filename } = await downloadAdminIndicatorsCsv(jenis);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setDownloadError(getAdminErrorMessage(err, 'Gagal mengunduh berkas CSV.'));
+    } finally {
+      setDownloading('');
+    }
+  }
+
+  const occupancy = state.data?.occupancy;
+  const traffic = state.data?.traffic;
+  const chat = state.data?.chat;
+
+  return (
+    <main className="mx-auto max-w-5xl space-y-6 px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8">
+      <header className="space-y-1">
+        <h1 className="text-[24px] leading-8 font-bold tracking-tight text-ink">
+          {INDICATOR_PAGE_TITLE}
+        </h1>
+        <p className="text-sm text-ink-2">
+          Keterisian kamar asli terverifikasi, rekap 30 hari sumber promosi, metadata chatbot, dan ekspor CSV.
+        </p>
+      </header>
+
+      {/* Form Filter */}
+      <form
+        key={`${filter.rumah}-${filter.ac}-${filter.periode}`}
+        onSubmit={handleFilterSubmit}
+        className="space-y-3 rounded-2xl border border-card-line bg-surface p-4 shadow-card"
+      >
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="space-y-1">
+            <label htmlFor="ind-rumah" className={FIELD_LABEL_CLASS}>
+              Rumah
+            </label>
+            <select
+              id="ind-rumah"
+              name="rumah"
+              defaultValue={filter.rumah}
+              className={FIELD_INPUT_CLASS}
+            >
+              <option value="">Semua rumah</option>
+              <option value="depan">Rumah depan</option>
+              <option value="belakang">Rumah belakang</option>
+            </select>
+          </div>
+
+          <div className="space-y-1">
+            <label htmlFor="ind-ac" className={FIELD_LABEL_CLASS}>
+              AC
+            </label>
+            <select id="ind-ac" name="ac" defaultValue={filter.ac} className={FIELD_INPUT_CLASS}>
+              <option value="">Semua</option>
+              <option value="ya">AC</option>
+              <option value="tidak">Non-AC</option>
+            </select>
+          </div>
+
+          <div className="space-y-1">
+            <label htmlFor="ind-periode" className={FIELD_LABEL_CLASS}>
+              Periode
+            </label>
+            <select
+              id="ind-periode"
+              name="periode"
+              defaultValue={filter.periode}
+              className={FIELD_INPUT_CLASS}
+            >
+              {INDICATOR_PERIOD_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2.5">
+          <button type="submit" className={buttonClass({ variant: 'primary', size: 'md' })}>
+            Terapkan
+          </button>
+          {nonDefault && (
+            <button
+              type="button"
+              onClick={handleResetFilter}
+              className={buttonClass({ variant: 'outline', size: 'md' })}
+            >
+              Reset filter
+            </button>
+          )}
+        </div>
+      </form>
+
+      {isLoading ? (
+        <div
+          role="status"
+          className="flex items-center gap-3 rounded-2xl border border-card-line bg-surface p-6 text-sm font-medium text-ink-2 shadow-card"
+        >
+          <LoadingIcon className="h-5 w-5 animate-spin text-primary" />
+          <span>Memuat indikator usaha…</span>
+        </div>
+      ) : state.error || !state.data ? (
+        <div className="space-y-4 rounded-2xl border border-card-line bg-surface p-6 text-center shadow-card">
+          <span
+            aria-hidden="true"
+            className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-error-bg text-error-ink"
+          >
+            <InfoIcon className="h-6 w-6" />
+          </span>
+          <div className="space-y-1">
+            <h2 className="text-[18px] leading-[26px] font-semibold text-ink">
+              Indikator usaha belum bisa dimuat
+            </h2>
+            <p role="alert" className="text-sm text-ink-2">
+              {state.error || 'Terjadi gangguan saat memuat data indikator.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setReloadToken((n) => n + 1)}
+            className={buttonClass({ variant: 'primary', size: 'md' })}
+          >
+            <RotateIcon className="h-4 w-4" />
+            <span>Coba lagi</span>
+          </button>
+        </div>
+      ) : (
+        <>
+          {/* Bagian 1: Keterisian & kamar kosong */}
+          <section aria-labelledby="occupancy-title" className="space-y-4">
+            <h2 id="occupancy-title" className="text-[18px] leading-[26px] font-semibold text-ink">
+              {INDICATOR_OCCUPANCY_TITLE}
+            </h2>
+
+            {!occupancy.has_real_verified_rooms ? (
+              <div className="space-y-3 rounded-2xl border border-card-line bg-surface p-4 shadow-card">
+                <p className="text-sm font-semibold text-ink">
+                  Belum ada kamar asli terverifikasi untuk dihitung indikator keterisiannya.
+                </p>
+                <Link to="/admin/kamar" className={buttonClass({ variant: 'outline', size: 'md' })}>
+                  Kelola kamar
+                </Link>
+              </div>
+            ) : !occupancy.has_matching_rooms ? (
+              <div className="space-y-3 rounded-2xl border border-card-line bg-surface p-4 shadow-card">
+                <p className="text-sm font-semibold text-ink">
+                  Tidak ada kamar asli terverifikasi yang cocok dengan saringan ini.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleResetFilter}
+                  className={buttonClass({ variant: 'outline', size: 'md' })}
+                >
+                  Reset filter
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="space-y-1 rounded-2xl border border-card-line bg-surface p-4 text-sm shadow-card">
+                  {occupancy.data_recorded_since && (
+                    <p className="font-bold text-ink">
+                      Data tercatat sejak {formatIndonesianDate(occupancy.data_recorded_since)}
+                    </p>
+                  )}
+                  <p className="text-[13px] text-ink-2">{INDICATOR_RECORDED_DISCLAIMER}</p>
+                </div>
+
+                {occupancy.longest_vacant_room && occupancy.longest_vacant_room.vacant_days !== null && (
+                  <div className="space-y-1 rounded-2xl border border-card-line bg-surface p-4 shadow-card">
+                    <p className="text-xs font-semibold tracking-wide text-ink-3 uppercase">
+                      Kamar kosong terlama
+                    </p>
+                    <p className="text-base font-bold text-ink">
+                      Kamar {occupancy.longest_vacant_room.code} ({occupancy.longest_vacant_room.room_type})
+                    </p>
+                    <p className="text-sm font-semibold text-primary">
+                      {vacantDaysText(occupancy.longest_vacant_room.vacant_days)}
+                    </p>
+                    <p className="text-xs text-ink-2">
+                      {houseLabelId(occupancy.longest_vacant_room.house)} ·{' '}
+                      {occupancy.longest_vacant_room.has_ac ? 'AC' : 'Non-AC'}
+                    </p>
+                  </div>
+                )}
+
+                <div className="rounded-2xl border border-card-line bg-surface p-4 shadow-card">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm tabular-nums">
+                      <thead>
+                        <tr className="border-b border-card-line text-xs text-ink-3">
+                          <th className="py-2 pr-3 font-semibold">Bulan</th>
+                          <th className="py-2 pr-3 text-right font-semibold">Terisi</th>
+                          <th className="py-2 pr-3 text-right font-semibold">Tersedia</th>
+                          <th className="py-2 pr-3 text-right font-semibold">Keterisian</th>
+                          <th className="py-2 text-right font-semibold">Belum terkonfirmasi</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {occupancy.months.map((row) => (
+                          <tr key={row.month_key} className="border-b border-card-line last:border-b-0">
+                            <td className="py-2.5 pr-3 font-semibold text-ink">{row.month_label}</td>
+                            <td className="py-2.5 pr-3 text-right text-ink">{row.occupied_days} hari</td>
+                            <td className="py-2.5 pr-3 text-right text-ink">{row.available_days} hari</td>
+                            <td className="py-2.5 pr-3 text-right font-bold text-ink">
+                              {formatPercentId(row.occupancy_rate)}
+                            </td>
+                            <td className="py-2.5 text-right text-ink-2">{row.unconfirmed_days} hari</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className="mt-3 text-xs text-ink-3">
+                    Rumus keterisian: hari terisi dibagi (hari terisi + hari tersedia). Hari belum
+                    terkonfirmasi ditampilkan terpisah.
+                  </p>
+                </div>
+
+                <div className="space-y-2 rounded-2xl border border-card-line bg-surface p-4 shadow-card">
+                  <h3 className="text-sm font-bold text-ink">Kamar tersedia saat ini</h3>
+                  {occupancy.vacant_rooms.length === 0 ? (
+                    <p className="text-sm text-ink-2">
+                      Tidak ada kamar asli terverifikasi berstatus tersedia saat ini.
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-card-line">
+                      {occupancy.vacant_rooms.map((item) => (
+                        <li
+                          key={item.code}
+                          className="flex flex-wrap items-baseline justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-ink">
+                              Kamar {item.code}{' '}
+                              <span className="font-normal text-ink-2">({item.room_type})</span>
+                            </p>
+                            <p className="text-xs text-ink-3">
+                              {houseLabelId(item.house)} · {item.has_ac ? 'AC' : 'Non-AC'}
+                            </p>
+                          </div>
+                          <p className="text-sm font-semibold text-ink tabular-nums">
+                            {vacantDaysText(item.vacant_days)}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* Bagian 2: Sumber promosi & saringan 30 hari */}
+          <section aria-labelledby="traffic-title" className="space-y-4">
+            <div>
+              <h2 id="traffic-title" className="text-[18px] leading-[26px] font-semibold text-ink">
+                {INDICATOR_TRAFFIC_TITLE}
+              </h2>
+              {traffic.period?.label && (
+                <p className="text-[13px] text-ink-3">{traffic.period.label}</p>
+              )}
+            </div>
+
+            <div className="rounded-2xl border border-card-line bg-surface p-4 shadow-card">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm tabular-nums">
+                  <thead>
+                    <tr className="border-b border-card-line text-xs text-ink-3">
+                      <th className="py-2 pr-3 font-semibold">Sumber</th>
+                      <th className="py-2 pr-3 text-right font-semibold">Kunjungan</th>
+                      <th className="py-2 pr-3 text-right font-semibold">Klik WA</th>
+                      <th className="py-2 text-right font-semibold">Klik / kunjungan</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {traffic.by_source.map((row) => (
+                      <tr key={row.source} className="border-b border-card-line last:border-b-0">
+                        <td className="py-2.5 pr-3 font-semibold text-ink">{row.label}</td>
+                        <td className="py-2.5 pr-3 text-right text-ink">{row.visits}</td>
+                        <td className="py-2.5 pr-3 text-right text-ink">{row.wa_clicks}</td>
+                        <td className="py-2.5 text-right font-semibold text-ink">
+                          {formatPercentId(row.clicks_per_visit)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="space-y-2 rounded-2xl border border-card-line bg-surface p-4 shadow-card">
+              <h3 className="text-sm font-bold text-ink">Pemakaian saringan katalog (30 hari terakhir)</h3>
+              <dl className="divide-y divide-card-line text-sm">
+                {traffic.filter_usage.map((item) => (
+                  <div
+                    key={item.key}
+                    className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0"
+                  >
+                    <dt className="text-ink-2">{item.label}</dt>
+                    <dd className="text-right font-bold text-ink tabular-nums">{item.count}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+
+            <p
+              role="note"
+              className="rounded-2xl border border-card-line bg-surface p-4 text-[13px] text-ink-2 shadow-card"
+            >
+              {INDICATOR_TRAFFIC_DISCLAIMER}
+            </p>
+          </section>
+
+          {/* Bagian 3: Aktivitas chatbot 30 hari */}
+          <section aria-labelledby="chatbot-indicators-title" className="space-y-4">
+            <div>
+              <h2 id="chatbot-indicators-title" className="text-[18px] leading-[26px] font-semibold text-ink">
+                {INDICATOR_CHATBOT_TITLE}
+              </h2>
+              {chat.period?.label && <p className="text-[13px] text-ink-3">{chat.period.label}</p>}
+            </div>
+
+            {chat.total_questions === 0 ? (
+              <div className="space-y-2 rounded-2xl border border-card-line bg-surface p-4 shadow-card">
+                <p className="text-sm font-semibold text-ink">
+                  Belum ada pertanyaan chatbot pada periode ini.
+                </p>
+                <p className="text-[13px] text-ink-2">{INDICATOR_CHATBOT_PRIVACY_NOTE}</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1 rounded-2xl border border-card-line bg-surface p-4 shadow-card">
+                    <p className="text-xs font-semibold text-ink-3">Terjawab langsung</p>
+                    <p className="text-xl font-bold text-primary tabular-nums">
+                      {formatPercentId(chat.answered_rate)}
+                    </p>
+                    <p className="text-xs text-ink-2">
+                      {chat.answered_count} dari {chat.total_questions} pertanyaan
+                    </p>
+                  </div>
+                  <div className="space-y-1 rounded-2xl border border-card-line bg-surface p-4 shadow-card">
+                    <p className="text-xs font-semibold text-ink-3">Fallback / dialihkan</p>
+                    <p className="text-xl font-bold text-ink tabular-nums">
+                      {formatPercentId(chat.fallback_rate)}
+                    </p>
+                    <p className="text-xs text-ink-2">
+                      {chat.fallback_count} dari {chat.total_questions} pertanyaan
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-card-line bg-surface p-4 shadow-card">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm tabular-nums">
+                      <thead>
+                        <tr className="border-b border-card-line text-xs text-ink-3">
+                          <th className="py-2 pr-3 font-semibold">Kategori pertanyaan (intent)</th>
+                          <th className="py-2 text-right font-semibold">Jumlah</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {chat.by_intent.map((row) => (
+                          <tr key={row.intent} className="border-b border-card-line last:border-b-0">
+                            <td className="py-2 pr-3 font-medium text-ink">{row.label}</td>
+                            <td className="py-2 text-right font-bold text-ink">{row.count}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className="mt-3 text-xs text-ink-3">{INDICATOR_CHATBOT_PRIVACY_NOTE}</p>
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* Bagian 4: Unduh CSV */}
+          <section aria-labelledby="download-title" className="space-y-3">
+            <h2 id="download-title" className="text-[18px] leading-[26px] font-semibold text-ink">
+              {INDICATOR_DOWNLOAD_TITLE}
+            </h2>
+            <div className="space-y-3 rounded-2xl border border-card-line bg-surface p-4 shadow-card">
+              <p className="text-[13px] text-ink-2">{INDICATOR_CSV_PRIVACY_NOTE}</p>
+              {downloadError && (
+                <p role="alert" className="text-xs font-semibold text-error-ink">
+                  {downloadError}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  disabled={Boolean(downloading)}
+                  onClick={() => handleDownloadCsv('status')}
+                  className={buttonClass({ variant: 'outline', size: 'md' })}
+                >
+                  <DownloadIcon className="h-4 w-4" />
+                  <span>
+                    {downloading === 'status' ? 'Mengunduh…' : 'Unduh riwayat status (CSV)'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  disabled={Boolean(downloading)}
+                  onClick={() => handleDownloadCsv('harian')}
+                  className={buttonClass({ variant: 'outline', size: 'md' })}
+                >
+                  <DownloadIcon className="h-4 w-4" />
+                  <span>
+                    {downloading === 'harian' ? 'Mengunduh…' : 'Unduh rekap harian (CSV)'}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </section>
+        </>
+      )}
+    </main>
+  );
+}
