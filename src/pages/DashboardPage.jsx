@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useOutletContext } from 'react-router-dom';
+import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
 import {
   Loader2,
   AlertCircle,
@@ -22,6 +22,8 @@ import { getAdminProperty, getAdminRooms, getAdminSummary } from '../api/admin';
 import { getPopularRooms } from '../services/api';
 import { getAdminErrorMessage } from '../utils/adminError';
 import { getUnconfirmedReasons } from '../utils/summarizeRooms';
+import { getDashboardDemoData } from '../utils/panelDemo';
+import DemoBanner from '../components/panel/DemoBanner';
 
 const STATUS_BADGE = {
   available: {
@@ -92,27 +94,33 @@ function isRoomConfirmed(room) {
 }
 
 export default function DashboardPage() {
+  const [searchParams] = useSearchParams();
+  const isDemo = searchParams.get('demo') === '1';
   const outletContext = useOutletContext() || {};
   const openShareModal = outletContext.openShareModal;
+  const demoData = useMemo(() => (isDemo ? getDashboardDemoData() : null), [isDemo]);
 
-  const [summary, setSummary] = useState(null);
-  const [unconfirmedRooms, setUnconfirmedRooms] = useState([]);
-  const [overdueAvailableRooms, setOverdueAvailableRooms] = useState([]);
-  const [waClicks30d, setWaClicks30d] = useState(null);
-  const [faqDraftCount, setFaqDraftCount] = useState(0);
-  const [rooms, setRooms] = useState([]);
-  const [property, setProperty] = useState(null);
-  const [popularRooms, setPopularRooms] = useState([]);
-  const [popularMeta, setPopularMeta] = useState(null);
-  const [computedAt, setComputedAt] = useState(null);
+  const [liveState, setLiveState] = useState({
+    summary: null,
+    unconfirmedRooms: [],
+    overdueAvailableRooms: [],
+    waClicks30d: null,
+    faqDraftCount: 0,
+    rooms: [],
+    property: null,
+    popularRooms: [],
+    popularMeta: null,
+    computedAt: null,
+    loading: true,
+    error: '',
+  });
   const [activeTab, setActiveTab] = useState('all');
   const [publishedHover, setPublishedHover] = useState(false);
   const [publishedPinned, setPublishedPinned] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [reloadToken, setReloadToken] = useState(0);
 
   useEffect(() => {
+    if (isDemo) return undefined;
     let active = true;
 
     async function loadDashboard() {
@@ -125,30 +133,33 @@ export default function DashboardPage() {
         ]);
 
         if (active) {
-          setSummary(summaryRes.summary);
-          setUnconfirmedRooms(summaryRes.unconfirmedRooms);
-          setOverdueAvailableRooms(summaryRes.overdueAvailableRooms || []);
-          setWaClicks30d(summaryRes.waClicks30d || null);
-          setFaqDraftCount(summaryRes.faqDraftCount || 0);
-          setRooms(Array.isArray(roomsData) ? roomsData : []);
-          setProperty(propertyData);
           const popList = Array.isArray(popularRes?.rooms)
             ? popularRes.rooms
             : Array.isArray(popularRes?.data)
               ? popularRes.data
               : [];
-          setPopularRooms(popList);
-          setPopularMeta(popularRes?.meta ?? null);
-          setComputedAt(new Date().toISOString());
-          setError('');
+          setLiveState({
+            summary: summaryRes.summary,
+            unconfirmedRooms: summaryRes.unconfirmedRooms,
+            overdueAvailableRooms: summaryRes.overdueAvailableRooms || [],
+            waClicks30d: summaryRes.waClicks30d || null,
+            faqDraftCount: summaryRes.faqDraftCount || 0,
+            rooms: Array.isArray(roomsData) ? roomsData : [],
+            property: propertyData,
+            popularRooms: popList,
+            popularMeta: popularRes?.meta ?? null,
+            computedAt: new Date().toISOString(),
+            loading: false,
+            error: '',
+          });
         }
       } catch (err) {
         if (active) {
-          setError(getAdminErrorMessage(err, 'Gagal memuat ringkasan kamar.'));
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
+          setLiveState((prev) => ({
+            ...prev,
+            loading: false,
+            error: getAdminErrorMessage(err, 'Gagal memuat ringkasan kamar.'),
+          }));
         }
       }
     }
@@ -157,11 +168,25 @@ export default function DashboardPage() {
     return () => {
       active = false;
     };
-  }, [reloadToken]);
+  }, [reloadToken, isDemo]);
+
+  const summary = isDemo ? demoData.summary : liveState.summary;
+  const unconfirmedRooms = isDemo ? demoData.unconfirmedRooms : liveState.unconfirmedRooms;
+  const overdueAvailableRooms = isDemo
+    ? demoData.overdueAvailableRooms
+    : liveState.overdueAvailableRooms;
+  const waClicks30d = isDemo ? demoData.waClicks30d : liveState.waClicks30d;
+  const faqDraftCount = isDemo ? demoData.faqDraftCount : liveState.faqDraftCount;
+  const rooms = isDemo ? demoData.rooms : liveState.rooms;
+  const property = isDemo ? demoData.property : liveState.property;
+  const popularRooms = isDemo ? demoData.popularRooms : liveState.popularRooms;
+  const popularMeta = isDemo ? demoData.popularMeta : liveState.popularMeta;
+  const computedAt = isDemo ? demoData.summary.last_updated : liveState.computedAt;
+  const loading = isDemo ? false : liveState.loading;
+  const error = isDemo ? '' : liveState.error;
 
   function handleRetry() {
-    setLoading(true);
-    setError('');
+    setLiveState((prev) => ({ ...prev, loading: true, error: '' }));
     setReloadToken((prev) => prev + 1);
   }
 
@@ -291,7 +316,8 @@ export default function DashboardPage() {
   const totalActive = summary?.total_active ?? 0;
 
   return (
-    <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
+    <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-5">
+      {isDemo && <DemoBanner returnTo="/admin" />}
       {/* Header Baris Atas */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -301,13 +327,23 @@ export default function DashboardPage() {
           <p className="text-sm text-[#475569] mt-0.5">Kamar yang tampil di katalog.</p>
         </div>
 
-        <Link
-          to="/admin/kamar?tambah=1"
-          className="inline-flex items-center justify-center gap-1.5 min-h-11 bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white text-sm font-bold px-4 py-2.5 rounded-xl transition-colors"
-        >
-          <Plus className="w-4 h-4" aria-hidden="true" />
-          <span>Tambah kamar</span>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {!isDemo && (
+            <Link
+              to="/admin?demo=1"
+              className="inline-flex items-center justify-center min-h-11 rounded-xl border border-control-line bg-surface px-3.5 py-2 text-sm font-semibold text-ink hover:bg-page transition-colors"
+            >
+              Lihat mode demo
+            </Link>
+          )}
+          <Link
+            to="/admin/kamar?tambah=1"
+            className="inline-flex items-center justify-center gap-1.5 min-h-11 bg-[#2563EB] hover:bg-[#1D4ED8] active:bg-[#1E40AF] text-white text-sm font-bold px-4 py-2.5 rounded-xl transition-colors"
+          >
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            <span>Tambah kamar</span>
+          </Link>
+        </div>
       </div>
 
       {loading ? (
