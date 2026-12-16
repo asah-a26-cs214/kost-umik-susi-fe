@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeRoom, getFacilityName, filterRooms } from './normalizeRoom.js';
+import {
+  normalizeRoom,
+  getFacilityName,
+  getRoomBathroomType,
+  filterRooms,
+} from './normalizeRoom.js';
 
 test('normalizeRoom mengubah format respons backend (facilities objek & tanpa cover_photo)', () => {
   const backendRoom = {
@@ -81,5 +86,70 @@ test('filterRooms menyaring berdasarkan status, ac, bangunan, dan rentang harga'
   assert.deepEqual(
     filterRooms(rooms, { ac: 'false' }).map((r) => r.code),
     ['B-01'],
+  );
+});
+
+test('getRoomBathroomType dan filterRooms membedakan kamar mandi dalam, luar eksplisit, operator lt/lte, dan harga kosong', () => {
+  const rooms = [
+    {
+      code: 'N-1',
+      house: 'depan',
+      status: 'available',
+      has_ac: false,
+      price_monthly: 950_000,
+      facilities: [{ id: 1, name: 'Kamar mandi dalam' }],
+    },
+    {
+      code: 'N-2',
+      house: 'depan',
+      status: 'available',
+      has_ac: true,
+      price_monthly: 1_000_000,
+      facilities: [{ id: 2, name: 'Kamar mandi dalam' }],
+    },
+    {
+      code: 'N-3',
+      house: 'belakang',
+      status: 'available',
+      has_ac: false,
+      price_monthly: 875_000,
+      facilities: [{ id: 3, name: 'Kamar mandi luar' }],
+    },
+    {
+      code: 'N-4',
+      house: 'belakang',
+      status: 'available',
+      has_ac: false,
+      price_monthly: 600_000,
+      facilities: [{ id: 4, name: 'Kasur' }],
+    },
+    {
+      code: 'N-5',
+      house: 'depan',
+      status: 'available',
+      has_ac: false,
+      price_monthly: null,
+      facilities: [{ id: 5, name: 'Kamar mandi dalam' }],
+    },
+  ];
+
+  assert.equal(getRoomBathroomType(rooms[0]), 'inside');
+  assert.equal(getRoomBathroomType(rooms[2]), 'outside');
+  assert.equal(getRoomBathroomType(rooms[3]), null);
+
+  // "di bawah 1 juta" (lt): hanya < 1.000.000, harga kosong tidak ikut
+  assert.deepEqual(
+    filterRooms(rooms, { bathroom: 'inside', max_price: 1_000_000, price_operator: 'lt' }).map((r) => r.code),
+    ['N-1'],
+  );
+  // "maksimal 1 juta" (lte): <= 1.000.000 ikut cocok, harga kosong tetap tidak ikut
+  assert.deepEqual(
+    filterRooms(rooms, { bathroom: 'inside', max_price: 1_000_000, price_operator: 'lte' }).map((r) => r.code),
+    ['N-1', 'N-2'],
+  );
+  // Kamar mandi luar hanya cocok bila tercatat eksplisit (N-4 tidak ikut)
+  assert.deepEqual(
+    filterRooms(rooms, { bathroom: 'outside' }).map((r) => r.code),
+    ['N-3'],
   );
 });

@@ -39,6 +39,7 @@ export function resolveTrafficSource(
 export function extractAppliedFilterKeys(filters = {}) {
   const keys = [];
   if (filters.ac === 'true' || filters.ac === 'false') keys.push('ac');
+  if (filters.bathroom === 'inside') keys.push('kmd');
   if (filters.house === 'depan' || filters.house === 'belakang') keys.push('rumah');
   if (filters.onlyAvailable) keys.push('tersedia');
   return keys;

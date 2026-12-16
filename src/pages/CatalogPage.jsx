@@ -11,6 +11,13 @@ import {
   extractAppliedFilterKeys,
   resolveTrafficSource,
 } from '../utils/trafficAttribution';
+import {
+  EMPTY_CATALOG_FILTERS,
+  buildActiveFilterChips,
+  buildCatalogFilterSearchParams,
+  hasActiveCatalogFilter,
+  parseCatalogFilterParams,
+} from '../utils/catalogSearch';
 import { filterRooms } from '../utils/normalizeRoom';
 import {
   pickHomeHighlights,
@@ -26,6 +33,7 @@ import {
 import { requestOpenChatbot } from '../utils/chatOpenRequest';
 import PublicHeader from '../components/PublicHeader';
 import PublicFooter from '../components/PublicFooter';
+import CatalogSearch from '../components/CatalogSearch';
 import RoomCard from '../components/RoomCard';
 import LocationSection from '../components/LocationSection';
 import InlineShareSection from '../components/InlineShareSection';
@@ -35,6 +43,7 @@ import PanelTitle from '../components/ui/PanelTitle';
 import { ACCENT_ON_PRIMARY_PILL, buttonClass } from '../components/ui/buttonClass';
 import {
   BanknoteIcon,
+  BathIcon,
   BoltIcon,
   CheckIcon,
   ChevronDownIcon,
@@ -49,6 +58,7 @@ import {
   MessageIcon,
   PlusIcon,
   RotateIcon,
+  SearchIcon,
   ShieldIcon,
   SlidersIcon,
   SnowflakeIcon,
@@ -57,13 +67,6 @@ import {
 } from '../components/ui/Icons';
 
 const ChatbotWidget = lazy(() => import('../components/ChatbotWidget'));
-
-const INITIAL_FORM_FILTERS = {
-  ac: '',
-  house: '',
-  max_price: '',
-  onlyAvailable: true,
-};
 
 const HIGHLIGHTS = [
   {
@@ -182,8 +185,23 @@ function roomsInfoCountText(occupiedCount, unconfirmedCount) {
 }
 
 export default function CatalogPage() {
-  const [searchParams] = useSearchParams();
-  const forceAvailableParam = searchParams.get('tersedia') === '1';
+  const [searchParams, setSearchParams] = useSearchParams();
+  const appliedFilters = useMemo(() => parseCatalogFilterParams(searchParams), [searchParams]);
+  const filterKey = useMemo(
+    () => buildCatalogFilterSearchParams(appliedFilters).toString(),
+    [appliedFilters],
+  );
+  const [draftState, setDraftState] = useState(null);
+  const formFilters =
+    draftState && draftState.key === filterKey ? draftState.values : appliedFilters;
+
+  const updateFormFilters = (updater) => {
+    setDraftState((prev) => {
+      const base = prev && prev.key === filterKey ? prev.values : appliedFilters;
+      return { key: filterKey, values: updater(base) };
+    });
+  };
+
   const [allRooms, setAllRooms] = useState([]);
   const [popularRooms, setPopularRooms] = useState([]);
   const [popularMeta, setPopularMeta] = useState(null);
@@ -192,8 +210,6 @@ export default function CatalogPage() {
   const [publicFaqs, setPublicFaqs] = useState([]);
   const [faqsFailed, setFaqsFailed] = useState(false);
   const [property, setProperty] = useState(undefined);
-  const [formFilters, setFormFilters] = useState(INITIAL_FORM_FILTERS);
-  const [appliedFilters, setAppliedFilters] = useState(INITIAL_FORM_FILTERS);
   const [reloadToken, setReloadToken] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -264,10 +280,6 @@ export default function CatalogPage() {
           const list = Array.isArray(data) ? data : [];
           setAllRooms(list);
           setError('');
-          if (list.length > 0 && !forceAvailableParam && !list.some((r) => r.status === 'available')) {
-            setFormFilters((prev) => ({ ...prev, onlyAvailable: false }));
-            setAppliedFilters((prev) => ({ ...prev, onlyAvailable: false }));
-          }
         }
       } catch {
         if (active) {
@@ -284,7 +296,7 @@ export default function CatalogPage() {
     return () => {
       active = false;
     };
-  }, [reloadToken, forceAvailableParam]);
+  }, [reloadToken]);
 
   const availableCount = useMemo(
     () => allRooms.filter((r) => r.status === 'available').length,
@@ -308,14 +320,24 @@ export default function CatalogPage() {
     return prices.length > 0 ? Math.min(...prices) : null;
   }, [allRooms]);
 
+  const hasActiveFilter = useMemo(
+    () => hasActiveCatalogFilter(appliedFilters),
+    [appliedFilters],
+  );
+
   const displayedRooms = useMemo(() => {
+    if (!hasActiveFilter) {
+      return allRooms.filter((r) => r.status === 'available');
+    }
     return filterRooms(allRooms, {
       ac: appliedFilters.ac,
       house: appliedFilters.house,
+      bathroom: appliedFilters.bathroom,
       max_price: appliedFilters.max_price,
+      price_operator: appliedFilters.price_operator,
       status: appliedFilters.onlyAvailable ? 'available' : '',
     });
-  }, [allRooms, appliedFilters]);
+  }, [allRooms, appliedFilters, hasActiveFilter]);
 
   const statusGroups = useMemo(() => {
     const front = allRooms.filter((r) => r.house === 'depan');
@@ -328,26 +350,11 @@ export default function CatalogPage() {
     ].filter((g) => g.rooms.length > 0);
   }, [allRooms]);
 
-  const hasCustomFilters = Boolean(
-    appliedFilters.ac || appliedFilters.house || appliedFilters.max_price,
+  const activeFilterChips = useMemo(
+    () => buildActiveFilterChips(appliedFilters),
+    [appliedFilters],
   );
-  const activeFilterChips = useMemo(() => {
-    const chips = [];
-    if (appliedFilters.ac === 'true') chips.push({ key: 'ac', label: 'AC' });
-    if (appliedFilters.ac === 'false') chips.push({ key: 'ac', label: 'Non-AC' });
-    if (appliedFilters.house === 'depan') chips.push({ key: 'house', label: 'Rumah depan' });
-    if (appliedFilters.house === 'belakang') chips.push({ key: 'house', label: 'Rumah belakang' });
-    if (appliedFilters.max_price) {
-      chips.push({
-        key: 'max_price',
-        label: `Maks. ${formatRupiahCompact(appliedFilters.max_price)}`,
-      });
-    }
-    if (!appliedFilters.onlyAvailable && availableCount > 0) {
-      chips.push({ key: 'onlyAvailable', label: 'Semua status' });
-    }
-    return chips;
-  }, [appliedFilters, availableCount]);
+  const hasBudgetFilter = Boolean(appliedFilters.max_price);
 
   const propertyName = property?.name || 'Kost Umik Susi';
   const hasPublicFaqs = !faqsFailed && publicFaqs.length > 0;
@@ -376,33 +383,47 @@ export default function CatalogPage() {
     `Halo pengelola ${propertyName}, saya ingin menanyakan jadwal survei kamar.`,
   );
 
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    setAppliedFilters({ ...formFilters });
-    const filterKeys = extractAppliedFilterKeys(formFilters);
+  const applyCatalogFilters = (nextFilters, { scrollToRooms = true } = {}) => {
+    setDraftState(null);
+    setSearchParams(buildCatalogFilterSearchParams(nextFilters, searchParams));
+    const filterKeys = extractAppliedFilterKeys(nextFilters);
     if (filterKeys.length > 0) {
       trackCatalogVisit({ source: resolveTrafficSource(), page: null, filters: filterKeys });
     }
-    const target = document.getElementById('kamar');
-    if (target) {
-      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+    if (scrollToRooms) {
+      const target = document.getElementById('kamar');
+      if (target) {
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+      }
     }
   };
 
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    applyCatalogFilters({
+      ...formFilters,
+      max_price: appliedFilters.max_price,
+      price_operator: appliedFilters.price_operator,
+    });
+  };
+
+  const handleSentenceSearch = (nextFilters) => {
+    applyCatalogFilters(nextFilters);
+  };
+
   const handleResetFilters = () => {
-    const reset = { ac: '', house: '', max_price: '', onlyAvailable: availableCount > 0 };
-    setFormFilters(reset);
-    setAppliedFilters(reset);
+    applyCatalogFilters(EMPTY_CATALOG_FILTERS, { scrollToRooms: false });
   };
 
   const handleRemoveChip = (key) => {
-    const patch =
-      key === 'onlyAvailable'
-        ? { onlyAvailable: true }
-        : { [key]: '' };
-    setFormFilters((prev) => ({ ...prev, ...patch }));
-    setAppliedFilters((prev) => ({ ...prev, ...patch }));
+    const nextFilters =
+      key === 'max_price'
+        ? { ...appliedFilters, max_price: '', price_operator: 'lte' }
+        : key === 'onlyAvailable'
+          ? { ...appliedFilters, onlyAvailable: false }
+          : { ...appliedFilters, [key]: '' };
+    applyCatalogFilters(nextFilters, { scrollToRooms: false });
   };
 
   const handleRetry = () => {
@@ -411,17 +432,18 @@ export default function CatalogPage() {
     setReloadToken((prev) => prev + 1);
   };
 
-  const showZeroAvailableState = !loading && !error && !hasCustomFilters && allRooms.length > 0 && availableCount === 0;
+  const showZeroAvailableState =
+    !loading && !error && !hasActiveFilter && allRooms.length > 0 && availableCount === 0;
   const showSideInfoCard =
-    !loading && !error && !hasCustomFilters && availableCount === 1 && (occupiedCount > 0 || unconfirmedCount > 0);
-  const roomSectionTitle = hasCustomFilters
-    ? 'Hasil saringan'
-    : appliedFilters.onlyAvailable
-      ? 'Kamar tersedia'
-      : 'Semua kamar';
+    !loading &&
+    !error &&
+    !hasActiveFilter &&
+    availableCount === 1 &&
+    (occupiedCount > 0 || unconfirmedCount > 0);
+  const roomSectionTitle = hasActiveFilter ? 'Hasil saringan' : 'Kamar tersedia';
 
   const mobileSummaryLabel =
-    activeFilterChips.length > 0 ? `Cari kamar · ${activeFilterChips.length}` : 'Cari kamar';
+    activeFilterChips.length > 0 ? `Pilih saringan · ${activeFilterChips.length}` : 'Pilih saringan';
 
   return (
     <div data-theme="public" className="flex min-h-screen flex-col bg-page text-ink">
@@ -549,135 +571,134 @@ export default function CatalogPage() {
             </div>
           </div>
 
-          {/* Kartu Cari Kamar (menumpang di bawah banner) */}
+          {/* Kartu Cari Kamar (menumpang di bawah banner): Cari dengan kalimat + Pilih saringan */}
           <div
             id="catalog-search-card"
-            className="relative z-20 mx-0 -mt-10 rounded-[20px] border border-card-line bg-surface p-4 shadow-card md:mx-4 lg:mx-8 lg:-mt-14 lg:p-5"
+            data-testid="catalog-search-card"
+            className="relative z-20 mx-0 -mt-10 space-y-4 rounded-[20px] border border-card-line bg-surface p-4 shadow-card md:mx-4 lg:mx-8 lg:-mt-14 lg:p-6"
           >
-            <h2 className="sr-only">Cari kamar</h2>
+            <CatalogSearch onApplyFilters={handleSentenceSearch} />
 
-            <details className="filter-details group" open={!hasCustomFilters}>
-              <summary
-                data-testid="mobile-filter-toggle"
-                className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-control-line bg-surface px-3 text-[14px] leading-5 font-semibold text-ink transition-colors hover:border-primary md:hidden [&::-webkit-details-marker]:hidden"
-              >
-                <span className="inline-flex items-center gap-2">
-                  <SlidersIcon className="h-4 w-4 shrink-0 text-primary-strong" />
-                  <span>{mobileSummaryLabel}</span>
-                </span>
-                <ChevronDownIcon className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
-              </summary>
+            <div className="border-t border-card-line pt-4">
+              <details className="filter-details group">
+                <summary
+                  data-testid="mobile-filter-toggle"
+                  className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl border border-control-line bg-surface px-3 text-[14px] leading-5 font-semibold text-ink transition-colors hover:border-primary md:hidden [&::-webkit-details-marker]:hidden"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <SlidersIcon className="h-4 w-4 shrink-0 text-primary-strong" />
+                    <span>{mobileSummaryLabel}</span>
+                  </span>
+                  <ChevronDownIcon className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+                </summary>
 
-              <form
-                onSubmit={handleSearchSubmit}
-                aria-label="Saringan kamar"
-                data-testid="room-filter-form"
-                className="mt-3 md:mt-0 md:grid md:grid-cols-3 md:items-center md:gap-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto_auto]"
-              >
-                <div className="space-y-2.5 md:contents">
-                  <SelectRow
-                    id="filter-ac"
-                    label="Pendingin"
-                    Icon={SnowflakeIcon}
-                    value={formFilters.ac}
-                    onChange={(val) => setFormFilters((prev) => ({ ...prev, ac: val }))}
-                    options={[
-                      { value: '', label: 'Semua' },
-                      { value: 'true', label: 'AC' },
-                      { value: 'false', label: 'Non-AC' },
-                    ]}
-                  />
-                  <SelectRow
-                    id="filter-house"
-                    label="Rumah"
-                    Icon={HousesIcon}
-                    value={formFilters.house}
-                    onChange={(val) => setFormFilters((prev) => ({ ...prev, house: val }))}
-                    options={[
-                      { value: '', label: 'Semua' },
-                      { value: 'depan', label: 'Rumah depan' },
-                      { value: 'belakang', label: 'Rumah belakang' },
-                    ]}
-                  />
-                  <SelectRow
-                    id="filter-price"
-                    label="Harga maksimal"
-                    Icon={BanknoteIcon}
-                    value={formFilters.max_price}
-                    onChange={(val) => setFormFilters((prev) => ({ ...prev, max_price: val }))}
-                    options={[
-                      { value: '', label: 'Semua' },
-                      { value: '600000', label: 'Maks. Rp600.000' },
-                      { value: '750000', label: 'Maks. Rp750.000' },
-                      { value: '850000', label: 'Maks. Rp850.000' },
-                      { value: '1000000', label: 'Maks. Rp1.000.000' },
-                    ]}
-                  />
+                <form
+                  onSubmit={handleSearchSubmit}
+                  aria-label="Pilih saringan"
+                  data-testid="room-filter-form"
+                  className="mt-3 md:mt-0 md:grid md:grid-cols-3 md:items-center md:gap-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto_auto]"
+                >
+                  <h2 className="hidden text-[15px] leading-[22px] font-semibold text-ink md:col-span-full md:block">
+                    Pilih saringan
+                  </h2>
 
-                  <label
-                    htmlFor="filter-only-available"
-                    className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-control-line bg-surface px-3 text-[13px] leading-[18px] font-medium text-ink transition-colors hover:border-primary"
-                  >
-                    <input
-                      id="filter-only-available"
-                      type="checkbox"
-                      checked={formFilters.onlyAvailable}
-                      onChange={(e) =>
-                        setFormFilters((prev) => ({ ...prev, onlyAvailable: e.target.checked }))
-                      }
-                      className="h-5 w-5 shrink-0 accent-primary"
+                  <div className="space-y-2.5 md:contents">
+                    <SelectRow
+                      id="filter-ac"
+                      label="Pendingin"
+                      Icon={SnowflakeIcon}
+                      value={formFilters.ac}
+                      onChange={(val) => updateFormFilters((prev) => ({ ...prev, ac: val }))}
+                      options={[
+                        { value: '', label: 'Semua' },
+                        { value: 'true', label: 'AC' },
+                        { value: 'false', label: 'Non-AC' },
+                      ]}
                     />
-                    <span className="whitespace-nowrap">Hanya yang tersedia</span>
-                  </label>
-                </div>
+                    <SelectRow
+                      id="filter-house"
+                      label="Rumah"
+                      Icon={HousesIcon}
+                      value={formFilters.house}
+                      onChange={(val) => updateFormFilters((prev) => ({ ...prev, house: val }))}
+                      options={[
+                        { value: '', label: 'Semua' },
+                        { value: 'depan', label: 'Rumah depan' },
+                        { value: 'belakang', label: 'Rumah belakang' },
+                      ]}
+                    />
+                    <SelectRow
+                      id="filter-bathroom"
+                      label="Kamar mandi"
+                      Icon={BathIcon}
+                      value={formFilters.bathroom}
+                      onChange={(val) => updateFormFilters((prev) => ({ ...prev, bathroom: val }))}
+                      options={[
+                        { value: '', label: 'Semua' },
+                        { value: 'inside', label: 'Kamar mandi dalam' },
+                        { value: 'outside', label: 'Kamar mandi luar' },
+                      ]}
+                    />
 
-                <div className="mt-4 flex flex-wrap items-center gap-2 md:col-span-2 md:mt-0 md:justify-end lg:col-span-1 lg:flex-nowrap">
-                  {(hasCustomFilters || (!appliedFilters.onlyAvailable && availableCount > 0)) && (
-                    <button
-                      type="button"
-                      onClick={handleResetFilters}
-                      className={buttonClass({ variant: 'soft', size: 'md' })}
+                    <label
+                      htmlFor="filter-only-available"
+                      className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-control-line bg-surface px-3 text-[13px] leading-[18px] font-medium text-ink transition-colors hover:border-primary"
                     >
-                      Reset
-                    </button>
-                  )}
-                  <button
-                    type="submit"
-                    className={`${buttonClass({ variant: 'outline', size: 'lg' })} w-full md:w-auto lg:hidden ${
-                      hasCustomFilters ? 'flex-1 md:flex-none' : ''
-                    }`}
-                  >
-                    Cari kamar
-                  </button>
-                  <button
-                    type="submit"
-                    className={`hidden lg:inline-flex ${buttonClass({ variant: 'primary', size: 'lg' })} shadow-front`}
-                  >
-                    Cari kamar
-                  </button>
-                </div>
-              </form>
-            </details>
+                      <input
+                        id="filter-only-available"
+                        type="checkbox"
+                        checked={formFilters.onlyAvailable}
+                        onChange={(e) =>
+                          updateFormFilters((prev) => ({ ...prev, onlyAvailable: e.target.checked }))
+                        }
+                        className="h-5 w-5 shrink-0 accent-primary"
+                      />
+                      <span className="whitespace-nowrap">Hanya yang tersedia</span>
+                    </label>
+                  </div>
 
-            {activeFilterChips.length > 0 && (
-              <div
-                data-testid="active-filter-chips"
-                className="motion-trail mt-3 flex flex-wrap gap-2 md:hidden"
-              >
-                {activeFilterChips.map((chip) => (
-                  <button
-                    key={chip.key}
-                    type="button"
-                    onClick={() => handleRemoveChip(chip.key)}
-                    aria-label={`Hapus saringan ${chip.label}`}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary-soft px-3.5 text-[13px] leading-[18px] font-medium text-primary-strong hover:underline"
-                  >
-                    <span>{chip.label}</span>
-                    <CloseIcon className="h-3.5 w-3.5 shrink-0" />
-                  </button>
-                ))}
-              </div>
-            )}
+                  <div className="mt-4 flex flex-wrap items-center gap-2 md:col-span-2 md:mt-0 md:justify-end lg:col-span-1 lg:flex-nowrap">
+                    {hasActiveFilter && (
+                      <button
+                        type="button"
+                        onClick={handleResetFilters}
+                        className={buttonClass({ variant: 'soft', size: 'md' })}
+                      >
+                        Reset
+                      </button>
+                    )}
+                    <button
+                      type="submit"
+                      className={`${buttonClass({ variant: 'outline', size: 'lg' })} w-full md:w-auto ${
+                        hasActiveFilter ? 'flex-1 md:flex-none' : ''
+                      }`}
+                    >
+                      Cari kamar
+                    </button>
+                  </div>
+                </form>
+              </details>
+
+              {activeFilterChips.length > 0 && (
+                <div
+                  data-testid="active-filter-chips"
+                  className="motion-trail mt-3 flex flex-wrap gap-2 md:hidden"
+                >
+                  {activeFilterChips.map((chip) => (
+                    <button
+                      key={chip.key}
+                      type="button"
+                      onClick={() => handleRemoveChip(chip.key)}
+                      aria-label={`Hapus saringan ${chip.label}`}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-primary-soft px-3.5 text-[13px] leading-[18px] font-medium text-primary-strong hover:underline"
+                    >
+                      <span>{chip.label}</span>
+                      <CloseIcon className="h-3.5 w-3.5 shrink-0" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </section>
 
@@ -755,14 +776,23 @@ export default function CatalogPage() {
                     </h2>
 
                     {!loading && !error && (
-                      <p className="text-[14px] leading-5 text-ink-2">
-                        Menampilkan {displayedRooms.length} dari {allRooms.length} kamar
+                      <p data-testid="filter-result-count" className="text-[13px] leading-5 text-ink-3">
+                        {hasActiveFilter
+                          ? `Menampilkan ${displayedRooms.length} dari ${allRooms.length} kamar.`
+                          : `Menampilkan ${displayedRooms.length} kamar.`}
+                      </p>
+                    )}
+
+                    {!loading && !error && hasActiveFilter && (
+                      <p data-testid="catalog-criteria" className="text-[14px] leading-6 text-ink-2">
+                        {activeFilterChips.map((chip) => chip.label).join(' · ')}
+                        {!appliedFilters.onlyAvailable && ' · Semua status'}
                       </p>
                     )}
 
                     {!loading && !error && allRooms.length > 0 && (
                       <div className="flex flex-wrap items-center gap-4 pt-1">
-                        {!hasCustomFilters ? (
+                        {!hasActiveFilter ? (
                           <a
                             href="#status-kamar"
                             className="inline-flex min-h-11 items-center text-[14px] leading-5 font-semibold text-primary-strong underline underline-offset-4 hover:decoration-2"
@@ -770,14 +800,26 @@ export default function CatalogPage() {
                             Lihat semua {allRooms.length} kamar
                           </a>
                         ) : (
-                          <button
-                            type="button"
-                            onClick={handleResetFilters}
-                            className="inline-flex min-h-11 items-center gap-1.5 text-[14px] leading-5 font-semibold text-primary-strong underline underline-offset-4 hover:decoration-2"
-                          >
-                            <RotateIcon className="h-4 w-4 shrink-0" />
-                            <span>Reset saringan</span>
-                          </button>
+                          <>
+                            {hasBudgetFilter && (
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveChip('max_price')}
+                                data-testid="remove-budget-filter"
+                                className="inline-flex min-h-11 items-center text-[14px] leading-5 font-semibold text-primary-strong underline underline-offset-4 hover:decoration-2"
+                              >
+                                Hapus batas harga
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={handleResetFilters}
+                              className="inline-flex min-h-11 items-center gap-1.5 text-[14px] leading-5 font-semibold text-primary-strong underline underline-offset-4 hover:decoration-2"
+                            >
+                              <RotateIcon className="h-4 w-4 shrink-0" />
+                              <span>Reset saringan</span>
+                            </button>
+                          </>
                         )}
                       </div>
                     )}
@@ -837,39 +879,52 @@ export default function CatalogPage() {
                       </button>
                     </div>
                   ) : displayedRooms.length === 0 ? (
-                    <div className="space-y-4 rounded-[20px] border border-card-line bg-surface p-6 text-center shadow-card">
+                    <div
+                      data-testid="filter-empty"
+                      className="space-y-3 rounded-[20px] border border-card-line bg-surface p-5 text-ink shadow-card"
+                    >
                       <span
                         aria-hidden="true"
-                        className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary-strong"
+                        className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-soft text-primary-strong"
                       >
-                        <InfoIcon className="h-6 w-6" />
+                        <SearchIcon className="h-5 w-5" />
                       </span>
                       <div className="space-y-1">
-                        <h3 className="text-[18px] leading-[26px] font-semibold text-ink">
-                          {hasCustomFilters || appliedFilters.onlyAvailable
-                            ? 'Belum ada kamar yang cocok dengan saringan ini'
-                            : 'Belum ada kamar di katalog'}
+                        <h3 className="text-[16px] leading-6 font-semibold text-ink">
+                          {hasActiveFilter
+                            ? 'Tidak ada kamar yang cocok'
+                            : 'Belum ada kamar yang bisa ditampilkan'}
                         </h3>
-                        <p className="mx-auto max-w-[56ch] text-[15px] leading-6 text-ink-2">
-                          {hasCustomFilters || appliedFilters.onlyAvailable
-                            ? 'Ubah pilihan saringan atau lihat semua kamar untuk membandingkan tipe yang ada.'
+                        <p className="max-w-[56ch] text-[13px] leading-5 text-ink-2">
+                          {hasActiveFilter
+                            ? 'Coba hapus salah satu saringan atau lihat semua kamar.'
                             : 'Hubungi pengelola lewat WhatsApp untuk menanyakan ketersediaan terbaru.'}
                         </p>
                       </div>
-                      {(hasCustomFilters || appliedFilters.onlyAvailable) && allRooms.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={handleResetFilters}
-                          className={buttonClass({ variant: 'outline', size: 'md' })}
-                        >
-                          <RotateIcon className="h-4 w-4 shrink-0" />
-                          <span>Reset saringan</span>
-                        </button>
+                      {hasActiveFilter && allRooms.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          {hasBudgetFilter && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveChip('max_price')}
+                              className={buttonClass({ variant: 'outline', size: 'md' })}
+                            >
+                              Hapus batas harga
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={handleResetFilters}
+                            className={buttonClass({ variant: 'soft', size: 'md' })}
+                          >
+                            Reset
+                          </button>
+                        </div>
                       )}
                     </div>
                   ) : (
                     <div
-                      data-filtered={hasCustomFilters ? 'true' : undefined}
+                      data-filtered={hasActiveFilter ? 'true' : undefined}
                       className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-1"
                     >
                       {displayedRooms.map((room, idx) => (
