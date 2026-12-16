@@ -52,7 +52,7 @@ async function request(path, options = {}) {
   return json?.data ?? null;
 }
 
-// GET /api/admin/summary -> { data: { total_active, available, occupied, unconfirmed, last_updated }, unconfirmed_rooms }
+// GET /api/admin/summary -> { data, unconfirmed_rooms, overdue_available_rooms, wa_clicks_30d, faq_draft_count }
 export async function getAdminSummary() {
   const json = await requestRaw('/api/admin/summary');
   return {
@@ -64,6 +64,11 @@ export async function getAdminSummary() {
       last_updated: null,
     },
     unconfirmedRooms: Array.isArray(json?.unconfirmed_rooms) ? json.unconfirmed_rooms : [],
+    overdueAvailableRooms: Array.isArray(json?.overdue_available_rooms)
+      ? json.overdue_available_rooms
+      : [],
+    waClicks30d: json?.wa_clicks_30d ?? null,
+    faqDraftCount: Number(json?.faq_draft_count ?? 0),
   };
 }
 
@@ -103,10 +108,14 @@ export function deleteAdminRoom(id) {
 }
 
 // PATCH /api/admin/rooms/:id/status
-export function updateRoomStatus(id, status) {
+export function updateRoomStatus(id, status, availableFrom = undefined) {
+  const body = { status };
+  if (availableFrom !== undefined) {
+    body.available_from = availableFrom;
+  }
   return request(`/api/admin/rooms/${id}/status`, {
     method: 'PATCH',
-    body: JSON.stringify({ status }),
+    body: JSON.stringify(body),
   });
 }
 
@@ -147,6 +156,34 @@ export function getAdminProperty() {
 export function updateAdminProperty(payload) {
   return request('/api/admin/property', {
     method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+// --- FAQ Biaya & Aturan (/api/admin/faqs) ---
+
+export async function getAdminFaqs() {
+  const data = await request('/api/admin/faqs');
+  return Array.isArray(data) ? data : [];
+}
+
+export function createAdminFaq(payload) {
+  return request('/api/admin/faqs', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateAdminFaq(id, payload) {
+  return request(`/api/admin/faqs/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateAdminFaqStatus(id, payload) {
+  return request(`/api/admin/faqs/${id}/status`, {
+    method: 'PATCH',
     body: JSON.stringify(payload),
   });
 }

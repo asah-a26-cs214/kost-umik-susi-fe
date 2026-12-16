@@ -1,6 +1,12 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { getPropertySettings, getRoomByCode, trackRoomEvent } from '../services/api';
+import {
+  getPropertySettings,
+  getPublicFaqs,
+  getRoomByCode,
+  getRooms,
+  trackRoomEvent,
+} from '../services/api';
 import { getFacilityName } from '../utils/normalizeRoom';
 import {
   ROOM_STATUS_LABELS,
@@ -10,10 +16,14 @@ import {
   houseLabel,
   normalizeStatus,
 } from '../utils/roomStatus';
+import { availableFromLongText, effectiveAvailableFrom } from '../utils/availableFrom';
+import { pickSimilarOrAvailableRooms } from '../utils/similarRooms';
+import { pickRoomKnowItems } from '../utils/faq';
 import { requestOpenChatbot } from '../utils/chatOpenRequest';
 import PublicHeader from '../components/PublicHeader';
 import PublicFooter from '../components/PublicFooter';
 import RoomGallery from '../components/RoomGallery';
+import RoomCard from '../components/RoomCard';
 import WhatsAppButton from '../components/WhatsAppButton';
 import LocationSection from '../components/LocationSection';
 import InlineShareSection from '../components/InlineShareSection';
@@ -23,8 +33,10 @@ import PanelTitle from '../components/ui/PanelTitle';
 import { buttonClass } from '../components/ui/buttonClass';
 import {
   ArrowLeftIcon,
+  BanknoteIcon,
   BathIcon,
   BedIcon,
+  BoltIcon,
   BotIcon,
   CheckIcon,
   HousesIcon,
@@ -34,6 +46,7 @@ import {
   RulerIcon,
   ShareIcon,
   SnowflakeIcon,
+  UserIcon,
 } from '../components/ui/Icons';
 
 const ChatbotWidget = lazy(() => import('../components/ChatbotWidget'));
@@ -64,6 +77,8 @@ export default function RoomDetailPage() {
   const { code } = useParams();
   const [room, setRoom] = useState(null);
   const [property, setProperty] = useState(null);
+  const [publicFaqs, setPublicFaqs] = useState([]);
+  const [catalogRooms, setCatalogRooms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadToken, setReloadToken] = useState(0);
@@ -83,10 +98,35 @@ export default function RoomDetailPage() {
       .catch(() => {
         if (active) setProperty(null);
       });
+    getPublicFaqs()
+      .then((list) => {
+        if (active) setPublicFaqs(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {
+        if (active) setPublicFaqs([]);
+      });
     return () => {
       active = false;
     };
   }, []);
+
+  // Baca daftar kamar hanya jika kamar saat ini tidak berstatus available (catalog-reach R4.7)
+  useEffect(() => {
+    if (!room || normalizeStatus(room.status) === 'available') {
+      return;
+    }
+    let active = true;
+    getRooms()
+      .then((list) => {
+        if (active) setCatalogRooms(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {
+        if (active) setCatalogRooms([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [room]);
 
   useEffect(() => {
     let active = true;
@@ -128,6 +168,19 @@ export default function RoomDetailPage() {
       document.title = prevTitle;
     };
   }, [room, property]);
+
+  const knowItems = useMemo(
+    () => pickRoomKnowItems(publicFaqs, property),
+    [publicFaqs, property],
+  );
+  const similarResult = useMemo(
+    () =>
+      room && normalizeStatus(room.status) !== 'available'
+        ? pickSimilarOrAvailableRooms(room, catalogRooms, 3)
+        : { mode: 'none', rooms: [] },
+    [room, catalogRooms],
+  );
+  const faqHref = publicFaqs.length > 0 ? '/biaya-dan-aturan' : '#biaya-aturan';
 
   if (loading) {
     return (
@@ -217,6 +270,8 @@ export default function RoomDetailPage() {
   const status = normalizeStatus(room.status);
   const unconfirmed = status === 'unconfirmed';
   const statusLabel = ROOM_STATUS_LABELS[status].toLowerCase();
+  const effectiveAvail = effectiveAvailableFrom(room.available_from, status);
+  const availLongText = effectiveAvail ? availableFromLongText(effectiveAvail) : null;
   const hasPrice = Number.isFinite(Number(room.price_monthly)) && Number(room.price_monthly) > 0;
   const formattedPrice = hasPrice ? formatRupiahCompact(room.price_monthly) : 'Harga belum dicatat';
   const formattedDate = formatLongWibDateTime(room.updated_at);
@@ -237,7 +292,7 @@ export default function RoomDetailPage() {
         Lewati ke isi utama
       </a>
 
-      <PublicHeader property={property} context="room" className="hidden lg:block" />
+      <PublicHeader property={property} context="room" faqHref={faqHref} className="hidden lg:block" />
 
       <main
         id="isi-utama"
@@ -365,6 +420,12 @@ export default function RoomDetailPage() {
                     )}
                   </p>
 
+                  {availLongText && (
+                    <p data-testid="available-from" className="text-[14px] leading-5 font-semibold text-ink">
+                      {availLongText}
+                    </p>
+                  )}
+
                   {unconfirmed && (
                     <p className="max-w-[60ch] text-[14px] leading-5 text-ink-2">
                       Tanyakan dulu ke pengelola apakah kamar ini masih kosong sebelum datang.
@@ -456,7 +517,7 @@ export default function RoomDetailPage() {
             <section
               aria-labelledby="facilities-title"
               data-motion-section=""
-              className="order-4 space-y-3 rounded-[20px] border border-card-line bg-surface p-5 shadow-card lg:order-none lg:col-span-12 lg:col-start-1 lg:row-start-4 lg:space-y-4 lg:p-6"
+              className="order-4 space-y-3 rounded-[20px] border border-card-line bg-surface p-5 shadow-card lg:order-none lg:col-span-6 lg:col-start-1 lg:row-start-4 lg:space-y-4 lg:self-stretch lg:p-6"
             >
               <PanelTitle id="facilities-title" icon={<BedIcon className="h-5 w-5" />}>
                 Fasilitas kamar
@@ -479,6 +540,55 @@ export default function RoomDetailPage() {
               )}
             </section>
 
+            {/* Yang perlu diketahui (dari profil kost & FAQ terverifikasi aktif) */}
+            {knowItems.length > 0 && (
+              <section
+                aria-labelledby="room-know-title"
+                data-testid="room-know"
+                data-motion-section=""
+                className="order-5 space-y-3 rounded-[20px] border border-card-line bg-surface p-5 shadow-card lg:order-none lg:col-span-6 lg:col-start-7 lg:row-start-4 lg:space-y-4 lg:self-stretch lg:p-6"
+              >
+                <PanelTitle id="room-know-title" icon={<InfoIcon className="h-5 w-5" />}>
+                  Yang perlu diketahui
+                </PanelTitle>
+                <ul className="space-y-3">
+                  {knowItems.map((item) => {
+                    const ItemIcon =
+                      item.topic === 'listrik'
+                        ? BoltIcon
+                        : item.topic === 'sekamar_berdua'
+                          ? UserIcon
+                          : BanknoteIcon;
+                    return (
+                      <li key={item.topic} className="flex items-start gap-3">
+                        <span
+                          aria-hidden="true"
+                          className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-strong"
+                        >
+                          <ItemIcon className="h-4 w-4" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[14px] leading-5 font-semibold text-ink">{item.title}</p>
+                          <p className="mt-0.5 max-w-[70ch] text-[13px] leading-5 text-ink-2">
+                            {item.description}
+                          </p>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {publicFaqs.length > 0 && (
+                  <Link
+                    to="/biaya-dan-aturan"
+                    data-testid="room-faq-link"
+                    className="inline-flex min-h-11 items-center text-[13px] font-semibold text-primary-strong underline underline-offset-4 hover:decoration-2"
+                  >
+                    Lihat semua biaya &amp; aturan
+                  </Link>
+                )}
+              </section>
+            )}
+
             {/* Lokasi (8 kolom desktop) */}
             <LocationSection
               property={property}
@@ -497,10 +607,38 @@ export default function RoomDetailPage() {
               className="order-7 lg:order-none lg:col-span-4 lg:col-start-9 lg:row-start-5 lg:self-stretch"
             />
           </article>
+
+          {/* Kamar lain yang mirip / Kamar yang masih tersedia (hanya bila kamar saat ini terisi / belum terkonfirmasi) */}
+          {similarResult.mode !== 'none' && similarResult.rooms.length > 0 && (
+            <section
+              aria-labelledby="similar-rooms-title"
+              data-testid={similarResult.mode === 'similar' ? 'similar-rooms' : 'still-available-rooms'}
+              data-motion-section=""
+              className="order-8 space-y-4 lg:order-none lg:col-span-12 lg:row-start-6"
+            >
+              <div className="space-y-1.5">
+                <h2 id="similar-rooms-title" className="text-[20px] leading-7 font-bold text-ink">
+                  {similarResult.mode === 'similar'
+                    ? 'Kamar lain yang mirip'
+                    : 'Kamar yang masih tersedia'}
+                </h2>
+                <p className="rounded-xl bg-primary-soft px-3.5 py-2 text-[13px] leading-5 text-primary-strong">
+                  {similarResult.mode === 'similar'
+                    ? 'Kamar tersedia dengan tipe pendingin dan kamar mandi yang sama.'
+                    : 'Kamar lain yang saat ini tersedia di katalog.'}
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-1">
+                {similarResult.rooms.map((candidate) => (
+                  <RoomCard key={candidate.id ?? candidate.code} room={candidate} />
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       </main>
 
-      <PublicFooter property={property} anchorBase="/" floatingSpace={false} />
+      <PublicFooter property={property} anchorBase="/" faqHref={faqHref} floatingSpace={false} />
       <SectionEntries watchKey={room.code} />
 
       <Suspense fallback={null}>

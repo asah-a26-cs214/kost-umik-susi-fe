@@ -97,6 +97,9 @@ export default function DashboardPage() {
 
   const [summary, setSummary] = useState(null);
   const [unconfirmedRooms, setUnconfirmedRooms] = useState([]);
+  const [overdueAvailableRooms, setOverdueAvailableRooms] = useState([]);
+  const [waClicks30d, setWaClicks30d] = useState(null);
+  const [faqDraftCount, setFaqDraftCount] = useState(0);
   const [rooms, setRooms] = useState([]);
   const [property, setProperty] = useState(null);
   const [popularRooms, setPopularRooms] = useState([]);
@@ -124,6 +127,9 @@ export default function DashboardPage() {
         if (active) {
           setSummary(summaryRes.summary);
           setUnconfirmedRooms(summaryRes.unconfirmedRooms);
+          setOverdueAvailableRooms(summaryRes.overdueAvailableRooms || []);
+          setWaClicks30d(summaryRes.waClicks30d || null);
+          setFaqDraftCount(summaryRes.faqDraftCount || 0);
           setRooms(Array.isArray(roomsData) ? roomsData : []);
           setProperty(propertyData);
           const popList = Array.isArray(popularRes?.rooms)
@@ -213,6 +219,21 @@ export default function DashboardPage() {
 
   const attentionItems = useMemo(() => {
     const items = [];
+    if (overdueAvailableRooms.length > 0) {
+      const codes = overdueAvailableRooms
+        .slice(0, 3)
+        .map((r) => `${r.code} (${r.available_from})`)
+        .join(', ');
+      const extra =
+        overdueAvailableRooms.length > 3 ? ` +${overdueAvailableRooms.length - 3} lainnya` : '';
+      items.push({
+        id: 'overdue-available',
+        icon: Clock,
+        title: 'Tanggal tersedia sudah lewat, perbarui status',
+        subtitle: `Periksa kamar terisi berikut: ${codes}${extra}.`,
+        to: `/admin/kamar?edit=${overdueAvailableRooms[0].id}`,
+      });
+    }
     if (unconfirmedRooms.length > 0) {
       const previewCodes = unconfirmedRooms
         .slice(0, 3)
@@ -228,6 +249,15 @@ export default function DashboardPage() {
         title: `${unconfirmedRooms.length} kamar belum terkonfirmasi`,
         subtitle: `Perbarui status atau publikasikan draf di halaman Kamar: ${previewCodes}${extra}.`,
         to: '/admin/kamar',
+      });
+    }
+    if (faqDraftCount > 0) {
+      items.push({
+        id: 'faq-drafts',
+        icon: HelpCircle,
+        title: `${faqDraftCount} entri FAQ masih draf`,
+        subtitle: 'Tinjau dan tandai terverifikasi di menu Biaya & aturan agar tampil ke publik.',
+        to: '/admin/faq',
       });
     }
     if (property && (!property.whatsapp_number || !property.maps_url)) {
@@ -249,7 +279,7 @@ export default function DashboardPage() {
       });
     }
     return items;
-  }, [unconfirmedRooms, property, summary, openShareModal]);
+  }, [overdueAvailableRooms, unconfirmedRooms, faqDraftCount, property, summary, openShareModal]);
 
   const maxPopularScore = useMemo(() => {
     const vals = popularRooms
@@ -415,10 +445,17 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <p className="mt-3 text-xs text-[#475569]">
+            <p className="mt-3 text-xs text-ink-2">
               {draftRooms.length === 0
                 ? 'Tidak ada draf.'
-                : `${draftRooms.length} kamar masih berstatus draf (belum tampil di katalog publik).`}
+                : `${draftRooms.length} kamar draf belum tampil di katalog.`}
+              {waClicks30d ? (
+                <>
+                  {' · '}Klik WhatsApp 30 hari terakhir:{' '}
+                  <strong className="text-ink tabular-nums">{waClicks30d.total} klik</strong>
+                  <span className="text-ink-3"> (bukan jumlah penyewa, klik pengelola tidak dihitung)</span>
+                </>
+              ) : null}
             </p>
           </div>
 
