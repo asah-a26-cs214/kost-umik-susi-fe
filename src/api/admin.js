@@ -219,6 +219,15 @@ export function getAdminOccupancyCycles() {
   return request('/api/admin/indicators/occupancy-cycles');
 }
 
+// GET /api/admin/chat-answers (maks 50 riwayat jawaban chatbot tersamar terbaru)
+export async function getAdminChatAnswers() {
+  const json = await requestRaw('/api/admin/chat-answers');
+  return {
+    answers: Array.isArray(json?.data) ? json.data : [],
+    meta: json?.meta ?? null,
+  };
+}
+
 // GET /api/admin/maintenance?status=&lokasi=
 export async function getAdminMaintenanceLogs({ status = '', lokasi = '' } = {}) {
   const params = new URLSearchParams();

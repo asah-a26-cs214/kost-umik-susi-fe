@@ -589,3 +589,77 @@ export function getOccupancyCyclesDemoData() {
   if (!check.valid) throw new Error(check.error);
   return payload;
 }
+
+export function getChatAnswersDemoData() {
+  const answers = [
+    {
+      id: -201,
+      answer_text:
+        'Saat ini tersedia 4 kamar kosong: SIM-D01 (AC, Rp1.250.000/bulan) dan SIM-B01 (Non-AC, Rp750.000/bulan). Lokasi kost di [alamat].',
+      intent: 'tanya_ketersediaan',
+      intent_label: 'Ketersediaan & harga kamar',
+      source_type: 'dynamic_db',
+      source_type_label: 'Data kamar (langsung)',
+      is_fallback: false,
+      confidence: 0.95,
+      day_wib: '2026-12-16',
+      created_at: '2026-12-16T07:15:00.000Z',
+    },
+    {
+      id: -202,
+      answer_text:
+        'Maaf, informasi tersebut belum tersedia pada data kost. Silakan hubungi pengelola melalui WhatsApp di [disamarkan] untuk konfirmasi lebih lanjut.',
+      intent: 'tanya_aturan',
+      intent_label: 'Aturan & ketentuan kost',
+      source_type: 'fallback',
+      source_type_label: 'Fallback / dialihkan',
+      is_fallback: true,
+      confidence: 0.42,
+      day_wib: '2026-12-16',
+      created_at: '2026-12-16T04:40:00.000Z',
+    },
+    {
+      id: -203,
+      answer_text:
+        'Kost Umik Susi merupakan kost putra dengan fasilitas WiFi bersama, dapur bersama, dan parkir motor. Untuk jam tamu dan ketentuan tambahan, lihat halaman Biaya & Aturan.',
+      intent: 'tanya_fasilitas',
+      intent_label: 'Fasilitas kamar & kost',
+      source_type: 'static_kb',
+      source_type_label: 'Info kost & AI',
+      is_fallback: false,
+      confidence: 0.84,
+      day_wib: '2026-12-15',
+      created_at: '2026-12-15T11:20:00.000Z',
+    },
+    {
+      id: -204,
+      answer_text:
+        'Untuk laporan keluhan fasilitas atau bantuan mendesak, silakan langsung hubungi pengelola melalui WhatsApp di [disamarkan].',
+      intent: 'keluhan',
+      intent_label: 'Keluhan / bantuan pengelola',
+      source_type: 'fallback',
+      source_type_label: 'Fallback / dialihkan',
+      is_fallback: true,
+      confidence: 0.9,
+      day_wib: '2026-12-15',
+      created_at: '2026-12-15T06:05:00.000Z',
+    },
+  ];
+
+  const payload = {
+    is_simulated: true,
+    label: PANEL_DEMO_LABEL,
+    seed: PANEL_DEMO_SEED,
+    answers,
+    meta: {
+      limit: 50,
+      retention_days: 90,
+      total_returned: answers.length,
+      fallback_count: answers.filter((a) => a.is_fallback).length,
+    },
+  };
+
+  const check = validateDemoEnvelope(payload);
+  if (!check.valid) throw new Error(check.error);
+  return payload;
+}
