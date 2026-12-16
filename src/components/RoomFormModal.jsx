@@ -19,6 +19,7 @@ import {
   resolveAutoRoomType,
 } from '../utils/roomAcHelper';
 import { compressImageFiles, formatCompressionSavings } from '../utils/imageCompress';
+import { addCalendarMonthsIso, wibTodayIso } from '../utils/availableFrom';
 import RoomPhotoManager from './RoomPhotoManager';
 
 const ROOM_FORM_FIELDS = [
@@ -29,6 +30,7 @@ const ROOM_FORM_FIELDS = [
   'size_m2',
   'description',
   'status',
+  'available_from',
   'verification_status',
 ];
 
@@ -51,6 +53,7 @@ function buildInitialValues(room) {
       size_m2: room.size_m2 !== undefined && room.size_m2 !== null ? String(room.size_m2) : '',
       description: room.description ?? '',
       status: room.status ?? 'unconfirmed',
+      available_from: room.available_from ?? '',
       verification_status: room.verification_status ?? 'draft',
       facility_ids: extractRoomFacilityIds(room),
     };
@@ -63,6 +66,7 @@ function buildInitialValues(room) {
     size_m2: '',
     description: '',
     status: 'available',
+    available_from: '',
     verification_status: 'verified',
     facility_ids: [],
   };
@@ -132,6 +136,7 @@ export default function RoomFormModal({
       'size_m2',
       'description',
       'status',
+      'available_from',
       'verification_status',
     ];
     for (const key of keys) {
@@ -171,11 +176,17 @@ export default function RoomFormModal({
 
   function handleChange(name, value) {
     setConfirmDiscard(false);
-    setValues((prev) => ({ ...prev, [name]: value }));
-    if (fieldErrors[name]) {
+    setValues((prev) => {
+      if (name === 'status' && value !== 'occupied') {
+        return { ...prev, status: value, available_from: '' };
+      }
+      return { ...prev, [name]: value };
+    });
+    if (fieldErrors[name] || (name === 'status' && fieldErrors.available_from)) {
       setFieldErrors((prev) => {
         const next = { ...prev };
         delete next[name];
+        if (name === 'status') delete next.available_from;
         return next;
       });
     }
@@ -654,6 +665,36 @@ export default function RoomFormModal({
                 )}
               </div>
             </div>
+
+            {values.status === 'occupied' && (
+              <div>
+                <label
+                  htmlFor="room-available-from"
+                  className="mb-1 block text-xs font-semibold text-ink"
+                >
+                  Tersedia mulai (opsional)
+                </label>
+                <input
+                  id="room-available-from"
+                  type="date"
+                  min={wibTodayIso()}
+                  max={addCalendarMonthsIso(wibTodayIso(), 6) || undefined}
+                  value={values.available_from}
+                  onChange={(e) => handleChange('available_from', e.target.value)}
+                  aria-invalid={Boolean(fieldErrors.available_from)}
+                  aria-describedby="room-available-from-hint"
+                  className={`${inputBase} ${inputBorder('available_from')}`}
+                />
+                <p id="room-available-from-hint" className="mt-1 text-[11px] text-ink-3">
+                  Perkiraan tanggal kamar terisi ini kosong lagi (hari ini s.d. 6 bulan ke depan, WIB). Status tidak berubah otomatis.
+                </p>
+                {fieldErrors.available_from && (
+                  <p role="alert" className="mt-1 text-xs font-medium text-error-ink">
+                    {fieldErrors.available_from}
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* Checklist Fasilitas Kamar (2 kolom) */}
             <fieldset>

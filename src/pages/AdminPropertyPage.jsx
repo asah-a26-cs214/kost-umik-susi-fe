@@ -12,6 +12,8 @@ const PROPERTY_FIELDS = [
   'longitude',
   'whatsapp_number',
   'wa_message_template',
+  'gender',
+  'electricity_included',
 ];
 
 const EMPTY_FORM = {
@@ -22,6 +24,8 @@ const EMPTY_FORM = {
   longitude: '',
   whatsapp_number: '',
   wa_message_template: '',
+  gender: 'putra',
+  electricity_included: 'termasuk',
 };
 
 function toFormValues(property) {
@@ -34,6 +38,8 @@ function toFormValues(property) {
     longitude: property.longitude !== null && property.longitude !== undefined ? String(property.longitude) : '',
     whatsapp_number: property.whatsapp_number ?? '',
     wa_message_template: property.wa_message_template ?? '',
+    gender: property.gender ?? 'putra',
+    electricity_included: property.electricity_included ?? 'termasuk',
   };
 }
 
@@ -354,6 +360,40 @@ export default function AdminPropertyPage() {
                 {fieldErrors.wa_message_template}
               </p>
             )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div>
+              <label htmlFor="prop-gender" className="mb-1 block text-xs font-semibold text-ink">
+                Jenis kost
+              </label>
+              <select
+                id="prop-gender"
+                value={values.gender}
+                onChange={(e) => handleChange('gender', e.target.value)}
+                className={`${inputBase} ${inputBorder('gender')}`}
+              >
+                <option value="putra">Putra</option>
+                <option value="putri">Putri</option>
+                <option value="campur">Campur</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="prop-electricity" className="mb-1 block text-xs font-semibold text-ink">
+                Kebijakan listrik
+              </label>
+              <select
+                id="prop-electricity"
+                value={values.electricity_included}
+                onChange={(e) => handleChange('electricity_included', e.target.value)}
+                className={`${inputBase} ${inputBorder('electricity_included')}`}
+              >
+                <option value="termasuk">Termasuk harga kamar</option>
+                <option value="tidak">Bayar terpisah</option>
+                <option value="tidak_diketahui">Belum dicatat</option>
+              </select>
+            </div>
           </div>
 
           <div className="flex justify-end pt-2">

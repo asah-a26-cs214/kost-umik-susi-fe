@@ -1,3 +1,5 @@
+import { validateAvailableFromInput } from './availableFrom.js';
+
 const CODE_REGEX = /^[A-Za-z0-9-]+$/;
 const WA_REGEX = /^62\d{8,13}$/;
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -110,6 +112,16 @@ export function validateRoomForm(values) {
     errors.verification_status = 'Status verifikasi tidak valid.';
   }
 
+  let availableFromValue;
+  if (values.available_from !== undefined) {
+    const availCheck = validateAvailableFromInput(values.available_from, status);
+    if (!availCheck.ok) {
+      errors.available_from = availCheck.error;
+    } else {
+      availableFromValue = availCheck.value;
+    }
+  }
+
   if (Object.keys(errors).length > 0) {
     return { valid: false, errors, payload: null };
   }
@@ -125,6 +137,10 @@ export function validateRoomForm(values) {
     status,
     verification_status: verificationStatus,
   };
+
+  if (values.available_from !== undefined) {
+    payload.available_from = status === 'occupied' ? availableFromValue : null;
+  }
 
   if (Array.isArray(values.facility_ids)) {
     payload.facility_ids = [...new Set(values.facility_ids.map(Number).filter((n) => Number.isInteger(n) && n > 0))];
@@ -244,17 +260,30 @@ export function validatePropertyForm(values) {
     return { valid: false, errors, payload: null };
   }
 
+  const payload = {
+    name,
+    address,
+    maps_url: mapsUrl,
+    latitude,
+    longitude,
+    whatsapp_number: whatsappNumber,
+    wa_message_template: rawTemplate === '' ? null : rawTemplate,
+  };
+
+  if (values.gender !== undefined) {
+    payload.gender = ['putra', 'putri', 'campur'].includes(values.gender) ? values.gender : null;
+  }
+  if (values.electricity_included !== undefined) {
+    payload.electricity_included = ['termasuk', 'tidak', 'tidak_diketahui'].includes(
+      values.electricity_included,
+    )
+      ? values.electricity_included
+      : null;
+  }
+
   return {
     valid: true,
     errors: {},
-    payload: {
-      name,
-      address,
-      maps_url: mapsUrl,
-      latitude,
-      longitude,
-      whatsapp_number: whatsappNumber,
-      wa_message_template: rawTemplate === '' ? null : rawTemplate,
-    },
+    payload,
   };
 }

@@ -8,6 +8,7 @@ import {
   houseLabel,
   normalizeStatus,
 } from '../utils/roomStatus';
+import { availableFromShortText, effectiveAvailableFrom } from '../utils/availableFrom';
 import { ImageIcon } from './ui/Icons';
 import StatusPill from './ui/StatusPill';
 import { buttonClass } from './ui/buttonClass';
@@ -27,6 +28,8 @@ export default function RoomCard({ room, priority = false }) {
 
   const statusDate = formatShortStatusDate(room.status, room.updated_at);
   const fullDate = formatLongWibDateTime(room.updated_at);
+  const effectiveAvail = effectiveAvailableFrom(room.available_from, status);
+  const availShortText = effectiveAvail ? availableFromShortText(effectiveAvail) : null;
 
   const facilityLabels = (room.facilities ?? [])
     .map((item) => getFacilityName(item))
@@ -108,6 +111,12 @@ export default function RoomCard({ room, priority = false }) {
               </>
             )}
           </p>
+
+          {availShortText && (
+            <p data-testid="card-available-from" className="text-[13px] leading-5 font-semibold text-ink">
+              {availShortText}
+            </p>
+          )}
 
           <ul data-testid="card-chips" aria-label="Ringkasan kamar" className="flex flex-wrap gap-1.5">
             {room.size_m2 ? (

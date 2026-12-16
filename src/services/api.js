@@ -1,10 +1,7 @@
 import roomsDummy from '../data/rooms.dummy.json';
 import propertyDummy from '../data/property.dummy.json';
 import { normalizeRoom, filterRooms } from '../utils/normalizeRoom';
-import {
-  normalizePopularResponse,
-  DEFAULT_UNAVAILABLE_POPULAR_MESSAGE,
-} from '../utils/popularRooms';
+import { normalizePopularResponse } from '../utils/popularRooms';
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL?.trim() || '').replace(/\/$/, '');
 
@@ -82,19 +79,41 @@ export async function getRoomByCode(code) {
 }
 
 /**
- * Mengambil daftar kamar paling diminati dari data acuan resmi (GET /api/rooms/popular).
- * Pada mode simulasi (tanpa backend), peringkat tidak dibuat dari data dummy.
+ * Mengambil daftar kamar paling banyak ditanyakan (GET /api/rooms/popular) dari klik tombol WhatsApp 30 hari WIB.
+ * Pada mode simulasi lokal (tanpa backend), tidak membuat data peringkat buatan.
  */
 export async function getPopularRooms() {
   if (!API_BASE_URL) {
     return {
       rooms: [],
-      meta: null,
-      message: DEFAULT_UNAVAILABLE_POPULAR_MESSAGE,
+      state: 'empty',
+      meta: {
+        metric: 'wa_click_30d',
+        source_label: 'Jumlah klik tombol WhatsApp di katalog ini',
+        count_label: 'klik tombol WhatsApp',
+        empty_message: 'Belum ada klik tombol WhatsApp pada periode ini.',
+        period: '30 hari terakhir (WIB)',
+      },
+      message: 'Belum ada klik tombol WhatsApp pada periode ini.',
     };
   }
   const result = await fetchJson('/api/rooms/popular');
-  return normalizePopularResponse(result);
+  const normalized = normalizePopularResponse(result);
+  return {
+    ...normalized,
+    state: result?.state || (normalized.rooms.length > 0 ? 'ready' : 'empty'),
+  };
+}
+
+/**
+ * Mengambil daftar entri FAQ biaya & aturan yang sudah terverifikasi dan aktif (GET /api/faqs).
+ */
+export async function getPublicFaqs() {
+  if (!API_BASE_URL) {
+    return [];
+  }
+  const result = await fetchJson('/api/faqs');
+  return Array.isArray(result?.data) ? result.data : [];
 }
 
 /**

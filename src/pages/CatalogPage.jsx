@@ -1,7 +1,12 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getPopularRooms, getPropertySettings, getRooms } from '../services/api';
+import { getPopularRooms, getPropertySettings, getPublicFaqs, getRooms } from '../services/api';
 import { filterRooms } from '../utils/normalizeRoom';
+import {
+  pickHomeHighlights,
+  pickSurveyFaq,
+  sortFaqs,
+} from '../utils/faq';
 import {
   WHATSAPP_MISSING_NOTE,
   buildGeneralWaUrl,
@@ -170,6 +175,10 @@ export default function CatalogPage() {
   const [allRooms, setAllRooms] = useState([]);
   const [popularRooms, setPopularRooms] = useState([]);
   const [popularMeta, setPopularMeta] = useState(null);
+  const [popularLoading, setPopularLoading] = useState(true);
+  const [popularError, setPopularError] = useState(false);
+  const [publicFaqs, setPublicFaqs] = useState([]);
+  const [faqsFailed, setFaqsFailed] = useState(false);
   const [property, setProperty] = useState(undefined);
   const [formFilters, setFormFilters] = useState(INITIAL_FORM_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(INITIAL_FORM_FILTERS);
@@ -198,11 +207,30 @@ export default function CatalogPage() {
             : [];
         setPopularRooms(list);
         setPopularMeta(res?.meta ?? null);
+        setPopularError(false);
       })
       .catch(() => {
         if (active) {
           setPopularRooms([]);
           setPopularMeta(null);
+          setPopularError(true);
+        }
+      })
+      .finally(() => {
+        if (active) setPopularLoading(false);
+      });
+
+    getPublicFaqs()
+      .then((list) => {
+        if (active) {
+          setPublicFaqs(Array.isArray(list) ? sortFaqs(list) : []);
+          setFaqsFailed(false);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setPublicFaqs([]);
+          setFaqsFailed(true);
         }
       });
 
@@ -307,6 +335,26 @@ export default function CatalogPage() {
   }, [appliedFilters, availableCount]);
 
   const propertyName = property?.name || 'Kost Umik Susi';
+  const hasPublicFaqs = !faqsFailed && publicFaqs.length > 0;
+  const faqHref = hasPublicFaqs ? '/biaya-dan-aturan' : '#biaya-aturan';
+  const dynamicHighlights = useMemo(
+    () => (hasPublicFaqs ? pickHomeHighlights(publicFaqs, property) : []),
+    [hasPublicFaqs, publicFaqs, property],
+  );
+  const homeFaqItems = useMemo(
+    () => (hasPublicFaqs ? publicFaqs.slice(0, 5) : RULES_FAQ),
+    [hasPublicFaqs, publicFaqs],
+  );
+  const surveyFaq = useMemo(
+    () => (hasPublicFaqs ? pickSurveyFaq(publicFaqs) : null),
+    [hasPublicFaqs, publicFaqs],
+  );
+  const heroHeadingText =
+    property?.gender === 'putri'
+      ? 'Kost putri dekat kampus UPN Surabaya'
+      : property?.gender === 'campur'
+        ? 'Kost dekat kampus UPN Surabaya'
+        : 'Kost putra dekat kampus UPN Surabaya';
   const waGeneralUrl = buildGeneralWaUrl(property);
   const waSurveyUrl = buildGeneralWaUrl(
     property,
@@ -365,7 +413,7 @@ export default function CatalogPage() {
         Lewati ke isi utama
       </a>
 
-      <PublicHeader property={property} context="catalog" />
+      <PublicHeader property={property} context="catalog" faqHref={faqHref} />
 
       <main
         id="isi-utama"
@@ -418,7 +466,7 @@ export default function CatalogPage() {
                 id="catalog-hero-title"
                 className="text-[30px] leading-[38px] font-bold tracking-[-0.6px] text-balance text-surface lg:text-[48px] lg:leading-[58px] lg:tracking-[-1px]"
               >
-                Kost putra dekat kampus UPN Surabaya
+                {heroHeadingText}
               </h1>
 
               <p className="max-w-[44ch] text-[13px] leading-5 text-surface md:text-[15px] md:leading-6">
@@ -446,12 +494,21 @@ export default function CatalogPage() {
                     <span className="text-[15px] leading-[22px] font-semibold">
                       Listrik termasuk harga kamar
                     </span>
-                    <a
-                      href="#biaya-aturan"
-                      className="inline-flex min-h-11 items-center text-[13px] font-medium text-primary-strong underline underline-offset-4 transition-colors hover:decoration-2"
-                    >
-                      Lihat biaya &amp; aturan kost
-                    </a>
+                    {hasPublicFaqs ? (
+                      <Link
+                        to="/biaya-dan-aturan"
+                        className="inline-flex min-h-11 items-center text-[13px] font-medium text-primary-strong underline underline-offset-4 transition-colors hover:decoration-2"
+                      >
+                        Lihat biaya &amp; aturan kost
+                      </Link>
+                    ) : (
+                      <a
+                        href="#biaya-aturan"
+                        className="inline-flex min-h-11 items-center text-[13px] font-medium text-primary-strong underline underline-offset-4 transition-colors hover:decoration-2"
+                      >
+                        Lihat biaya &amp; aturan kost
+                      </a>
+                    )}
                   </span>
                 </div>
 
@@ -658,7 +715,7 @@ export default function CatalogPage() {
               </div>
 
               <div className="lg:col-span-4">
-                <HighlightsSection />
+                <HighlightsSection items={dynamicHighlights.length > 0 ? dynamicHighlights : null} />
               </div>
             </div>
           ) : (
@@ -850,68 +907,86 @@ export default function CatalogPage() {
                     <StatusGridSection allRooms={allRooms} statusGroups={statusGroups} />
                   </div>
                   <div className="lg:col-span-4">
-                    <HighlightsSection />
+                    <HighlightsSection items={dynamicHighlights.length > 0 ? dynamicHighlights : null} />
                   </div>
                 </div>
               )}
             </>
           )}
 
-          {/* Paling banyak ditanyakan (tampil bila backend punya data) */}
-          {popularRooms.length > 0 && (
-            <section
-              data-motion-section=""
-              aria-labelledby="popular-rooms-heading"
-              className="space-y-4 rounded-[20px] border border-card-line bg-surface p-5 shadow-card lg:p-6"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <PanelTitle id="popular-rooms-heading" icon={<StarIcon className="h-5 w-5" />}>
-                  Paling banyak ditanyakan
-                </PanelTitle>
-                {popularMeta?.period && (
-                  <span className="rounded-full bg-primary-soft px-3 py-1 text-[12px] leading-4 font-semibold text-primary-strong">
-                    {popularMeta.period}
-                  </span>
-                )}
-              </div>
+          {/* Paling banyak ditanyakan (klik tombol WhatsApp 30 hari WIB) */}
+          <section
+            data-motion-section=""
+            aria-labelledby="most-asked-heading"
+            data-testid="most-asked-rooms"
+            className="min-h-32 space-y-4 rounded-[20px] border border-card-line bg-surface p-5 shadow-card lg:p-6"
+          >
+            <PanelTitle id="most-asked-heading" icon={<StarIcon className="h-5 w-5" />}>
+              Paling banyak ditanyakan
+            </PanelTitle>
 
-              <p className="max-w-[70ch] text-[13px] leading-5 text-ink-2">
-                Daftar kamar berdasarkan catatan acuan resmi pengelola {propertyName}.
+            {popularLoading ? (
+              <p role="status" className="flex items-center gap-2 text-[13px] leading-5 font-medium text-ink-2">
+                <LoadingIcon className="h-4 w-4 shrink-0 text-primary" />
+                <span>Memuat daftar paling banyak ditanyakan…</span>
               </p>
+            ) : popularError ? (
+              <p role="alert" className="rounded-xl bg-error-bg px-3.5 py-2.5 text-[13px] leading-5 font-medium text-error-ink">
+                Daftar paling banyak ditanyakan belum bisa dimuat saat ini.
+              </p>
+            ) : (
+              <>
+                <div className="space-y-0.5 text-[13px] leading-5 text-ink-2">
+                  <p>{popularMeta?.source_label || 'Jumlah klik tombol WhatsApp di katalog ini'}</p>
+                  {popularMeta?.period && (
+                    <p className="text-[12px] leading-4 text-ink-3">{popularMeta.period}</p>
+                  )}
+                </div>
 
-              <ol className="divide-y divide-card-line overflow-hidden rounded-2xl border border-card-line">
-                {popularRooms.map((room, index) => {
-                  const rank = room.popularity?.rank ?? index + 1;
-                  return (
-                    <li key={room.id ?? room.code}>
-                      <Link
-                        to={`/kamar/${encodeURIComponent(room.code)}`}
-                        className="flex min-h-14 items-center justify-between gap-3 bg-surface px-4 py-3 text-ink transition-colors hover:bg-page"
-                      >
-                        <div className="flex min-w-0 items-center gap-3">
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-[13px] font-bold text-primary-strong">
-                            {rank}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="text-[15px] leading-[22px] font-semibold text-ink">
-                              Kamar <span translate="no">{room.code}</span>
-                            </p>
-                            <p className="truncate text-[13px] leading-5 text-ink-2">
-                              {room.room_type}
-                              {typeof room.popularity?.value === 'number'
-                                ? ` · ${room.popularity.value}`
-                                : ''}
-                            </p>
-                          </div>
-                        </div>
-                        <ChevronRightIcon className="h-5 w-5 shrink-0 text-ink-3" />
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ol>
-            </section>
-          )}
+                {popularRooms.length === 0 ? (
+                  <p data-testid="most-asked-empty" className="text-[14px] leading-6 text-ink-2">
+                    {popularMeta?.empty_message || 'Belum ada klik tombol WhatsApp pada periode ini.'}
+                  </p>
+                ) : (
+                  <ol className="divide-y divide-card-line overflow-hidden rounded-2xl border border-card-line">
+                    {popularRooms.map((room, index) => {
+                      const rank = room.popularity?.rank ?? index + 1;
+                      const clicks = room.popularity?.clicks ?? room.popularity?.value ?? 0;
+                      const countLabel = popularMeta?.count_label || 'klik tombol WhatsApp';
+                      return (
+                        <li key={room.id ?? room.code}>
+                          <Link
+                            to={`/kamar/${encodeURIComponent(room.code)}`}
+                            className="flex min-h-14 items-center justify-between gap-3 bg-surface px-4 py-3 text-ink transition-colors hover:bg-page"
+                          >
+                            <div className="flex min-w-0 items-center gap-3">
+                              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-[13px] font-bold text-primary-strong">
+                                {rank}
+                              </span>
+                              <div className="min-w-0">
+                                <p className="text-[15px] leading-[22px] font-semibold text-ink">
+                                  Kamar <span translate="no">{room.code}</span>
+                                </p>
+                                <p className="truncate text-[13px] leading-5 text-ink-2">
+                                  {room.room_type}
+                                </p>
+                              </div>
+                            </div>
+                            <span className="flex shrink-0 items-center gap-2 text-[13px] font-semibold text-primary-strong tabular-nums">
+                              <span>
+                                {clicks} {countLabel}
+                              </span>
+                              <ChevronRightIcon className="h-4 w-4 shrink-0 text-ink-3" />
+                            </span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+              </>
+            )}
+          </section>
 
           {/* Lokasi (6/12) + Biaya & aturan (6/12) */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
@@ -925,12 +1000,23 @@ export default function CatalogPage() {
               aria-labelledby="biaya-aturan-heading"
               className="scroll-mt-20 flex flex-col space-y-4 rounded-[20px] border border-card-line bg-surface p-5 shadow-card lg:col-span-6 lg:p-6"
             >
-              <PanelTitle id="biaya-aturan-heading" icon={<BanknoteIcon className="h-5 w-5" />}>
-                Biaya &amp; aturan
-              </PanelTitle>
+              <div className="flex items-center justify-between gap-2">
+                <PanelTitle id="biaya-aturan-heading" icon={<BanknoteIcon className="h-5 w-5" />}>
+                  Biaya &amp; aturan
+                </PanelTitle>
+                {hasPublicFaqs && (
+                  <Link
+                    to="/biaya-dan-aturan"
+                    data-testid="catalog-faq-link"
+                    className="inline-flex min-h-11 items-center text-[13px] font-semibold text-primary-strong underline underline-offset-4 hover:decoration-2"
+                  >
+                    Lihat semua
+                  </Link>
+                )}
+              </div>
 
               <div className="motion-trail flex-1 divide-y divide-card-line">
-                {RULES_FAQ.map((item) => (
+                {homeFaqItems.map((item) => (
                   <details key={item.id} name="home-faq" className="group py-1">
                     <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-2 text-[15px] leading-[22px] font-semibold text-ink hover:text-primary-strong [&::-webkit-details-marker]:hidden">
                       <span>{item.question}</span>
@@ -958,10 +1044,11 @@ export default function CatalogPage() {
           >
             <div className="max-w-[60ch] space-y-1.5">
               <h2 id="survei-heading" className="text-[20px] leading-7 font-bold text-surface lg:text-[24px] lg:leading-8">
-                Kapan bisa survei kamar?
+                {surveyFaq?.question || 'Kapan bisa survei kamar?'}
               </h2>
               <p className="text-[14px] leading-6 text-primary-soft">
-                Survei kamar biasanya antara pukul 08.00–17.00 menyesuaikan waktu pengelola. Hubungi pengelola lewat WhatsApp untuk mengatur waktunya.
+                {surveyFaq?.answer ||
+                  'Survei kamar biasanya antara pukul 08.00–17.00 menyesuaikan waktu pengelola. Hubungi pengelola lewat WhatsApp untuk mengatur waktunya.'}
               </p>
             </div>
 
@@ -1052,7 +1139,7 @@ export default function CatalogPage() {
         </div>
       </div>
 
-      <PublicFooter property={property} floatingSpace />
+      <PublicFooter property={property} faqHref={faqHref} floatingSpace />
       <SectionEntries watchKey={`${allRooms.length}-${displayedRooms.length}-${loading}`} />
 
       <Suspense fallback={null}>
@@ -1125,14 +1212,29 @@ function StatusGridSection({ allRooms, statusGroups }) {
   );
 }
 
-function HighlightsSection() {
+const HIGHLIGHT_TOPIC_ICON = {
+  jaminan: UserIcon,
+  jam_malam: ClockIcon,
+  listrik: BoltIcon,
+  keamanan: ShieldIcon,
+};
+
+function HighlightsSection({ items = null }) {
+  const list = Array.isArray(items) && items.length > 0
+    ? items.map((item) => ({
+        Icon: HIGHLIGHT_TOPIC_ICON[item.topic] || InfoIcon,
+        title: item.title,
+        description: item.description,
+      }))
+    : HIGHLIGHTS;
+
   return (
     <section data-motion-section="" aria-labelledby="kenapa-heading" className="space-y-3">
       <h2 id="kenapa-heading" className="text-[18px] leading-[26px] font-semibold text-ink">
         Kenapa di sini
       </h2>
       <div className="motion-trail grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-1">
-        {HIGHLIGHTS.map(({ Icon, title, description }) => (
+        {list.map(({ Icon, title, description }) => (
           <div
             key={title}
             className="flex flex-col items-start gap-2.5 rounded-2xl border border-card-line bg-surface p-4 shadow-card lg:flex-row lg:items-start lg:gap-3"

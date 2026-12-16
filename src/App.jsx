@@ -4,10 +4,12 @@ import CatalogPage from './pages/CatalogPage';
 import CanonicalLink from './components/CanonicalLink';
 
 const RoomDetailPage = lazy(() => import('./pages/RoomDetailPage'));
+const FaqPage = lazy(() => import('./pages/FaqPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const AdminRoomsPage = lazy(() => import('./pages/AdminRoomsPage'));
 const AdminPropertyPage = lazy(() => import('./pages/AdminPropertyPage'));
+const AdminFaqPage = lazy(() => import('./pages/AdminFaqPage'));
 const AdminLayout = lazy(() => import('./components/AdminLayout'));
 const PricePredictionPage = lazy(() => import('./pages/PricePredictionPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
@@ -48,6 +50,7 @@ export default function App() {
           {/* Rute Publik */}
           <Route path="/" element={<CatalogPage />} />
           <Route path="/kamar/:code" element={<RoomDetailPage />} />
+          <Route path="/biaya-dan-aturan" element={<FaqPage />} />
           <Route path="/prediksi-harga" element={<PricePredictionPage />} />
 
           {/* Rute Login Admin */}
@@ -57,6 +60,7 @@ export default function App() {
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<DashboardPage />} />
             <Route path="kamar" element={<AdminRoomsPage />} />
+            <Route path="faq" element={<AdminFaqPage />} />
             <Route path="properti" element={<AdminPropertyPage />} />
             <Route path="prediksi-harga" element={<PricePredictionPage embedded />} />
           </Route>
