@@ -14,6 +14,7 @@ const PROPERTY_FIELDS = [
   'wa_message_template',
   'gender',
   'electricity_included',
+  'official_data_from',
 ];
 
 const EMPTY_FORM = {
@@ -26,6 +27,7 @@ const EMPTY_FORM = {
   wa_message_template: '',
   gender: 'putra',
   electricity_included: 'termasuk',
+  official_data_from: '',
 };
 
 function toFormValues(property) {
@@ -40,6 +42,7 @@ function toFormValues(property) {
     wa_message_template: property.wa_message_template ?? '',
     gender: property.gender ?? 'putra',
     electricity_included: property.electricity_included ?? 'termasuk',
+    official_data_from: property.official_data_from ?? '',
   };
 }
 
@@ -394,6 +397,29 @@ export default function AdminPropertyPage() {
                 <option value="tidak_diketahui">Belum dicatat</option>
               </select>
             </div>
+          </div>
+
+          <div>
+            <label htmlFor="prop-official-data" className="mb-1 block text-xs font-semibold text-ink">
+              Tanggal mulai data resmi (opsional)
+            </label>
+            <input
+              id="prop-official-data"
+              type="date"
+              value={values.official_data_from}
+              onChange={(e) => handleChange('official_data_from', e.target.value)}
+              aria-invalid={Boolean(fieldErrors.official_data_from)}
+              aria-describedby="prop-official-data-help"
+              className={`${inputBase} ${inputBorder('official_data_from')}`}
+            />
+            <p id="prop-official-data-help" className="mt-1 text-[11px] text-ink-3">
+              Dipakai pada Ringkasan bulanan untuk memisahkan masa uji coba dan data operasional resmi.
+            </p>
+            {fieldErrors.official_data_from && (
+              <p role="alert" className="mt-1 text-xs text-error-ink">
+                {fieldErrors.official_data_from}
+              </p>
+            )}
           </div>
 
           <div className="flex justify-end pt-2">
