@@ -12,7 +12,11 @@ export const INDICATOR_RECORDED_DISCLAIMER =
 export const INDICATOR_TRAFFIC_DISCLAIMER =
   'Angka kunjungan dan klik WhatsApp bukan jumlah penyewa atau pemesanan. Pencatatan hanya berjalan saat JavaScript aktif di browser dan bisa tidak lengkap.';
 export const INDICATOR_CHATBOT_PRIVACY_NOTE =
-  'Tabel ini hanya memakai metadata anonim jawaban chatbot, tanpa teks pertanyaan maupun identitas pengunjung.';
+  'Ringkasan ini hanya memakai metadata anonim dan riwayat jawaban tersamar, tanpa teks pertanyaan maupun identitas pengunjung.';
+export const INDICATOR_UNANSWERED_EMPTY_MESSAGE =
+  'Belum ada pertanyaan yang belum terjawab atau dialihkan dalam 30 hari terakhir.';
+export const INDICATOR_UNANSWERED_NOTE =
+  'Dihitung dari riwayat jawaban chatbot 30 hari terakhir (tanpa menyimpan teks pertanyaan pengunjung). Topik adalah perkiraan intent terdekat, bukan isi pertanyaan.';
 export const INDICATOR_CSV_PRIVACY_NOTE =
   'Berkas CSV berformat UTF-8 dan tidak memuat data pribadi penghuni maupun pengelola.';
 

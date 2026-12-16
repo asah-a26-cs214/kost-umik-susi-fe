@@ -14,6 +14,8 @@ import {
   INDICATOR_RECORDED_DISCLAIMER,
   INDICATOR_TRAFFIC_DISCLAIMER,
   INDICATOR_TRAFFIC_TITLE,
+  INDICATOR_UNANSWERED_EMPTY_MESSAGE,
+  INDICATOR_UNANSWERED_NOTE,
   formatIndonesianDate,
   formatPercentId,
   hasNonDefaultIndicatorFilter,
@@ -465,11 +467,19 @@ export default function AdminIndicatorsPage() {
 
           {/* Bagian 3: Aktivitas chatbot 30 hari */}
           <section aria-labelledby="chatbot-indicators-title" className="space-y-4">
-            <div>
-              <h2 id="chatbot-indicators-title" className="text-[18px] leading-[26px] font-semibold text-ink">
-                {INDICATOR_CHATBOT_TITLE}
-              </h2>
-              {chat.period?.label && <p className="text-[13px] text-ink-3">{chat.period.label}</p>}
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 id="chatbot-indicators-title" className="text-[18px] leading-[26px] font-semibold text-ink">
+                  {INDICATOR_CHATBOT_TITLE}
+                </h2>
+                {chat.period?.label && <p className="text-[13px] text-ink-3">{chat.period.label}</p>}
+              </div>
+              <Link
+                to={isDemo ? '/admin/chatbot?demo=1' : '/admin/chatbot'}
+                className={buttonClass({ variant: 'outline', size: 'sm' })}
+              >
+                <span>Lihat riwayat jawaban chatbot</span>
+              </Link>
             </div>
 
             {chat.total_questions === 0 ? (
@@ -524,11 +534,27 @@ export default function AdminIndicatorsPage() {
                   <p className="mt-3 text-xs text-ink-3">{INDICATOR_CHATBOT_PRIVACY_NOTE}</p>
                 </div>
 
-                {Array.isArray(chat.unanswered_topics) && chat.unanswered_topics.length > 0 && (
-                  <div className="space-y-2 rounded-2xl border border-card-line bg-surface p-4 shadow-card">
+                <div className="space-y-3 rounded-2xl border border-card-line bg-surface p-4 shadow-card">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-bold text-ink">
                       Topik chatbot yang belum terjawab (30 hari terakhir)
                     </h3>
+                    <div className="flex flex-wrap gap-2">
+                      <Link
+                        to={isDemo ? '/admin/chatbot?fallback=1&demo=1' : '/admin/chatbot?fallback=1'}
+                        className={buttonClass({ variant: 'outline', size: 'sm' })}
+                      >
+                        <span>Periksa jawaban fallback</span>
+                      </Link>
+                      <Link
+                        to="/admin/faq"
+                        className={buttonClass({ variant: 'outline', size: 'sm' })}
+                      >
+                        <span>Kelola FAQ</span>
+                      </Link>
+                    </div>
+                  </div>
+                  {Array.isArray(chat.unanswered_topics) && chat.unanswered_topics.length > 0 ? (
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-sm tabular-nums">
                         <thead>
@@ -556,8 +582,11 @@ export default function AdminIndicatorsPage() {
                         </tbody>
                       </table>
                     </div>
-                  </div>
-                )}
+                  ) : (
+                    <p className="text-sm text-ink-2">{INDICATOR_UNANSWERED_EMPTY_MESSAGE}</p>
+                  )}
+                  <p className="text-xs text-ink-3">{INDICATOR_UNANSWERED_NOTE}</p>
+                </div>
               </div>
             )}
           </section>

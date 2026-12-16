@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   PANEL_DEMO_LABEL,
   PANEL_DEMO_SEED,
+  getChatAnswersDemoData,
   getDashboardDemoData,
   getIndicatorsDemoData,
   getOccupancyCyclesDemoData,
@@ -49,4 +50,10 @@ test('semua fixture demo panel valid, berlabel SIMULASI, dan berisi angka non-ko
   assert.equal(cycles.is_simulated, true);
   assert.ok(cycles.rows.length >= 6);
   assert.ok(cycles.rows[0].repeated_categories.length > 0);
+
+  const chatDemo = getChatAnswersDemoData();
+  assert.equal(chatDemo.is_simulated, true);
+  assert.equal(chatDemo.label, PANEL_DEMO_LABEL);
+  assert.ok(chatDemo.answers.length >= 4);
+  assert.ok(chatDemo.answers.some((a) => a.is_fallback));
 });

@@ -148,11 +148,12 @@ A26-CS214:
 8. **Login, Guard Sesi, Navigasi Panel v5 & Mode Demo (`?demo=1`, PR #17, PR #19–#23, PR #27–#28):**
    - [src/pages/LoginPage.jsx](src/pages/LoginPage.jsx) dan
      [src/components/AdminLayout.jsx](src/components/AdminLayout.jsx) dengan
-     sidebar desktop (11 menu), navigasi bawah mobile + drawer "Lainnya",
+     sidebar desktop (12 menu), navigasi bawah mobile + drawer "Lainnya",
      autentikasi cookie `httpOnly`, dan penanganan otomatis sesi kedaluwarsa
      (`401`).
    - **Mode demo panel (`?demo=1`, PR #28):** Beranda (`/admin`), Ringkasan
-     (`/admin/ringkasan`), dan Indikator (`/admin/indikator`) mendukung mode
+     (`/admin/ringkasan`), Indikator (`/admin/indikator`), dan Riwayat Chatbot
+     (`/admin/chatbot`) mendukung mode
      simulasi berlabel jelas (`SIMULASI — bukan data usaha Kost Umik Susi`)
      melalui [src/utils/panelDemo.js](src/utils/panelDemo.js) dan
      [src/components/panel/DemoBanner.jsx](src/components/panel/DemoBanner.jsx)
@@ -206,7 +207,15 @@ A26-CS214:
       menampilkan siklus terisi/kosong per kamar, median hari kosong, kekosongan
       berjalan, serta catatan perawatan berulang dari
       `GET /api/admin/indicators/occupancy-cycles`.
-13. **Lab Uji Promosi A/B — Simulasi (`/admin/lab-promosi`, PR #27):**
+13. **Riwayat Jawaban Chatbot Tersamar (`/admin/chatbot`):**
+    - [src/pages/AdminChatbotPage.jsx](src/pages/AdminChatbotPage.jsx) dan
+      [src/utils/chatAnswers.js](src/utils/chatAnswers.js) menampilkan maksimal
+      50 jawaban chatbot terbaru dari `GET /api/admin/chat-answers` (retensi
+      otomatis 90 hari, alamat/kontak/tautan disamarkan, nol pertanyaan/identitas
+      pengunjung) lengkap dengan lencana **Fallback / dialihkan**, filter
+      `?fallback=1`, mode demo (`?demo=1`), serta tautan langsung dari kartu
+      **Topik chatbot yang belum terjawab** di `/admin/indikator`.
+14. **Lab Uji Promosi A/B — Simulasi (`/admin/lab-promosi`, PR #27):**
     - [src/pages/AdminPromotionLabPage.jsx](src/pages/AdminPromotionLabPage.jsx)
       dan [src/utils/promotionLab.js](src/utils/promotionLab.js) menyediakan
       kalkulator perencanaan sampel dan simulasi eksperimen promosi A/B
@@ -252,7 +261,7 @@ A26-CS214:
 | QR Code    | `qrcode.react`                               | `^4.2.0`                                     | Render QR Code (`QRCodeCanvas`) untuk modal share & poster A4 |
 | Build Tool | Vite & `@vitejs/plugin-react`                | `^8.4.0` / `^6.3.0`                          | Dev server & production bundler                               |
 | Linter     | ESLint + React Hooks/Refresh plugins         | `^10.15.0`                                   | Analisis statis JS/JSX ([eslint.config.js](eslint.config.js)) |
-| Testing    | Node.js Test Runner (`node:test`)            | Built-in Node                                | Unit test helper utilitas (**89 test**)                       |
+| Testing    | Node.js Test Runner (`node:test`)            | Built-in Node                                | Unit test helper utilitas (**93 test**)                       |
 | Container  | `node:26-alpine` & `nginx:1.27-alpine`       | Multi-stage Docker                           | Build static bundle & serving Cloud Run (`PORT=8080`)         |
 | CI/CD      | GitHub Actions & Cloud Build                 | `.github/workflows/*.yml`, `cloudbuild.yaml` | CI lint/test/build & CD otomatis ke Google Cloud Run          |
 
@@ -304,9 +313,9 @@ flowchart LR
 | [src/api/](src/api/)                       | Direktori | Klien API autentikasi ([auth.js](src/api/auth.js)) & admin ([admin.js](src/api/admin.js))                                                                                                                       |
 | [src/components/](src/components/)         | Direktori | Komponen publik & admin (`PublicHeader`, `PublicFooter`, `RoomCard`, `PopularRoomsSection`, `RoomGallery`, `WhatsAppButton`, `ShareQRModal`, `InlineShareSection`, `LocationSection`, `ChatbotWidget`, `SectionEntries`, `AdminLayout`, `RoomFormModal`, `RoomPriceEstimatePanel`, `RoomPhotoManager`, `indicators/OccupancyCyclesView`, `indicators/PromotionChannelInsightsSection`, `panel/DemoBanner`, `panel/StatusToast`, serta `ui/BrandLogo`, `ui/Icons`, `ui/PanelTitle`, `ui/StatusPill`) |
 | [src/data/](src/data/)                     | Direktori | Data simulasi offline (`rooms.dummy.json`, `property.dummy.json`) & arsip contoh dummy perawatan (`maintenance.dummy.json`)                                                                                  |
-| [src/pages/](src/pages/)                   | Direktori | Halaman rute publik (`CatalogPage`, `RoomDetailPage`, `FaqPage`, `PricePredictionPage`, `NotFoundPage`) dan admin (`LoginPage`, `DashboardPage`, `AdminRoomsPage`, `AdminSummaryPage`, `AdminIndicatorsPage`, `AdminPromotionLabPage`, `AdminFaqPage`, `AdminMaintenancePage`, `AdminSharePage`, `AdminPosterPage`, `AdminPropertyPage`) |
+| [src/pages/](src/pages/)                   | Direktori | Halaman rute publik (`CatalogPage`, `RoomDetailPage`, `FaqPage`, `PricePredictionPage`, `NotFoundPage`) dan admin (`LoginPage`, `DashboardPage`, `AdminRoomsPage`, `AdminSummaryPage`, `AdminIndicatorsPage`, `AdminChatbotPage`, `AdminPromotionLabPage`, `AdminFaqPage`, `AdminMaintenancePage`, `AdminSharePage`, `AdminPosterPage`, `AdminPropertyPage`) |
 | [src/services/](src/services/)             | Direktori | Klien REST API publik, kamar populer, FAQ, pelacakan kunjungan & event, chatbot, prediksi harga ([api.js](src/services/api.js))                                                                                 |
-| [src/utils/](src/utils/)                   | Direktori | Helper murni & 89 unit test (`availableFrom`, `chatMessage`, `chatStorage`, `faq`, `imageCompress`, `indicators`, `maintenance`, `normalizeRoom`, `occupancyCycles`, `officialDataStart`, `ownerSummary`, `panelDemo`, `popularRooms`, `promotion`, `promotionLab`, `roomAcHelper`, `roomPriceEstimate`, `roomStatus`, `similarRooms`, `summarizeRooms`, `trafficAttribution`, `whatsapp`, `adminAuthGuard`, `adminError`, `adminValidation`) |
+| [src/utils/](src/utils/)                   | Direktori | Helper murni & 93 unit test (`availableFrom`, `chatAnswers`, `chatMessage`, `chatStorage`, `faq`, `imageCompress`, `indicators`, `maintenance`, `normalizeRoom`, `occupancyCycles`, `officialDataStart`, `ownerSummary`, `panelDemo`, `popularRooms`, `promotion`, `promotionLab`, `roomAcHelper`, `roomPriceEstimate`, `roomStatus`, `similarRooms`, `summarizeRooms`, `trafficAttribution`, `whatsapp`, `adminAuthGuard`, `adminError`, `adminValidation`) |
 
 ---
 
