@@ -69,6 +69,7 @@ export async function getAdminSummary() {
       : [],
     waClicks30d: json?.wa_clicks_30d ?? null,
     faqDraftCount: Number(json?.faq_draft_count ?? 0),
+    pendingMaintenance: json?.pending_maintenance ?? { total: 0, oldest: [] },
   };
 }
 
@@ -207,6 +208,32 @@ export function getAdminIndicators(filter = {}) {
 // GET /api/admin/indicators/occupancy-cycles
 export function getAdminOccupancyCycles() {
   return request('/api/admin/indicators/occupancy-cycles');
+}
+
+// GET /api/admin/maintenance?status=&lokasi=
+export async function getAdminMaintenanceLogs({ status = '', lokasi = '' } = {}) {
+  const params = new URLSearchParams();
+  if (status) params.set('status', status);
+  if (lokasi) params.set('lokasi', lokasi);
+  const qs = params.toString();
+  const data = await request(`/api/admin/maintenance${qs ? `?${qs}` : ''}`);
+  return Array.isArray(data) ? data : [];
+}
+
+// POST /api/admin/maintenance
+export function createAdminMaintenanceLog(payload) {
+  return request('/api/admin/maintenance', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+// PATCH /api/admin/maintenance/:id/status
+export function updateAdminMaintenanceStatus(id, { status, done_day = null }) {
+  return request(`/api/admin/maintenance/${id}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status, done_day }),
+  });
 }
 
 // GET /api/admin/indicators/export?jenis=status|harian (unduh CSV lewat fetch dengan cookie sesi)

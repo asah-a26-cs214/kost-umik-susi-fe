@@ -388,12 +388,50 @@ export default function AdminSummaryPage() {
             <h2 id="summary-maintenance-title" className={HEADING_CLASS}>
               Perawatan kamar
             </h2>
-            <div className="space-y-1 print:col-span-2">
-              <p className="text-sm text-ink-2">
-                Belum ada laporan kerusakan atau perbaikan selesai pada bulan ini.
-              </p>
-              <p className="text-xs text-ink-3">{OWNER_SUMMARY_MAINTENANCE_NOTE}</p>
-            </div>
+            {summary.maintenance &&
+            (summary.maintenance.reported_count > 0 || summary.maintenance.done_count > 0) ? (
+              <div className="space-y-3 print:col-span-2">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  <BigNumber value={summary.maintenance.reported_count} label="laporan masuk" />
+                  <BigNumber value={summary.maintenance.done_count} label="perbaikan selesai" />
+                  <BigNumber
+                    value={
+                      summary.maintenance.avg_days_to_done === null
+                        ? '—'
+                        : `${summary.maintenance.avg_days_to_done.toLocaleString('id-ID', {
+                            minimumFractionDigits: 1,
+                            maximumFractionDigits: 1,
+                          })} hr`
+                    }
+                    label="rata-rata selesai"
+                  />
+                </div>
+                {Array.isArray(summary.maintenance.by_category) &&
+                  summary.maintenance.by_category.length > 0 && (
+                    <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+                      {summary.maintenance.by_category.map((cat) => (
+                        <li key={cat.category} className="text-sm text-ink print:text-xs">
+                          <span className="font-semibold">{cat.label}</span>: {cat.done_count}{' '}
+                          selesai (rata-rata{' '}
+                          {cat.avg_days.toLocaleString('id-ID', {
+                            minimumFractionDigits: 1,
+                            maximumFractionDigits: 1,
+                          })}{' '}
+                          hari)
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                <p className="text-xs text-ink-3">{OWNER_SUMMARY_MAINTENANCE_NOTE}</p>
+              </div>
+            ) : (
+              <div className="space-y-1 print:col-span-2">
+                <p className="text-sm text-ink-2">
+                  Belum ada laporan kerusakan atau perbaikan selesai pada bulan ini.
+                </p>
+                <p className="text-xs text-ink-3">{OWNER_SUMMARY_MAINTENANCE_NOTE}</p>
+              </div>
+            )}
           </section>
         </div>
       </article>

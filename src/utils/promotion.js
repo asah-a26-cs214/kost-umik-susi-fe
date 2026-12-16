@@ -169,19 +169,34 @@ export function missingDetailsText(reasons) {
   return (reasons || []).map((r) => MISSING_REASON_LABELS[r] || r).join(', ');
 }
 
-export function computePromotionPriority(rooms, now = new Date()) {
+export function computePromotionPriority(rooms, now = new Date(), pendingMaintenanceCodes = null) {
   const candidates = filterAvailablePromotionRooms(rooms);
   const today = toWibYmd(now);
+  const pendingSet =
+    pendingMaintenanceCodes instanceof Set
+      ? pendingMaintenanceCodes
+      : Array.isArray(pendingMaintenanceCodes)
+        ? new Set(pendingMaintenanceCodes)
+        : new Set();
   const groups = { inspect: [], complete: [], ready: [] };
 
   for (const room of candidates) {
     const missing = missingRoomDetails(room);
-    if (missing.length > 0) {
+    if (pendingSet.has(room.code)) {
+      groups.inspect.push({
+        id: room.id,
+        code: room.code,
+        missing,
+        vacantDays: null,
+        hasPendingMaintenance: true,
+      });
+    } else if (missing.length > 0) {
       groups.complete.push({
         id: room.id,
         code: room.code,
         missing,
         vacantDays: null,
+        hasPendingMaintenance: false,
       });
     } else {
       const since = toWibYmd(room.updated_at);
@@ -191,6 +206,7 @@ export function computePromotionPriority(rooms, now = new Date()) {
         code: room.code,
         missing: [],
         vacantDays,
+        hasPendingMaintenance: false,
       });
     }
   }

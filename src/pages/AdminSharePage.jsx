@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
-import { getAdminProperty, getAdminRooms } from '../api/admin';
+import { getAdminMaintenanceLogs, getAdminProperty, getAdminRooms } from '../api/admin';
 import { getAdminErrorMessage } from '../utils/adminError';
 import {
   COPY_TEXT_LABEL,
@@ -69,6 +69,7 @@ export default function AdminSharePage() {
     error: '',
     rooms: [],
     property: null,
+    pendingMaintenanceCodes: [],
   });
   const [reloadToken, setReloadToken] = useState(0);
   const [shareStatus, setShareStatus] = useState(null);
@@ -79,16 +80,25 @@ export default function AdminSharePage() {
     let active = true;
     async function load() {
       try {
-        const [rooms, property] = await Promise.all([
+        const [rooms, property, pendingLogs] = await Promise.all([
           getAdminRooms(),
           getAdminProperty().catch(() => null),
+          getAdminMaintenanceLogs({ status: 'belum-selesai' }).catch(() => []),
         ]);
         if (active) {
+          const pendingCodes = [
+            ...new Set(
+              (Array.isArray(pendingLogs) ? pendingLogs : [])
+                .map((item) => item.location)
+                .filter((loc) => loc && loc !== '__shared__'),
+            ),
+          ];
           setState({
             key: reloadToken,
             error: '',
             rooms: Array.isArray(rooms) ? rooms : [],
             property,
+            pendingMaintenanceCodes: pendingCodes,
           });
         }
       } catch (err) {
@@ -98,6 +108,7 @@ export default function AdminSharePage() {
             error: getAdminErrorMessage(err, 'Daftar kamar belum bisa dimuat.'),
             rooms: [],
             property: null,
+            pendingMaintenanceCodes: [],
           });
         }
       }
@@ -120,7 +131,10 @@ export default function AdminSharePage() {
     () => buildAvailableRoomsShareText(state.rooms, kostName, publicBaseUrl),
     [state.rooms, kostName, publicBaseUrl],
   );
-  const priorityGroups = useMemo(() => computePromotionPriority(state.rooms), [state.rooms]);
+  const priorityGroups = useMemo(
+    () => computePromotionPriority(state.rooms, new Date(), state.pendingMaintenanceCodes),
+    [state.rooms, state.pendingMaintenanceCodes],
+  );
 
   async function handleCopy() {
     if (!shareText) return;
@@ -241,9 +255,9 @@ export default function AdminSharePage() {
                     </span>
                   </h3>
 
-                  {key === 'inspect' && (
+                  {key === 'inspect' && rows.length === 0 && (
                     <p className="mt-2 text-[13px] leading-5 text-ink-2">
-                      Catatan perawatan saat ini memakai data contoh dummy sehingga tidak digabungkan otomatis ke prioritas promosi asli.
+                      Tidak ada kamar tersedia yang memiliki laporan perawatan belum selesai.
                     </p>
                   )}
 
@@ -262,7 +276,11 @@ export default function AdminSharePage() {
                           >
                             <div className="min-w-0 flex-1 basis-48 space-y-0.5">
                               <strong className="font-semibold text-ink">Kamar {row.code}</strong>
-                              {row.missing.length > 0 ? (
+                              {row.hasPendingMaintenance ? (
+                                <p className="text-ink-2">
+                                  Ada catatan perawatan belum selesai. Periksa kondisi sebelum dibagikan.
+                                </p>
+                              ) : row.missing.length > 0 ? (
                                 <p className="text-ink-2">{missingDetailsText(row.missing)}.</p>
                               ) : (
                                 <p className="text-ink-2 tabular-nums">
@@ -273,14 +291,24 @@ export default function AdminSharePage() {
                               )}
                             </div>
 
-                            {row.missing.length > 0 && (
+                            {row.hasPendingMaintenance ? (
                               <Link
-                                to={`/admin/kamar?edit=${row.id}`}
-                                aria-label={`Ubah kamar ${row.code}`}
+                                to={`/admin/perawatan?lokasi=${encodeURIComponent(row.code)}`}
+                                aria-label={`Lihat perawatan kamar ${row.code}`}
                                 className={buttonClass({ variant: 'soft', size: 'md' })}
                               >
-                                Ubah kamar
+                                Lihat perawatan
                               </Link>
+                            ) : (
+                              row.missing.length > 0 && (
+                                <Link
+                                  to={`/admin/kamar?edit=${row.id}`}
+                                  aria-label={`Ubah kamar ${row.code}`}
+                                  className={buttonClass({ variant: 'soft', size: 'md' })}
+                                >
+                                  Ubah kamar
+                                </Link>
+                              )
                             )}
                           </li>
                         ))}
