@@ -103,11 +103,17 @@ A26-CS214:
    - Logo resmi Kost Umik Susi ([src/components/ui/BrandLogo.jsx](src/components/ui/BrandLogo.jsx),
      `public/logo-kost-umik-susi.webp`/`.png`) tampil konsisten di header
      publik, footer, halaman masuk, dan panel admin.
-2. **Katalog Kamar Publik & Atribusi Sumber Kunjungan (PR #17, PR #22, PR #23):**
-   - [src/pages/CatalogPage.jsx](src/pages/CatalogPage.jsx) menyediakan filter
-     kamar (status, AC, harga maksimal, dukungan query `?tersedia=1` dari
-     tautan promosi), penanganan _loading_, _error_, dan _empty state_.
-   - Mencatat atribusi sumber kunjungan anonim (`?sumber=poster|bagikan|tautan`,
+2. **Katalog Kamar Publik, Pencarian Kalimat & Atribusi Sumber Kunjungan (PR #17, PR #22, PR #23):**
+   - [src/pages/CatalogPage.jsx](src/pages/CatalogPage.jsx) dan
+     [src/components/CatalogSearch.jsx](src/components/CatalogSearch.jsx)
+     menyediakan pencarian kamar dengan kalimat (aturan regex deterministik
+     murni di [src/utils/catalogSearch.js](src/utils/catalogSearch.js) tanpa ML
+     dan tanpa mengirim teks pencarian ke server/URL) yang terhubung ke saringan
+     katalog (pendingin AC/Non-AC, rumah depan/belakang, kamar mandi dalam/luar
+     eksplisit, batas harga `<` / `<=`, dan ketersediaan `?tersedia=1`), lengkap
+     dengan permintaan klarifikasi untuk kalimat ambigu/di luar topik tanpa
+     mengubah saringan sebelumnya.
+   - Mencatat atribusi sumber kunjungan anonim (`?dari=poster|bagikan|tautan`,
      disimpan per sesi via [src/utils/trafficAttribution.js](src/utils/trafficAttribution.js))
      ke `POST /api/visits` dan meneruskannya ke `POST /api/events` tanpa data
      pribadi.
@@ -261,7 +267,7 @@ A26-CS214:
 | QR Code    | `qrcode.react`                               | `^4.2.0`                                     | Render QR Code (`QRCodeCanvas`) untuk modal share & poster A4 |
 | Build Tool | Vite & `@vitejs/plugin-react`                | `^8.4.0` / `^6.3.0`                          | Dev server & production bundler                               |
 | Linter     | ESLint + React Hooks/Refresh plugins         | `^10.15.0`                                   | Analisis statis JS/JSX ([eslint.config.js](eslint.config.js)) |
-| Testing    | Node.js Test Runner (`node:test`)            | Built-in Node                                | Unit test helper utilitas (**93 test**)                       |
+| Testing    | Node.js Test Runner (`node:test`)            | Built-in Node                                | Unit test helper utilitas (**100 test**)                      |
 | Container  | `node:26-alpine` & `nginx:1.27-alpine`       | Multi-stage Docker                           | Build static bundle & serving Cloud Run (`PORT=8080`)         |
 | CI/CD      | GitHub Actions & Cloud Build                 | `.github/workflows/*.yml`, `cloudbuild.yaml` | CI lint/test/build & CD otomatis ke Google Cloud Run          |
 
@@ -311,11 +317,11 @@ flowchart LR
 | [public/](public/)                         | Direktori | Aset statis termasuk logo resmi (`logo-kost-umik-susi.webp`/`.png`), `favicon.svg`, `robots.txt`, `sitemap.xml`                                                                                                 |
 | [docs/testing/](docs/testing/)             | Direktori | Template laporan pengujian internal & catatan demo PIC UMKM ([laporan-pengujian-dan-demo.md](docs/testing/laporan-pengujian-dan-demo.md))                                                                       |
 | [src/api/](src/api/)                       | Direktori | Klien API autentikasi ([auth.js](src/api/auth.js)) & admin ([admin.js](src/api/admin.js))                                                                                                                       |
-| [src/components/](src/components/)         | Direktori | Komponen publik & admin (`PublicHeader`, `PublicFooter`, `RoomCard`, `PopularRoomsSection`, `RoomGallery`, `WhatsAppButton`, `ShareQRModal`, `InlineShareSection`, `LocationSection`, `ChatbotWidget`, `SectionEntries`, `AdminLayout`, `RoomFormModal`, `RoomPriceEstimatePanel`, `RoomPhotoManager`, `indicators/OccupancyCyclesView`, `indicators/PromotionChannelInsightsSection`, `panel/DemoBanner`, `panel/StatusToast`, serta `ui/BrandLogo`, `ui/Icons`, `ui/PanelTitle`, `ui/StatusPill`) |
+| [src/components/](src/components/)         | Direktori | Komponen publik & admin (`PublicHeader`, `PublicFooter`, `CatalogSearch`, `RoomCard`, `PopularRoomsSection`, `RoomGallery`, `WhatsAppButton`, `ShareQRModal`, `InlineShareSection`, `LocationSection`, `ChatbotWidget`, `SectionEntries`, `AdminLayout`, `RoomFormModal`, `RoomPriceEstimatePanel`, `RoomPhotoManager`, `indicators/OccupancyCyclesView`, `indicators/PromotionChannelInsightsSection`, `panel/DemoBanner`, `panel/StatusToast`, serta `ui/BrandLogo`, `ui/Icons`, `ui/PanelTitle`, `ui/StatusPill`) |
 | [src/data/](src/data/)                     | Direktori | Data simulasi offline (`rooms.dummy.json`, `property.dummy.json`) & arsip contoh dummy perawatan (`maintenance.dummy.json`)                                                                                  |
 | [src/pages/](src/pages/)                   | Direktori | Halaman rute publik (`CatalogPage`, `RoomDetailPage`, `FaqPage`, `PricePredictionPage`, `NotFoundPage`) dan admin (`LoginPage`, `DashboardPage`, `AdminRoomsPage`, `AdminSummaryPage`, `AdminIndicatorsPage`, `AdminChatbotPage`, `AdminPromotionLabPage`, `AdminFaqPage`, `AdminMaintenancePage`, `AdminSharePage`, `AdminPosterPage`, `AdminPropertyPage`) |
 | [src/services/](src/services/)             | Direktori | Klien REST API publik, kamar populer, FAQ, pelacakan kunjungan & event, chatbot, prediksi harga ([api.js](src/services/api.js))                                                                                 |
-| [src/utils/](src/utils/)                   | Direktori | Helper murni & 93 unit test (`availableFrom`, `chatAnswers`, `chatMessage`, `chatStorage`, `faq`, `imageCompress`, `indicators`, `maintenance`, `normalizeRoom`, `occupancyCycles`, `officialDataStart`, `ownerSummary`, `panelDemo`, `popularRooms`, `promotion`, `promotionLab`, `roomAcHelper`, `roomPriceEstimate`, `roomStatus`, `similarRooms`, `summarizeRooms`, `trafficAttribution`, `whatsapp`, `adminAuthGuard`, `adminError`, `adminValidation`) |
+| [src/utils/](src/utils/)                   | Direktori | Helper murni & 100 unit test (`availableFrom`, `catalogSearch`, `chatAnswers`, `chatMessage`, `chatStorage`, `faq`, `imageCompress`, `indicators`, `maintenance`, `normalizeRoom`, `occupancyCycles`, `officialDataStart`, `ownerSummary`, `panelDemo`, `popularRooms`, `promotion`, `promotionLab`, `roomAcHelper`, `roomPriceEstimate`, `roomStatus`, `similarRooms`, `summarizeRooms`, `trafficAttribution`, `whatsapp`, `adminAuthGuard`, `adminError`, `adminValidation`) |
 
 ---
 
@@ -324,12 +330,12 @@ flowchart LR
 | Fitur / Modul                  | File Implementasi                                                                                                                                                                                             | Tanggung Jawab & Alur Antar-File                                                                                          |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | Entry, SEO & Routing           | [src/main.jsx](src/main.jsx), [src/App.jsx](src/App.jsx), [src/components/CanonicalLink.jsx](src/components/CanonicalLink.jsx), [src/pages/NotFoundPage.jsx](src/pages/NotFoundPage.jsx)                      | Mount React 19, canonical URL, lazy-loading rute publik & `/admin/*`, serta fallback `*`.                                 |
-| Katalog, Populer & Filter      | [src/pages/CatalogPage.jsx](src/pages/CatalogPage.jsx), [src/components/PopularRoomsSection.jsx](src/components/PopularRoomsSection.jsx), [src/components/RoomCard.jsx](src/components/RoomCard.jsx)          | Properti, kamar paling banyak ditanyakan (klik WA 30 hari), filter + `?tersedia=1`, atribusi sumber `?sumber=...`.       |
+| Katalog, Populer & Filter      | [src/pages/CatalogPage.jsx](src/pages/CatalogPage.jsx), [src/components/CatalogSearch.jsx](src/components/CatalogSearch.jsx), [src/utils/catalogSearch.js](src/utils/catalogSearch.js), [src/components/PopularRoomsSection.jsx](src/components/PopularRoomsSection.jsx), [src/components/RoomCard.jsx](src/components/RoomCard.jsx) | Properti, kamar paling banyak ditanyakan (klik WA 30 hari), pencarian kalimat berbasis regex (tanpa ML), filter AC/rumah/kamar mandi/harga/status + `?tersedia=1`, atribusi sumber `?dari=...`. |
 | Detail Kamar, Biaya & Aturan   | [src/pages/RoomDetailPage.jsx](src/pages/RoomDetailPage.jsx), [src/pages/FaqPage.jsx](src/pages/FaqPage.jsx), [src/components/RoomGallery.jsx](src/components/RoomGallery.jsx)                                | Detail kamar + `available_from`, galeri foto, kamar serupa, profil kost, dan daftar FAQ terverifikasi.                    |
 | WhatsApp, Share QR & Chatbot   | [src/components/WhatsAppButton.jsx](src/components/WhatsAppButton.jsx), [src/components/ShareQRModal.jsx](src/components/ShareQRModal.jsx), [src/components/ChatbotWidget.jsx](src/components/ChatbotWidget.jsx) | Tautan `wa.me` + tracking `wa_click`, modal QR Code, serta widget chat v5 dengan pil saran & `sessionStorage`.            |
 | Panel Admin & Operasional      | [src/components/AdminLayout.jsx](src/components/AdminLayout.jsx), [src/pages/DashboardPage.jsx](src/pages/DashboardPage.jsx), [src/pages/AdminRoomsPage.jsx](src/pages/AdminRoomsPage.jsx), [src/components/RoomPriceEstimatePanel.jsx](src/components/RoomPriceEstimatePanel.jsx), [src/components/panel/StatusToast.jsx](src/components/panel/StatusToast.jsx), [src/pages/AdminFaqPage.jsx](src/pages/AdminFaqPage.jsx), [src/pages/AdminPropertyPage.jsx](src/pages/AdminPropertyPage.jsx) | Sesi admin cookie `httpOnly`, beranda + kelengkapan kamar, CRUD kamar + aktif/nonaktif + `available_from` + perkiraan harga pasar + toast Urungkan, kelola FAQ, dan profil kost (`official_data_from` + pratinjau `+56 hari WIB`). |
 | Ringkasan, Indikator, Lab & Perawatan | [src/pages/AdminSummaryPage.jsx](src/pages/AdminSummaryPage.jsx), [src/pages/AdminIndicatorsPage.jsx](src/pages/AdminIndicatorsPage.jsx), [src/components/indicators/OccupancyCyclesView.jsx](src/components/indicators/OccupancyCyclesView.jsx), [src/components/indicators/PromotionChannelInsightsSection.jsx](src/components/indicators/PromotionChannelInsightsSection.jsx), [src/pages/AdminPromotionLabPage.jsx](src/pages/AdminPromotionLabPage.jsx), [src/components/panel/DemoBanner.jsx](src/components/panel/DemoBanner.jsx), [src/pages/AdminMaintenancePage.jsx](src/pages/AdminMaintenancePage.jsx), [src/pages/AdminSharePage.jsx](src/pages/AdminSharePage.jsx), [src/pages/AdminPosterPage.jsx](src/pages/AdminPosterPage.jsx) | Ringkasan bulanan siap cetak, indikator 30 hari + perbandingan saluran 2×28h + topik chat belum terjawab + siklus hunian + CSV, lab uji promosi A/B & mode demo `?demo=1` berlabel `SIMULASI`, catatan perawatan DB, draf promosi, dan poster A4 QR. |
-| Unit Tests                     | `src/utils/*.test.js`                                                                                                                                                                                         | **89 unit test** `node:test` untuk seluruh utilitas murni publik & admin.                                                 |
+| Unit Tests                     | `src/utils/*.test.js`                                                                                                                                                                                         | **100 unit test** `node:test` untuk seluruh utilitas murni publik & admin.                                                |
 
 ---
 
@@ -435,7 +441,7 @@ npm run preview
 # Menjalankan ESLint
 npm run lint
 
-# Menjalankan seluruh unit test utilitas (89 test, Node built-in test runner)
+# Menjalankan seluruh unit test utilitas (100 test, Node built-in test runner)
 node --test src/utils/*.test.js
 
 # Build & jalankan container Docker lokal

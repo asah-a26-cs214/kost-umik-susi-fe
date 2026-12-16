@@ -57,13 +57,48 @@ export function normalizeRoom(raw) {
   };
 }
 
+const BATHROOM_INSIDE_RE = /^(?:kamar\s+mandi|km|toilet)\s+(?:di\s+)?(?:dalam|dalem)$|^kmd$/i;
+const BATHROOM_OUTSIDE_RE =
+  /^(?:kamar\s+mandi|km|toilet)\s+(?:di\s+)?luar$|^kamar\s+mandi\s+(?:bersama|umum)$/i;
+
 /**
- * Menyaring daftar kamar berdasarkan parameter filter (status, ac, house, min_price, max_price).
+ * Menentukan jenis kamar mandi dari daftar fasilitas kamar secara eksplisit.
+ * Kamar mandi luar hanya cocok bila tertulis eksplisit (tidak menebak dari ketiadaan KMD).
+ */
+export function getRoomBathroomType(room) {
+  const facilities = Array.isArray(room?.facilities) ? room.facilities : [];
+  for (const item of facilities) {
+    const label = getFacilityName(item);
+    if (!label) continue;
+    if (BATHROOM_INSIDE_RE.test(label)) return 'inside';
+    if (BATHROOM_OUTSIDE_RE.test(label)) return 'outside';
+  }
+  return null;
+}
+
+/**
+ * Menyaring daftar kamar berdasarkan parameter filter
+ * (status, ac, house, bathroom, min_price, max_price, price_operator).
  */
 export function filterRooms(rooms, filters = {}) {
   if (!Array.isArray(rooms)) return [];
 
-  const { status, ac, house, min_price: minPrice, max_price: maxPrice } = filters;
+  const {
+    status,
+    ac,
+    house,
+    bathroom,
+    min_price: minPrice,
+    max_price: maxPrice,
+    price_operator: priceOperator = 'lte',
+  } = filters;
+
+  const minNum =
+    minPrice !== '' && minPrice !== undefined && minPrice !== null ? Number(minPrice) : null;
+  const maxNum =
+    maxPrice !== '' && maxPrice !== undefined && maxPrice !== null ? Number(maxPrice) : null;
+  const hasMinPrice = minNum !== null && Number.isFinite(minNum);
+  const hasMaxPrice = maxNum !== null && Number.isFinite(maxNum);
 
   return rooms.filter((room) => {
     if (status && room.status !== status) return false;
@@ -76,14 +111,19 @@ export function filterRooms(rooms, filters = {}) {
       if (room.has_ac) return false;
     }
 
-    const minNum = minPrice !== '' && minPrice !== undefined && minPrice !== null ? Number(minPrice) : null;
-    if (minNum !== null && Number.isFinite(minNum) && room.price_monthly < minNum) {
-      return false;
+    if (bathroom === 'inside' || bathroom === 'outside') {
+      if (getRoomBathroomType(room) !== bathroom) return false;
     }
 
-    const maxNum = maxPrice !== '' && maxPrice !== undefined && maxPrice !== null ? Number(maxPrice) : null;
-    if (maxNum !== null && Number.isFinite(maxNum) && room.price_monthly > maxNum) {
-      return false;
+    if (hasMinPrice || hasMaxPrice) {
+      const rawPrice = room.price_monthly;
+      const price =
+        rawPrice !== '' && rawPrice !== null && rawPrice !== undefined ? Number(rawPrice) : NaN;
+      if (!Number.isFinite(price) || price < 0) return false;
+      if (hasMinPrice && price < minNum) return false;
+      if (hasMaxPrice) {
+        if (priceOperator === 'lt' ? price >= maxNum : price > maxNum) return false;
+      }
     }
 
     return true;

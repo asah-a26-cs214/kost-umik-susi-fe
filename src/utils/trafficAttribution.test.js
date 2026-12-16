@@ -32,8 +32,11 @@ test('resolveTrafficSource menyimpan sumber dari URL dan mempertahankan per tab'
 
 test('extractAppliedFilterKeys memetakan saringan katalog aktif', () => {
   assert.deepEqual(
-    extractAppliedFilterKeys({ ac: 'true', house: 'depan', onlyAvailable: true }),
-    ['ac', 'rumah', 'tersedia'],
+    extractAppliedFilterKeys({ ac: 'true', bathroom: 'inside', house: 'depan', onlyAvailable: true }),
+    ['ac', 'kmd', 'rumah', 'tersedia'],
   );
-  assert.deepEqual(extractAppliedFilterKeys({ ac: '', house: '', onlyAvailable: false }), []);
+  assert.deepEqual(
+    extractAppliedFilterKeys({ ac: '', bathroom: 'outside', house: '', onlyAvailable: false }),
+    [],
+  );
 });
