@@ -43,6 +43,13 @@ const STATUS_BADGE = {
   },
 };
 
+const COMPLETENESS_LABELS = {
+  no_photo: 'Belum ada foto',
+  no_size: 'Ukuran belum diisi',
+  no_facilities: 'Fasilitas belum diisi',
+  stale: 'Belum diperbarui > 30 hari',
+};
+
 function formatRupiahCompact(amount) {
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
@@ -107,6 +114,7 @@ export default function DashboardPage() {
     waClicks30d: null,
     faqDraftCount: 0,
     pendingMaintenance: { total: 0, oldest: [] },
+    incompleteRooms: { total_incomplete: 0, rooms: [] },
     rooms: [],
     property: null,
     popularRooms: [],
@@ -146,6 +154,7 @@ export default function DashboardPage() {
             waClicks30d: summaryRes.waClicks30d || null,
             faqDraftCount: summaryRes.faqDraftCount || 0,
             pendingMaintenance: summaryRes.pendingMaintenance || { total: 0, oldest: [] },
+            incompleteRooms: summaryRes.incompleteRooms || { total_incomplete: 0, rooms: [] },
             rooms: Array.isArray(roomsData) ? roomsData : [],
             property: propertyData,
             popularRooms: popList,
@@ -182,6 +191,9 @@ export default function DashboardPage() {
   const pendingMaintenance = isDemo
     ? demoData.pendingMaintenance
     : liveState.pendingMaintenance;
+  const incompleteRooms = isDemo
+    ? demoData.incompleteRooms
+    : liveState.incompleteRooms;
   const rooms = isDemo ? demoData.rooms : liveState.rooms;
   const property = isDemo ? demoData.property : liveState.property;
   const popularRooms = isDemo ? demoData.popularRooms : liveState.popularRooms;
@@ -526,6 +538,71 @@ export default function DashboardPage() {
           </div>
 
           {/* Kartu Info Katalog & Stempel Waktu */}
+          {incompleteRooms?.total_incomplete > 0 && (
+            <section
+              aria-labelledby="incomplete-rooms-heading"
+              className="mt-5 rounded-2xl border border-card-line bg-surface p-5 shadow-card"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 id="incomplete-rooms-heading" className="text-base font-extrabold text-ink">
+                    Data kamar yang perlu dilengkapi
+                  </h2>
+                  <p className="mt-0.5 text-xs text-ink-2">
+                    <strong className="text-ink tabular-nums">
+                      {incompleteRooms.total_incomplete}
+                    </strong>{' '}
+                    kamar aktif belum memiliki foto, ukuran, fasilitas, atau belum diperbarui lebih
+                    dari 30 hari.
+                  </p>
+                </div>
+                <Link
+                  to="/admin/kamar"
+                  className="text-xs font-bold text-primary-strong hover:underline"
+                >
+                  Kelola kamar
+                </Link>
+              </div>
+              <details className="mt-3 rounded-xl border border-card-line bg-page px-3.5 py-2.5 text-xs">
+                <summary className="cursor-pointer font-semibold text-ink">
+                  Lihat rincian ({incompleteRooms.rooms.length} kamar)
+                </summary>
+                <ul className="mt-2.5 divide-y divide-card-line">
+                  {incompleteRooms.rooms.map((item) => (
+                    <li
+                      key={item.code}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0"
+                    >
+                      <div className="space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-bold text-ink">Kamar {item.code}</span>
+                          {item.verification_status !== 'verified' && (
+                            <span className="rounded-full bg-unconfirmed-bg px-2 py-0.5 text-[10px] font-bold text-unconfirmed-ink">
+                              Draf
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-ink-2">
+                          {(item.reasons || [])
+                            .map((r) => COMPLETENESS_LABELS[r] || r)
+                            .join(', ')}
+                        </p>
+                      </div>
+                      {!isDemo && (
+                        <Link
+                          to={`/admin/kamar?edit=${item.id}`}
+                          className="font-semibold text-primary-strong hover:underline"
+                        >
+                          Lengkapi
+                        </Link>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </section>
+          )}
+
           <section
             aria-label="Informasi katalog aktif"
             className="mt-5 bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-[var(--shadow-card)]"
