@@ -1113,6 +1113,7 @@ export default function CatalogPage() {
           {/* Ajakan Survei */}
           <section
             data-motion-section=""
+            data-testid="survey-invite"
             aria-labelledby="survei-heading"
             className="on-primary flex flex-col items-start justify-between gap-5 rounded-3xl bg-primary px-6 py-7 text-surface sm:flex-row sm:items-center lg:px-8 lg:py-8"
           >
@@ -1127,30 +1128,16 @@ export default function CatalogPage() {
             </div>
 
             {waSurveyUrl ? (
-              <>
-                <a
-                  href={waSurveyUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-surface px-5 text-[14px] leading-5 font-semibold text-primary-strong transition-colors hover:bg-primary-soft sm:w-auto lg:hidden"
-                >
-                  <MessageIcon className="h-5 w-5 shrink-0" />
-                  <span>Tanya pengelola</span>
-                </a>
-                <a
-                  href={waSurveyUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`hidden shrink-0 lg:inline-flex ${buttonClass({
-                    variant: 'accent',
-                    size: 'lg',
-                    onPrimary: true,
-                  })}`}
-                >
-                  <MessageIcon className="h-5 w-5 shrink-0" />
-                  <span>Tanya pengelola</span>
-                </a>
-              </>
+              <a
+                href={waSurveyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="survey-invite-link"
+                className="inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-xl border-[1.5px] border-surface bg-surface px-[22px] text-[14px] leading-5 font-semibold text-primary-strong transition-colors hover:bg-primary-soft sm:w-auto lg:border-transparent lg:bg-accent lg:text-ink lg:hover:bg-accent-hover"
+              >
+                <MessageIcon className="h-5 w-5 shrink-0" />
+                <span>Tanya pengelola</span>
+              </a>
             ) : (
               <button
                 type="button"

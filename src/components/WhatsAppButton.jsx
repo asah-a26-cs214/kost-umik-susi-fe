@@ -64,12 +64,16 @@ export default function WhatsAppButton({
     return (
       <p
         data-testid="whatsapp-missing"
-        className={`py-2 text-center text-[13px] leading-5 font-semibold text-ink-2 ${className}`}
+        className="min-w-0 flex-1 py-2 text-center text-[13px] leading-5 font-semibold text-ink-2"
       >
         {WHATSAPP_MISSING_NOTE}
       </p>
     );
   }
+
+  const buttonClasses = compactMobileLabel
+    ? `inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-center text-[14px] leading-5 font-semibold text-surface shadow-front transition-colors hover:bg-primary-strong md:px-5 lg:min-h-[52px] ${className}`
+    : `${buttonClass({ variant: 'primary', size: 'lg' })} shadow-front ${className}`;
 
   return (
     <a
@@ -79,12 +83,15 @@ export default function WhatsAppButton({
       aria-label="Tanya lewat WhatsApp"
       data-testid="room-whatsapp-button"
       onClick={() => trackRoomEvent(room.code, 'wa_click', resolveTrafficSource())}
-      className={`${buttonClass({ variant: 'primary', size: 'lg' })} shadow-front ${className}`}
+      className={buttonClasses}
     >
       <MessageIcon className="h-5 w-5 shrink-0" />
       {compactMobileLabel ? (
         <>
-          <span className="md:hidden">WhatsApp</span>
+          <span className="md:hidden">
+            <span className="sr-only">Tanya lewat </span>
+            WhatsApp
+          </span>
           <span className="hidden md:inline">Tanya kamar ini lewat WhatsApp</span>
         </>
       ) : (
