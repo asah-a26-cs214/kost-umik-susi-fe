@@ -455,20 +455,22 @@ export default function RoomDetailPage() {
                       >
                         {formattedPrice}
                       </p>
-                      <p className="text-[12px] leading-4 text-ink-3">
+                      <p data-testid="whatsapp-bar-note" className="text-[12px] leading-4 text-ink-3">
                         {[hasPrice ? 'per bulan' : null, statusLabel].filter(Boolean).join(', ')}
                       </p>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={requestOpenChatbot}
-                      aria-label="Tanya chatbot soal kamar ini"
-                      data-testid="room-chatbot-button-compact"
-                      className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-transparent bg-primary-soft text-primary-strong transition-colors hover:border-primary-strong lg:hidden"
-                    >
-                      <BotIcon className="h-5 w-5 shrink-0" />
-                    </button>
+                    <div className="flex shrink-0 lg:hidden">
+                      <button
+                        type="button"
+                        onClick={requestOpenChatbot}
+                        aria-label="Tanya chatbot soal kamar ini"
+                        data-testid="room-chatbot-button-compact"
+                        className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border-[1.5px] border-transparent bg-primary-soft text-primary-strong transition-colors hover:border-primary-strong"
+                      >
+                        <BotIcon className="h-5 w-5 shrink-0" />
+                      </button>
+                    </div>
 
                     <WhatsAppButton
                       room={room}
@@ -477,18 +479,20 @@ export default function RoomDetailPage() {
                       className="shrink-0 lg:w-full"
                     />
 
-                    <button
-                      type="button"
-                      onClick={requestOpenChatbot}
-                      data-testid="room-chatbot-button"
-                      className={`hidden w-full lg:inline-flex ${buttonClass({
-                        variant: 'outline',
-                        size: 'lg',
-                      })}`}
-                    >
-                      <BotIcon className="h-5 w-5 shrink-0" />
-                      <span>Tanya chatbot soal kamar ini</span>
-                    </button>
+                    <div className="hidden lg:block">
+                      <button
+                        type="button"
+                        onClick={requestOpenChatbot}
+                        data-testid="room-chatbot-button"
+                        className={`${buttonClass({
+                          variant: 'outline',
+                          size: 'lg',
+                        })} w-full`}
+                      >
+                        <BotIcon className="h-[18px] w-[18px] shrink-0" />
+                        <span>Tanya chatbot soal kamar ini</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
