@@ -128,12 +128,20 @@ export default function AdminIndicatorsPage() {
             Keterisian kamar asli terverifikasi, rekap 30 hari sumber promosi, metadata chatbot, dan ekspor CSV.
           </p>
         </div>
-        <Link
-          to="/admin/indikator?siklus=1"
-          className={buttonClass({ variant: 'outline', size: 'md' })}
-        >
-          <span>Siklus dan perawatan per kamar</span>
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to="/admin/indikator?siklus=1"
+            className={buttonClass({ variant: 'outline', size: 'md' })}
+          >
+            <span>Siklus dan perawatan per kamar</span>
+          </Link>
+          <Link
+            to="/admin/lab-promosi"
+            className={buttonClass({ variant: 'outline', size: 'md' })}
+          >
+            <span>Lab uji promosi A/B</span>
+          </Link>
+        </div>
       </header>
 
       {/* Form Filter */}
