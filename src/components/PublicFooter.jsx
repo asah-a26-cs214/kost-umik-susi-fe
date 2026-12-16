@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { HomeIcon, MapPinIcon } from './ui/Icons';
+import BrandLogo from './ui/BrandLogo';
+import { MapPinIcon } from './ui/Icons';
 import { requestOpenChatbot } from '../utils/chatOpenRequest';
 import {
   buildGeneralWaUrl,
@@ -38,12 +39,12 @@ export default function PublicFooter({
       >
         <div className="space-y-2">
           <p className="flex items-center gap-2.5 text-[15px] leading-[22px] font-semibold text-surface">
-            <span
-              aria-hidden="true"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-surface"
-            >
-              <HomeIcon className="h-4 w-4" />
-            </span>
+            <BrandLogo
+              alt="Logo Kost Umik Susi"
+              size={40}
+              loading="lazy"
+              className="h-9 w-9 rounded-xl"
+            />
             <span data-testid="footer-name" translate="no">
               {kostName}
             </span>

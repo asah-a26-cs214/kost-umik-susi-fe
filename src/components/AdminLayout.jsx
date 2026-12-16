@@ -4,6 +4,7 @@ import { getCurrentAdmin, logout } from '../api/auth';
 import { setAdminUnauthorizedHandler } from '../api/admin';
 import { ADMIN_ERROR_MESSAGES } from '../utils/adminError';
 import { resolveAdminSession } from '../utils/adminAuthGuard';
+import BrandLogo from './ui/BrandLogo';
 import {
   ArrowRightIcon,
   BanknoteIcon,
@@ -149,12 +150,11 @@ export default function AdminLayout() {
         onClick={() => onNavigate?.()}
         className="flex min-h-11 items-center gap-3 rounded-xl px-2"
       >
-        <span
-          aria-hidden="true"
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-surface"
-        >
-          <HomeIcon className="h-5 w-5" />
-        </span>
+        <BrandLogo
+          alt="Logo Kost Umik Susi"
+          size={40}
+          className="h-10 w-10 rounded-xl shadow-2xs"
+        />
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-[15px] leading-5 font-bold text-ink" translate="no">
             Kost Umik Susi
