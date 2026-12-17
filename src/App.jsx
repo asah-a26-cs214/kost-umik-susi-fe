@@ -9,6 +9,8 @@ const FaqPage = lazy(() => import('./pages/FaqPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const AdminRoomsPage = lazy(() => import('./pages/AdminRoomsPage'));
+const AdminRoomNewPage = lazy(() => import('./pages/AdminRoomNewPage'));
+const AdminRoomEditPage = lazy(() => import('./pages/AdminRoomEditPage'));
 const AdminPropertyPage = lazy(() => import('./pages/AdminPropertyPage'));
 const AdminFaqPage = lazy(() => import('./pages/AdminFaqPage'));
 const AdminMaintenancePage = lazy(() => import('./pages/AdminMaintenancePage'));
@@ -70,6 +72,8 @@ export default function App() {
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<DashboardPage />} />
             <Route path="kamar" element={<AdminRoomsPage />} />
+            <Route path="kamar/baru" element={<AdminRoomNewPage />} />
+            <Route path="kamar/:code" element={<AdminRoomEditPage />} />
             <Route path="ringkasan" element={<AdminSummaryPage />} />
             <Route path="indikator" element={<AdminIndicatorsPage />} />
             <Route path="chatbot" element={<AdminChatbotPage />} />

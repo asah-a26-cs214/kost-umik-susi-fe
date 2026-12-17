@@ -1,9 +1,11 @@
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { getCurrentAdmin, logout } from '../api/auth';
 import { setAdminUnauthorizedHandler } from '../api/admin';
 import { ADMIN_ERROR_MESSAGES } from '../utils/adminError';
 import { resolveAdminSession } from '../utils/adminAuthGuard';
+import { isRoomFormPath } from '../utils/adminRooms';
+import StatusToast from './panel/StatusToast';
 import BrandLogo from './ui/BrandLogo';
 import {
   ArrowRightIcon,
@@ -53,6 +55,39 @@ export default function AdminLayout() {
   const [loggingOut, setLoggingOut] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [panelToast, setPanelToast] = useState(null);
+  const [undoingToast, setUndoingToast] = useState(false);
+  const undoFnRef = useRef(null);
+
+  const onRoomForm = isRoomFormPath(location.pathname);
+
+  const showStatusToast = useCallback((toast, undoFn = null) => {
+    undoFnRef.current = typeof undoFn === 'function' ? undoFn : null;
+    setPanelToast(
+      toast
+        ? {
+            ...toast,
+            canUndo: Boolean(undoFn) && toast.canUndo !== false,
+          }
+        : null,
+    );
+  }, []);
+
+  const dismissStatusToast = useCallback(() => {
+    undoFnRef.current = null;
+    setPanelToast(null);
+  }, []);
+
+  const handlePanelUndo = useCallback(async () => {
+    const fn = undoFnRef.current;
+    if (!fn || undoingToast) return;
+    setUndoingToast(true);
+    try {
+      await fn();
+    } finally {
+      setUndoingToast(false);
+    }
+  }, [undoingToast]);
 
   useEffect(() => {
     setAdminUnauthorizedHandler(() => {
@@ -245,17 +280,31 @@ export default function AdminLayout() {
       </aside>
 
       {/* Konten Utama */}
-      <div className="w-full min-w-0 max-w-full flex-1 pb-24 lg:pb-12">
+      <div
+        className={`w-full min-w-0 max-w-full flex-1 ${onRoomForm ? 'pb-4 lg:pb-12' : 'pb-24 lg:pb-12'}`}
+      >
         <Outlet
           context={{
             admin: session.admin,
             openShareModal: () => setShareOpen(true),
             onLogout: handleLogout,
+            showStatusToast,
+            dismissStatusToast,
           }}
         />
       </div>
 
-      {/* Navigasi Bawah Mobile/Tablet (< 1024 px) */}
+      {/* Notifikasi Status Bersama (tetap tampil saat baris keluar filter) */}
+      <StatusToast
+        toast={panelToast}
+        undoing={undoingToast}
+        onUndo={panelToast?.canUndo ? handlePanelUndo : undefined}
+        onDismiss={dismissStatusToast}
+        aboveSaveBar={onRoomForm}
+      />
+
+      {/* Navigasi Bawah Mobile/Tablet (< 1024 px); disembunyikan di form tambah/ubah kamar */}
+      {!onRoomForm && (
       <nav
         aria-label="Menu panel pengelola"
         data-panel-bottom-nav=""
@@ -312,6 +361,7 @@ export default function AdminLayout() {
           </li>
         </ul>
       </nav>
+      )}
 
       {/* Drawer Menu Lainnya (< 1024 px) */}
       {mobileNavOpen && (
