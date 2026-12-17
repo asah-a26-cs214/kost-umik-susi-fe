@@ -1,9 +1,21 @@
+import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { buildNotFoundTitle } from '../utils/headMeta';
+import { useNoIndex } from '../utils/headMetaContext';
 import { ArrowLeftIcon, InfoIcon } from '../components/ui/Icons';
 import { buttonClass } from '../components/ui/buttonClass';
 
 export default function NotFoundPage() {
   const location = useLocation();
+  useNoIndex(true);
+
+  useEffect(() => {
+    const prev = document.title;
+    document.title = buildNotFoundTitle('page');
+    return () => {
+      document.title = prev;
+    };
+  }, []);
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-page px-5 py-10 text-ink">
