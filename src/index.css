@@ -395,8 +395,19 @@ html:has([data-panel-save-bar]) {
     }
 
     /* Efek gerak panel pengelola */
-    [data-panel] nav a[aria-current="page"] svg {
+    [data-panel] nav a[aria-current="page"] svg,
+    [data-panel] [role="radiogroup"][aria-busy="true"] [aria-checked="true"] svg,
+    [data-panel] a[data-status][aria-current="page"] > span:last-child,
+    [data-panel] [data-photo-id] img {
       animation: selection-in var(--motion-select) var(--motion-spring);
+    }
+    [data-panel] [data-choice-chip]:has(input:checked) {
+      scale: 1.035;
+    }
+    [data-panel] [data-choice-chip] {
+      transition: scale var(--motion-select) var(--motion-spring),
+        transform var(--motion-press) var(--motion-ease),
+        background-color var(--motion-hover) var(--motion-ease);
     }
     [data-panel-bottom-nav] a[aria-current="page"] > span {
       animation: pill-in var(--motion-select) var(--motion-spring);
@@ -406,6 +417,26 @@ html:has([data-panel-save-bar]) {
     }
     @keyframes menu-in {
       from { transform: translateX(-10px); }
+    }
+    [data-status-toast] > div,
+    [data-panel] [data-field-error],
+    [data-panel] [data-form-card] {
+      animation: feedback-in var(--motion-feedback) var(--motion-ease);
+    }
+    [data-panel] dialog[open] {
+      animation: dialog-in var(--motion-feedback) var(--motion-spring);
+    }
+    @keyframes dialog-in {
+      from {
+        transform: translateY(16px) scale(0.92);
+        opacity: 0.4;
+      }
+    }
+    [data-panel] dialog[open]::backdrop {
+      animation: backdrop-in var(--motion-hover) var(--motion-ease);
+    }
+    @keyframes backdrop-in {
+      from { opacity: 0; }
     }
   }
 }

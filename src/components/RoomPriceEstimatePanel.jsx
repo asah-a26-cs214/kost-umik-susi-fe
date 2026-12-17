@@ -45,6 +45,7 @@ export default function RoomPriceEstimatePanel({
   priceOptions,
   priceOptionsStatus = 'idle',
   onRetryContext,
+  className = 'mt-5',
 }) {
   const [simOverrides, setSimOverrides] = useState(null);
   const [retryCounter, setRetryCounter] = useState(0);
@@ -235,7 +236,8 @@ export default function RoomPriceEstimatePanel({
     <section
       aria-labelledby="room-price-estimate-heading"
       data-testid="room-price-estimate-panel"
-      className="mt-5 space-y-3 rounded-2xl border border-card-line bg-surface p-4"
+      data-edit-section="price"
+      className={`${className ? `${className} ` : ''}space-y-3 rounded-2xl border border-card-line bg-surface p-4 lg:p-5`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
