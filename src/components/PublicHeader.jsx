@@ -10,7 +10,7 @@ const NAV_LINK_CLASS =
 export default function PublicHeader({
   property,
   context = 'catalog',
-  faqHref = '#biaya-aturan',
+  faqHref = '/biaya-dan-aturan',
   className = '',
 }) {
   const kostName = property?.name || 'Kost Umik Susi';

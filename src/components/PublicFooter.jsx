@@ -14,7 +14,7 @@ const FOOTER_LINK_CLASS =
 export default function PublicFooter({
   property,
   anchorBase = '',
-  faqHref = '#biaya-aturan',
+  faqHref = '/biaya-dan-aturan',
   floatingSpace = true,
   onOpenChat,
 }) {

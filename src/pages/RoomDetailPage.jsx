@@ -184,7 +184,6 @@ export default function RoomDetailPage() {
         : { mode: 'none', rooms: [] },
     [room, catalogRooms],
   );
-  const faqHref = publicFaqs.length > 0 ? '/biaya-dan-aturan' : '#biaya-aturan';
 
   if (loading) {
     return (
@@ -296,7 +295,7 @@ export default function RoomDetailPage() {
         Lewati ke isi utama
       </a>
 
-      <PublicHeader property={property} context="room" faqHref={faqHref} className="hidden lg:block" />
+      <PublicHeader property={property} context="room" className="hidden lg:block" />
 
       <main
         id="isi-utama"
@@ -646,7 +645,7 @@ export default function RoomDetailPage() {
         </div>
       </main>
 
-      <PublicFooter property={property} anchorBase="/" faqHref={faqHref} floatingSpace={false} />
+      <PublicFooter property={property} anchorBase="/" floatingSpace={false} />
       <SectionEntries watchKey={room.code} />
 
       <Suspense fallback={null}>

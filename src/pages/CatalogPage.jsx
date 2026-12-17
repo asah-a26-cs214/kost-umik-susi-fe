@@ -42,6 +42,7 @@ import StatusPill from '../components/ui/StatusPill';
 import PanelTitle from '../components/ui/PanelTitle';
 import { ACCENT_ON_PRIMARY_PILL, buttonClass } from '../components/ui/buttonClass';
 import {
+  ArrowRightIcon,
   BanknoteIcon,
   BathIcon,
   BoltIcon,
@@ -358,7 +359,6 @@ export default function CatalogPage() {
 
   const propertyName = property?.name || 'Kost Umik Susi';
   const hasPublicFaqs = !faqsFailed && publicFaqs.length > 0;
-  const faqHref = hasPublicFaqs ? '/biaya-dan-aturan' : '#biaya-aturan';
   const dynamicHighlights = useMemo(
     () => (hasPublicFaqs ? pickHomeHighlights(publicFaqs, property) : []),
     [hasPublicFaqs, publicFaqs, property],
@@ -454,7 +454,7 @@ export default function CatalogPage() {
         Lewati ke isi utama
       </a>
 
-      <PublicHeader property={property} context="catalog" faqHref={faqHref} />
+      <PublicHeader property={property} context="catalog" />
 
       <main
         id="isi-utama"
@@ -535,21 +535,13 @@ export default function CatalogPage() {
                     <span className="text-[15px] leading-[22px] font-semibold">
                       Listrik termasuk harga kamar
                     </span>
-                    {hasPublicFaqs ? (
-                      <Link
-                        to="/biaya-dan-aturan"
-                        className="inline-flex min-h-11 items-center text-[13px] font-medium text-primary-strong underline underline-offset-4 transition-colors hover:decoration-2"
-                      >
-                        Lihat biaya &amp; aturan kost
-                      </Link>
-                    ) : (
-                      <a
-                        href="#biaya-aturan"
-                        className="inline-flex min-h-11 items-center text-[13px] font-medium text-primary-strong underline underline-offset-4 transition-colors hover:decoration-2"
-                      >
-                        Lihat biaya &amp; aturan kost
-                      </a>
-                    )}
+                    <Link
+                      to="/biaya-dan-aturan"
+                      data-testid="hero-electricity-faq-link"
+                      className="inline-flex min-h-11 items-center text-[13px] font-medium text-primary-strong underline underline-offset-4 transition-colors hover:decoration-2"
+                    >
+                      Lihat biaya &amp; aturan kost
+                    </Link>
                   </span>
                 </div>
 
@@ -1074,19 +1066,18 @@ export default function CatalogPage() {
               aria-labelledby="biaya-aturan-heading"
               className="scroll-mt-20 flex flex-col space-y-4 rounded-[20px] border border-card-line bg-surface p-5 shadow-card lg:col-span-6 lg:p-6"
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <PanelTitle id="biaya-aturan-heading" icon={<BanknoteIcon className="h-5 w-5" />}>
                   Biaya &amp; aturan
                 </PanelTitle>
-                {hasPublicFaqs && (
-                  <Link
-                    to="/biaya-dan-aturan"
-                    data-testid="catalog-faq-link"
-                    className="inline-flex min-h-11 items-center text-[13px] font-semibold text-primary-strong underline underline-offset-4 hover:decoration-2"
-                  >
-                    Lihat semua
-                  </Link>
-                )}
+                <Link
+                  to="/biaya-dan-aturan"
+                  data-testid="catalog-faq-link"
+                  className="inline-flex min-h-11 items-center gap-1.5 text-[14px] leading-5 font-semibold text-primary-strong underline underline-offset-4 transition-colors hover:decoration-2"
+                >
+                  <span>Lihat semua biaya &amp; aturan</span>
+                  <ArrowRightIcon className="h-4 w-4 shrink-0" />
+                </Link>
               </div>
 
               <div className="motion-trail flex-1 divide-y divide-card-line">
@@ -1200,7 +1191,7 @@ export default function CatalogPage() {
         </div>
       </div>
 
-      <PublicFooter property={property} faqHref={faqHref} floatingSpace />
+      <PublicFooter property={property} floatingSpace />
       <SectionEntries watchKey={`${allRooms.length}-${displayedRooms.length}-${loading}`} />
 
       <Suspense fallback={null}>
