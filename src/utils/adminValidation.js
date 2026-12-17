@@ -1,4 +1,5 @@
 import { validateAvailableFromInput } from './availableFrom.js';
+import { normalizeSharedFacilityList } from './sharedFacilities.js';
 
 const CODE_REGEX = /^[A-Za-z0-9-]+$/;
 const WA_REGEX = /^62\d{8,13}$/;
@@ -274,6 +275,20 @@ export function validatePropertyForm(values) {
     }
   }
 
+  let sharedFacilities;
+  if (values.shared_facilities !== undefined) {
+    if (!Array.isArray(values.shared_facilities)) {
+      errors.shared_facilities = 'Daftar fasilitas bersama tidak valid.';
+    } else {
+      const normalized = normalizeSharedFacilityList(values.shared_facilities);
+      if (normalized.some((item) => item.length > 60)) {
+        errors.shared_facilities = 'Nama setiap fasilitas bersama maksimal 60 karakter.';
+      } else {
+        sharedFacilities = normalized;
+      }
+    }
+  }
+
   if (Object.keys(errors).length > 0) {
     return { valid: false, errors, payload: null };
   }
@@ -300,6 +315,9 @@ export function validatePropertyForm(values) {
   }
   if (values.official_data_from !== undefined) {
     payload.official_data_from = officialDataFrom;
+  }
+  if (sharedFacilities !== undefined) {
+    payload.shared_facilities = sharedFacilities;
   }
 
   return {

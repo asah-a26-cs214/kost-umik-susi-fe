@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getFacilityName } from '../utils/normalizeRoom';
+import { filterRoomOnlyFacilities } from '../utils/sharedFacilities';
 import {
   formatLongWibDateTime,
   formatRupiahCompact,
@@ -31,7 +32,7 @@ export default function RoomCard({ room, priority = false }) {
   const effectiveAvail = effectiveAvailableFrom(room.available_from, status);
   const availShortText = effectiveAvail ? availableFromShortText(effectiveAvail) : null;
 
-  const facilityLabels = (room.facilities ?? [])
+  const facilityLabels = filterRoomOnlyFacilities(room.facilities ?? [])
     .map((item) => getFacilityName(item))
     .filter((label) => Boolean(label) && label.toLowerCase() !== 'ac');
 

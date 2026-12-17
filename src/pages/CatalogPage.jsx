@@ -19,6 +19,7 @@ import {
   parseCatalogFilterParams,
 } from '../utils/catalogSearch';
 import { filterRooms } from '../utils/normalizeRoom';
+import { buildPublicSharedFacilities } from '../utils/sharedFacilities';
 import {
   pickHomeHighlights,
   pickSurveyFaq,
@@ -370,6 +371,10 @@ export default function CatalogPage() {
   const surveyFaq = useMemo(
     () => (hasPublicFaqs ? pickSurveyFaq(publicFaqs) : null),
     [hasPublicFaqs, publicFaqs],
+  );
+  const sharedFacilities = useMemo(
+    () => buildPublicSharedFacilities(property),
+    [property],
   );
   const heroHeadingText =
     property?.gender === 'putri'
@@ -978,6 +983,36 @@ export default function CatalogPage() {
                 </div>
               )}
             </>
+          )}
+
+          {/* Fasilitas bersama untuk semua penghuni (ditampilkan sekali di beranda, bukan per kamar) */}
+          {sharedFacilities.length > 0 && (
+            <section
+              id="fasilitas-bersama"
+              data-motion-section=""
+              aria-labelledby="shared-facilities-heading"
+              data-testid="shared-facilities-section"
+              className="scroll-mt-20 space-y-3 rounded-[20px] border border-card-line bg-surface p-5 shadow-card lg:p-6"
+            >
+              <PanelTitle id="shared-facilities-heading" icon={<HousesIcon className="h-5 w-5" />}>
+                Fasilitas untuk semua penghuni
+              </PanelTitle>
+              <p className="max-w-[70ch] text-[13px] leading-5 text-ink-2">
+                Berlaku untuk seluruh penghuni di semua kamar {propertyName}.
+              </p>
+              <ul className="flex flex-wrap gap-2">
+                {sharedFacilities.map((label) => (
+                  <li
+                    key={label}
+                    data-testid="shared-facility-item"
+                    className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-page px-3 py-1.5 text-[13px] leading-5 font-medium text-ink-2 lg:rounded-[10px] lg:py-2"
+                  >
+                    <CheckIcon className="h-4 w-4 shrink-0 text-primary" />
+                    <span className="min-w-0 break-words">{label}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
 
           {/* Paling banyak ditanyakan (klik tombol WhatsApp 30 hari WIB) */}

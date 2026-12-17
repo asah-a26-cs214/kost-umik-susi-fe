@@ -34,7 +34,7 @@
         "sort_order": 3
       }
     ],
-    "facilities": ["AC", "Kasur", "Lemari", "Meja Belajar", "WiFi"]
+    "facilities": ["AC", "Kasur", "Lemari", "Meja Belajar"]
   },
   {
     "id": 2,
@@ -65,7 +65,7 @@
         "sort_order": 2
       }
     ],
-    "facilities": ["Kasur", "Lemari", "WiFi", "Kamar Mandi Luar"]
+    "facilities": ["Kasur", "Lemari", "Kamar Mandi Luar"]
   },
   {
     "id": 3,
@@ -90,7 +90,7 @@
         "sort_order": 1
       }
     ],
-    "facilities": ["AC", "Kasur", "Lemari", "WiFi"]
+    "facilities": ["AC", "Kasur", "Lemari"]
   },
   {
     "id": 4,
