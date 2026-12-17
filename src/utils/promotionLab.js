@@ -3,6 +3,8 @@
 
 export const PROMO_LAB_TITLE = 'Lab uji promosi A/B';
 export const PROMO_LAB_SIMULATION_LABEL = 'SIMULASI — bukan data usaha Kost Umik Susi';
+export const PROMO_LAB_PLAIN_SIMULATION_NOTE =
+  'Halaman ini hanya contoh simulasi untuk melihat cara membandingkan dua kalimat promosi. Tidak mengirim pesan WhatsApp, tidak mengubah teks di halaman Bagikan, dan angkanya bukan dari pengunjung asli.';
 export const PROMO_LAB_METHOD_NOTE =
   'Lab ini menjalankan simulasi statistik fixed-horizon untuk latihan rancangan uji pesan promosi. Tidak mengirim pesan WhatsApp, tidak mengubah teks di halaman Bagikan, dan tidak menggunakan data usaha nyata. Dua puluh kamar terlalu kecil bila kamar dijadikan unit pengacakan, sehingga simulasi memodelkan paparan independen.';
 
@@ -427,4 +429,111 @@ export function formatPctId(ratio) {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   })}%`;
+}
+
+export function formatPer100Id(ratio) {
+  const per100 = Math.max(0, Number(ratio) * 100);
+  return per100.toLocaleString('id-ID', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 1,
+  });
+}
+
+export function formatPer100Label(ratio) {
+  return `${formatPer100Id(ratio)} dari 100 orang`;
+}
+
+/**
+ * Ringkasan bahasa sehari-hari untuk pemilik kost (tanpa jargon statistik)
+ * berdasarkan hasil evaluasi simulasi yang sudah dihitung.
+ */
+export function buildPlainPromoSummary(evaluation, plan) {
+  if (!evaluation || !evaluation.ok || !plan) {
+    return {
+      ok: false,
+      winner: 'tie',
+      status: 'insufficient_data',
+      headline: 'Contoh perbandingan belum bisa ditampilkan.',
+      conclusion: 'Periksa pengaturan simulasi di bagian Detail untuk analis atau kembalikan ke bawaan.',
+      minimumPeoplePerMessage: plan?.minimumPerArm ?? 686,
+      seenPerMessage: 0,
+      barScaleMax: 0.2,
+      barScaleMidLabel: '10',
+      barScaleMaxLabel: '20 dari 100 orang',
+      bars: [],
+    };
+  }
+
+  const armA = evaluation.arms.A;
+  const armB = evaluation.arms.B;
+  const diff = armB.proportion - armA.proportion;
+  const winner = Math.abs(diff) < 1e-9 ? 'tie' : diff > 0 ? 'B' : 'A';
+
+  let status = 'too_close';
+  if (evaluation.holdReasons.length > 0 || !evaluation.inference) {
+    status = 'insufficient_data';
+  } else if (evaluation.inference.rejectH0) {
+    status = 'reliable';
+  }
+
+  const seenPerMessage = Math.min(armA.n, armB.n);
+  const minimumPeoplePerMessage = plan.minimumPerArm;
+
+  let headline;
+  if (winner === 'tie') {
+    headline = 'Pesan A dan Pesan B sama-sama banyak membuat orang menekan WhatsApp.';
+  } else if (status === 'reliable') {
+    headline = `${PROMO_VARIANTS[winner].name} lebih banyak membuat orang menekan WhatsApp.`;
+  } else {
+    headline = `Di contoh ini, ${PROMO_VARIANTS[winner].name} sedikit lebih banyak membuat orang menekan WhatsApp.`;
+  }
+
+  let conclusion;
+  if (status === 'reliable') {
+    conclusion = `Dengan ${seenPerMessage.toLocaleString('id-ID')} orang melihat tiap pesan, perbedaannya sudah bisa dipercaya pada contoh simulasi ini.`;
+  } else if (status === 'insufficient_data') {
+    conclusion = `Belum cukup data, perlu sekitar ${minimumPeoplePerMessage.toLocaleString('id-ID')} orang melihat tiap pesan agar perbedaannya bisa dipercaya.`;
+  } else {
+    conclusion = `Selisihnya masih terlalu tipis sehingga belum bisa dipastikan mana yang lebih unggul — perlu sekitar ${minimumPeoplePerMessage.toLocaleString('id-ID')} orang melihat tiap pesan agar perbedaan nyata bisa terlihat.`;
+  }
+
+  const maxProp = Math.max(armA.proportion, armB.proportion, 0);
+  const roundedStepPct = Math.ceil((maxProp * 100) / 5) * 5;
+  const barScaleMax = Math.min(1, Math.max(0.2, roundedStepPct / 100));
+  const barScaleMaxPct = Math.round(barScaleMax * 100);
+
+  const bars = ['A', 'B'].map((code) => {
+    const arm = evaluation.arms[code];
+    const variant = PROMO_VARIANTS[code];
+    const widthPct =
+      barScaleMax > 0
+        ? Math.min(100, Math.max(0, Number(((arm.proportion / barScaleMax) * 100).toFixed(2))))
+        : 0;
+    return {
+      code,
+      name: variant.name,
+      description: variant.description,
+      n: arm.n,
+      clicks: arm.clicks,
+      proportion: arm.proportion,
+      per100Number: formatPer100Id(arm.proportion),
+      per100Text: formatPer100Label(arm.proportion),
+      widthPct,
+      isHigher: winner === code,
+    };
+  });
+
+  return {
+    ok: true,
+    winner,
+    status,
+    headline,
+    conclusion,
+    minimumPeoplePerMessage,
+    seenPerMessage,
+    barScaleMax,
+    barScaleMidLabel: formatPer100Id(barScaleMax / 2),
+    barScaleMaxLabel: `${barScaleMaxPct.toLocaleString('id-ID')} dari 100 orang`,
+    bars,
+  };
 }
