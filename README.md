@@ -48,7 +48,7 @@ Kamar Kost Umik Susi** di Surabaya (Area Kampus UPN Surabaya), dikembangkan oleh
   `/admin/ringkasan`, `/admin/indikator`, `/admin/chatbot`, `/admin/faq`,
   `/admin/perawatan`, `/admin/bagikan`, `/admin/poster`, `/admin/lab-promosi`,
   `/admin/analisis-tunggakan`, `/admin/properti`, `/admin/prediksi-harga`,
-  `/admin/panduan`) untuk pengelola.
+  `/admin/panduan`, `/admin/lainnya`) untuk pengelola.
 - **Target Pengguna:**
   1. **Calon Penghuni (Publik / Mahasiswa sekitar UPN Surabaya):** Mencari kamar
      dengan kalimat alami atau saringan cepat (`?tersedia=1`), melihat kamar
@@ -193,14 +193,22 @@ A26-CS214:
 
 ### Fitur Admin (Terproteksi Cookie Sesi `/admin/*`)
 
-8. **Login, Guard Sesi, Navigasi Panel v5 (14 Menu) & Mode Demo (`?demo=1`, PR #17, #19–#23, #27–#28, #33, #45, #49):**
-   - [src/pages/LoginPage.jsx](src/pages/LoginPage.jsx) dan
-     [src/components/AdminLayout.jsx](src/components/AdminLayout.jsx) dengan
-     sidebar desktop (**14 menu**: Beranda, Kamar, Ringkasan, Indikator, Riwayat
-     chatbot, Biaya & aturan, Perawatan, Bagikan, Poster, Lab promosi, Analisis
-     tunggakan, Profil kost, Prediksi harga, Panduan), navigasi bawah mobile +
-     drawer "Lainnya", autentikasi cookie `httpOnly`, dan penanganan otomatis
-     sesi kedaluwarsa (`401`).
+8. **Login, Guard Sesi, Navigasi Panel Ringkas (5 Menu + `/admin/lainnya`) & Mode Demo (`?demo=1`, PR #17, #19–#23, #27–#28, #33, #45, #49):**
+   - [src/pages/LoginPage.jsx](src/pages/LoginPage.jsx),
+     [src/components/AdminLayout.jsx](src/components/AdminLayout.jsx),
+     [src/pages/AdminMorePage.jsx](src/pages/AdminMorePage.jsx), dan
+     [src/utils/adminNav.js](src/utils/adminNav.js) menyelaraskan sidebar
+     desktop (`>= 1024 px`) dan bilah bawah mobile (`< 1024 px`) menjadi **5
+     menu utama yang sama**: **Beranda** (`/admin`), **Kamar** (`/admin/kamar`),
+     **Indikator** (`/admin/indikator`), **Bagikan** (`/admin/bagikan`), dan
+     **Lainnya** (`/admin/lainnya`), dilengkapi autentikasi cookie `httpOnly`
+     serta penanganan otomatis sesi kedaluwarsa (`401`).
+   - Halaman **`/admin/lainnya`** dipakai baik di HP maupun PC dengan 3 kelompok
+     berjudul jelas: **Konten kost** (Biaya & aturan, Profil kost, Poster),
+     **Pantau & analisis** (Ringkasan, Riwayat chatbot, Perawatan, Prediksi
+     harga, Lab promosi `SIMULASI`, Analisis tunggakan `SIMULASI`), dan
+     **Bantuan** (Panduan, Lihat katalog publik, Keluar). Menu **Lainnya**
+     otomatis tersorot saat membuka halaman mana pun di dalamnya.
    - **Mode demo panel (`?demo=1`, PR #28, #33, #50):** Beranda (`/admin`),
      Ringkasan (`/admin/ringkasan`), Indikator (`/admin/indikator`), dan Riwayat
      Chatbot (`/admin/chatbot`) mendukung mode simulasi berlabel jelas
@@ -348,7 +356,7 @@ A26-CS214:
 | QR Code    | `qrcode.react`                               | `^4.2.0`                                     | Render QR Code (`QRCodeCanvas`) untuk modal share & poster A4 |
 | Build Tool | Vite & `@vitejs/plugin-react`                | `^8.4.0` / `^6.3.0`                          | Dev server & production bundler                               |
 | Linter     | ESLint + React Hooks/Refresh plugins         | `^10.15.0`                                   | Analisis statis JS/JSX ([eslint.config.js](eslint.config.js)) |
-| Testing    | Node.js Test Runner (`node:test`) & Playwright | Built-in Node, `playwright@1.66.0` di CD    | **151 unit test** utilitas + uji asap Playwright pasca-deploy |
+| Testing    | Node.js Test Runner (`node:test`) & Playwright | Built-in Node, `playwright@1.66.0` di CD    | **160 unit test** utilitas + uji asap Playwright pasca-deploy |
 | Container  | `node:26-alpine` & `nginx:1.27-alpine`       | Multi-stage Docker                           | Build static bundle & serving Cloud Run (`PORT=8080`)         |
 | CI/CD      | GitHub Actions & Cloud Build                 | `.github/workflows/*.yml`, `cloudbuild.yaml` | CI lint/test/build, CD Cloud Run + job `smoke-test` pasca-deploy |
 
@@ -398,16 +406,16 @@ flowchart LR
 | [Dockerfile](Dockerfile)                   | File      | Multi-stage build (`node:26-alpine` -> `nginx:1.27-alpine`)                                                                                                                                                     |
 | [nginx.conf.template](nginx.conf.template) | File      | Template Nginx: SPA routing, reverse-proxy `/api/`, `/sitemap.xml`, `/share/` + crawler OG, & caching `/assets/`                                                                                               |
 | [cloudbuild.yaml](cloudbuild.yaml)         | File      | Pipeline Google Cloud Build                                                                                                                                                                                     |
-| [.github/workflows/](.github/workflows/)   | Direktori | Workflow GitHub Actions CI ([ci.yml](.github/workflows/ci.yml): lint, 151 unit test, build) & CD Cloud Run ([cd.yml](.github/workflows/cd.yml): deploy + job `smoke-test` Playwright)                           |
+| [.github/workflows/](.github/workflows/)   | Direktori | Workflow GitHub Actions CI ([ci.yml](.github/workflows/ci.yml): lint, 160 unit test, build) & CD Cloud Run ([cd.yml](.github/workflows/cd.yml): deploy + job `smoke-test` Playwright)                           |
 | [scripts/smoke-post-deploy.mjs](scripts/smoke-post-deploy.mjs) | File | Skrip uji asap Playwright pasca-deploy (5 pemeriksaan produksi: beranda, detail kamar, WhatsApp, `/biaya-dan-aturan`, redirect `/admin`)                                                                 |
 | [public/](public/)                         | Direktori | Aset statis: logo resmi (`logo-kost-umik-susi.webp`/`.png`), `favicon.svg`, `icons.svg`, `robots.txt` (`/sitemap.xml` disajikan dinamis via proxy backend)                                                      |
-| [docs/](docs/)                             | Direktori | Dokumentasi pengujian ([docs/testing/laporan-pengujian-dan-demo.md](docs/testing/laporan-pengujian-dan-demo.md)) & tangkapan layar verifikasi ([docs/screenshots/admin-dashboard-v5/](docs/screenshots/admin-dashboard-v5/)) |
+| [docs/](docs/)                             | Direktori | Dokumentasi pengujian ([docs/testing/laporan-pengujian-dan-demo.md](docs/testing/laporan-pengujian-dan-demo.md)) & tangkapan layar verifikasi ([docs/screenshots/admin-dashboard-v5/](docs/screenshots/admin-dashboard-v5/), [docs/screenshots/admin-sidebar-v5/](docs/screenshots/admin-sidebar-v5/)) |
 | [src/api/](src/api/)                       | Direktori | Klien API autentikasi ([auth.js](src/api/auth.js)) & admin ([admin.js](src/api/admin.js))                                                                                                                       |
 | [src/components/](src/components/)         | Direktori | Komponen publik & admin (`PublicHeader`, `PublicFooter`, `CanonicalLink`, `HeadMetaContext`, `CatalogSearch`, `RoomCard`, `PopularRoomsSection`, `RoomGallery`, `WhatsAppButton`, `ShareQRModal`, `InlineShareSection`, `LocationSection`, `map-preview-osm.webp`, `ChatbotWidget`, `MarkdownAnswerText`, `SectionEntries`, `AdminLayout`, `RoomPriceEstimatePanel`, `dashboard/*`, `rooms/*`, `indicators/*`, `panel/*`, `ui/*`) |
 | [src/data/](src/data/)                     | Direktori | Data panduan admin (`adminGuideSections.js`), simulasi offline (`rooms.dummy.json`, `property.dummy.json`, `maintenance.dummy.json`), dan data simulasi berlabel (`maintenanceBudget.simulated.json`, `arrearsAnalysis.simulated.json`) |
-| [src/pages/](src/pages/)                   | Direktori | Halaman rute publik (`CatalogPage`, `RoomDetailPage`, `FaqPage`, `PricePredictionPage`, `NotFoundPage`) dan admin (`LoginPage`, `DashboardPage`, `AdminRoomsPage`, `AdminRoomNewPage`, `AdminRoomEditPage`, `AdminSummaryPage`, `AdminIndicatorsPage`, `AdminChatbotPage`, `AdminPromotionLabPage`, `AdminArrearsAnalysisPage`, `AdminFaqPage`, `AdminMaintenancePage`, `AdminSharePage`, `AdminPosterPage`, `AdminPropertyPage`, `AdminGuidePage`) |
+| [src/pages/](src/pages/)                   | Direktori | Halaman rute publik (`CatalogPage`, `RoomDetailPage`, `FaqPage`, `PricePredictionPage`, `NotFoundPage`) dan admin (`LoginPage`, `DashboardPage`, `AdminRoomsPage`, `AdminRoomNewPage`, `AdminRoomEditPage`, `AdminMorePage`, `AdminSummaryPage`, `AdminIndicatorsPage`, `AdminChatbotPage`, `AdminPromotionLabPage`, `AdminArrearsAnalysisPage`, `AdminFaqPage`, `AdminMaintenancePage`, `AdminSharePage`, `AdminPosterPage`, `AdminPropertyPage`, `AdminGuidePage`) |
 | [src/services/](src/services/)             | Direktori | Klien REST API publik, kamar populer, FAQ, pelacakan kunjungan & event, chatbot, prediksi harga ([api.js](src/services/api.js))                                                                                 |
-| [src/utils/](src/utils/)                   | Direktori | Helper murni & **151 unit test** (`adminAuthGuard`, `adminDashboard`, `adminError`, `adminGuide`, `adminRooms`, `adminValidation`, `arrearsAnalysis`, `availableFrom`, `catalogSearch`, `chatAnswers`, `chatMessage`, `chatOpenRequest`, `chatStorage`, `faq`, `headMeta`, `headMetaContext`, `imageCompress`, `indicators`, `indicatorsOverview`, `maintenance`, `maintenanceBudget`, `mapPreview`, `mobileLayoutGuards.test`, `normalizeRoom`, `occupancyCycles`, `officialDataStart`, `ownerSummary`, `panelDemo`, `popularRooms`, `promotion`, `promotionLab`, `roomAcHelper`, `roomPriceEstimate`, `roomStatus`, `sectionEntry`, `sharedFacilities`, `similarRooms`, `summarizeRooms`, `trafficAttribution`, `whatsapp`) |
+| [src/utils/](src/utils/)                   | Direktori | Helper murni & **160 unit test** (`adminAuthGuard`, `adminDashboard`, `adminError`, `adminGuide`, `adminNav`, `adminRooms`, `adminValidation`, `arrearsAnalysis`, `availableFrom`, `catalogSearch`, `chatAnswers`, `chatMessage`, `chatOpenRequest`, `chatStorage`, `faq`, `headMeta`, `headMetaContext`, `imageCompress`, `indicators`, `indicatorsOverview`, `jsonLd`, `maintenance`, `maintenanceBudget`, `mapPreview`, `mobileLayoutGuards.test`, `normalizeRoom`, `occupancyCycles`, `officialDataStart`, `ownerSummary`, `panelDemo`, `popularRooms`, `promotion`, `promotionLab`, `roomAcHelper`, `roomPriceEstimate`, `roomStatus`, `sectionEntry`, `sharedFacilities`, `similarRooms`, `summarizeRooms`, `trafficAttribution`, `whatsapp`) |
 
 ---
 
@@ -419,9 +427,9 @@ flowchart LR
 | Katalog, Populer, Peta & Filter | [src/pages/CatalogPage.jsx](src/pages/CatalogPage.jsx), [src/components/CatalogSearch.jsx](src/components/CatalogSearch.jsx), [src/utils/catalogSearch.js](src/utils/catalogSearch.js), [src/utils/sharedFacilities.js](src/utils/sharedFacilities.js), [src/components/PopularRoomsSection.jsx](src/components/PopularRoomsSection.jsx), [src/components/LocationSection.jsx](src/components/LocationSection.jsx), [src/components/RoomCard.jsx](src/components/RoomCard.jsx) | Properti + fasilitas bersama sekali tampil, kamar paling banyak ditanyakan (klik WA 30 hari), pencarian kalimat berbasis regex (tanpa ML), pratinjau peta OSM lokal (`map-preview-osm.webp`), filter AC/rumah/kamar mandi/harga/status + `?tersedia=1`, atribusi sumber `?dari=...`. |
 | Detail Kamar, Biaya & Aturan   | [src/pages/RoomDetailPage.jsx](src/pages/RoomDetailPage.jsx), [src/pages/FaqPage.jsx](src/pages/FaqPage.jsx), [src/components/RoomGallery.jsx](src/components/RoomGallery.jsx)                                | Detail kamar + `available_from`, halaman "Kamar tidak ditemukan" + `noindex`, bilah bawah HP rapi, galeri foto, kamar serupa, profil kost, dan daftar FAQ terverifikasi. |
 | WhatsApp, Share QR & Chatbot   | [src/components/WhatsAppButton.jsx](src/components/WhatsAppButton.jsx), [src/components/ShareQRModal.jsx](src/components/ShareQRModal.jsx), [src/components/ChatbotWidget.jsx](src/components/ChatbotWidget.jsx), [src/components/MarkdownAnswerText.jsx](src/components/MarkdownAnswerText.jsx) | Tautan `wa.me` + tracking `wa_click`, modal QR Code, serta widget chat v5 dengan pil saran, markdown, & `sessionStorage`. |
-| Panel Admin, Beranda v5 & Kamar v5 | [src/components/AdminLayout.jsx](src/components/AdminLayout.jsx), [src/pages/DashboardPage.jsx](src/pages/DashboardPage.jsx), `src/components/dashboard/*`, [src/pages/AdminRoomsPage.jsx](src/pages/AdminRoomsPage.jsx), [src/pages/AdminRoomNewPage.jsx](src/pages/AdminRoomNewPage.jsx), [src/pages/AdminRoomEditPage.jsx](src/pages/AdminRoomEditPage.jsx), `src/components/rooms/*`, [src/components/RoomPriceEstimatePanel.jsx](src/components/RoomPriceEstimatePanel.jsx), [src/components/panel/StatusToast.jsx](src/components/panel/StatusToast.jsx), [src/pages/AdminFaqPage.jsx](src/pages/AdminFaqPage.jsx), [src/pages/AdminPropertyPage.jsx](src/pages/AdminPropertyPage.jsx), [src/pages/AdminGuidePage.jsx](src/pages/AdminGuidePage.jsx) | Sesi admin cookie `httpOnly` (14 menu), beranda panel v5, CRUD kamar di halaman terpisah + aktif/nonaktif + `available_from` + perkiraan harga pasar + dialog hapus opsi nonaktifkan + toast Urungkan, kelola FAQ, profil kost (`shared_facilities`, `official_data_from`), dan panduan pengelola (`/admin/panduan`). |
+| Panel Admin, Beranda v5 & Kamar v5 | [src/components/AdminLayout.jsx](src/components/AdminLayout.jsx), [src/pages/AdminMorePage.jsx](src/pages/AdminMorePage.jsx), [src/utils/adminNav.js](src/utils/adminNav.js), [src/pages/DashboardPage.jsx](src/pages/DashboardPage.jsx), `src/components/dashboard/*`, [src/pages/AdminRoomsPage.jsx](src/pages/AdminRoomsPage.jsx), [src/pages/AdminRoomNewPage.jsx](src/pages/AdminRoomNewPage.jsx), [src/pages/AdminRoomEditPage.jsx](src/pages/AdminRoomEditPage.jsx), `src/components/rooms/*`, [src/components/RoomPriceEstimatePanel.jsx](src/components/RoomPriceEstimatePanel.jsx), [src/components/panel/StatusToast.jsx](src/components/panel/StatusToast.jsx), [src/pages/AdminFaqPage.jsx](src/pages/AdminFaqPage.jsx), [src/pages/AdminPropertyPage.jsx](src/pages/AdminPropertyPage.jsx), [src/pages/AdminGuidePage.jsx](src/pages/AdminGuidePage.jsx) | Sesi admin cookie `httpOnly` (5 menu utama + `/admin/lainnya` berkelompok), beranda panel v5, CRUD kamar di halaman terpisah + aktif/nonaktif + `available_from` + perkiraan harga pasar + dialog hapus opsi nonaktifkan + toast Urungkan, kelola FAQ, profil kost (`shared_facilities`, `official_data_from`), dan panduan pengelola (`/admin/panduan`). |
 | Ringkasan, Indikator, Chatbot, Simulasi & Perawatan | [src/pages/AdminSummaryPage.jsx](src/pages/AdminSummaryPage.jsx), [src/pages/AdminIndicatorsPage.jsx](src/pages/AdminIndicatorsPage.jsx), `src/components/indicators/*`, [src/pages/AdminChatbotPage.jsx](src/pages/AdminChatbotPage.jsx), [src/pages/AdminPromotionLabPage.jsx](src/pages/AdminPromotionLabPage.jsx), [src/pages/AdminArrearsAnalysisPage.jsx](src/pages/AdminArrearsAnalysisPage.jsx), [src/components/panel/DemoBanner.jsx](src/components/panel/DemoBanner.jsx), [src/components/panel/MaintenanceBudgetForecastSection.jsx](src/components/panel/MaintenanceBudgetForecastSection.jsx), [src/pages/AdminMaintenancePage.jsx](src/pages/AdminMaintenancePage.jsx), [src/pages/AdminSharePage.jsx](src/pages/AdminSharePage.jsx), [src/pages/AdminPosterPage.jsx](src/pages/AdminPosterPage.jsx) | Ringkasan bulanan siap cetak, indikator ramah pemilik 10 detik + "Rincian" (siklus hunian, saluran 2×28h, CSV), riwayat jawaban chatbot tersamar + markdown, lab promosi ramah pemilik (`SIMULASI`), analisis tunggakan clustering RFM (`SIMULASI`), mode demo `?demo=1`, catatan perawatan DB + perkiraan biaya (`SIMULASI`), draf promosi, dan poster A4 QR. |
-| Unit Tests & Post-Deploy Smoke | `src/utils/*.test.js`, [scripts/smoke-post-deploy.mjs](scripts/smoke-post-deploy.mjs)                                                                                                                          | **151 unit test** `node:test` di CI + uji asap Playwright pasca-deploy (5 cek) di CD.                                     |
+| Unit Tests & Post-Deploy Smoke | `src/utils/*.test.js`, [scripts/smoke-post-deploy.mjs](scripts/smoke-post-deploy.mjs)                                                                                                                          | **160 unit test** `node:test` di CI + uji asap Playwright pasca-deploy (5 cek) di CD.                                     |
 
 ---
 
@@ -443,18 +451,19 @@ flowchart LR
    - Admin membuka `/admin/login` → `login()` mengirim `POST /api/auth/login`
      (`credentials: 'include'`) → navigasi ke `/admin`.
    - `AdminLayout` memverifikasi sesi via `GET /api/auth/me` dan menyediakan
-     navigasi ke **14 menu panel**: **Beranda** (`/admin`), **Kamar**
-     (`/admin/kamar`, plus `/admin/kamar/baru` & `/admin/kamar/:code`),
-     **Ringkasan** (`/admin/ringkasan`), **Indikator** (`/admin/indikator`,
-     termasuk `?siklus=1`), **Riwayat chatbot** (`/admin/chatbot`), **Biaya &
-     aturan** (`/admin/faq`), **Perawatan** (`/admin/perawatan`), **Bagikan**
-     (`/admin/bagikan`), **Poster** (`/admin/poster`), **Lab promosi**
-     (`/admin/lab-promosi`), **Analisis tunggakan** (`/admin/analisis-tunggakan`),
-     **Profil kost** (`/admin/properti`), **Prediksi harga**
-     (`/admin/prediksi-harga`), **Panduan** (`/admin/panduan`), serta Logout.
-     Halaman Beranda, Ringkasan, Indikator, dan Riwayat Chatbot juga dapat
-     dibuka dengan `?demo=1` untuk menampilkan data simulasi berlabel tanpa
-     menyentuh DB.
+     navigasi seragam di desktop maupun HP berisi **5 menu utama**: **Beranda**
+     (`/admin`), **Kamar** (`/admin/kamar`, plus `/admin/kamar/baru` &
+     `/admin/kamar/:code`), **Indikator** (`/admin/indikator`, termasuk
+     `?siklus=1`), **Bagikan** (`/admin/bagikan`), dan **Lainnya**
+     (`/admin/lainnya`). Halaman **Lainnya** mengelompokkan **Konten kost**
+     (Biaya & aturan `/admin/faq`, Profil kost `/admin/properti`, Poster
+     `/admin/poster`), **Pantau & analisis** (Ringkasan `/admin/ringkasan`,
+     Riwayat chatbot `/admin/chatbot`, Perawatan `/admin/perawatan`, Prediksi
+     harga `/admin/prediksi-harga`, Lab promosi `/admin/lab-promosi`, Analisis
+     tunggakan `/admin/analisis-tunggakan`), serta **Bantuan** (Panduan
+     `/admin/panduan`, Lihat katalog publik, dan Keluar). Halaman Beranda,
+     Ringkasan, Indikator, dan Riwayat Chatbot juga dapat dibuka dengan
+     `?demo=1` untuk menampilkan data simulasi berlabel tanpa menyentuh DB.
 
 ---
 
@@ -536,7 +545,7 @@ npm run preview
 # Menjalankan ESLint
 npm run lint
 
-# Menjalankan seluruh unit test utilitas (151 test, Node built-in test runner)
+# Menjalankan seluruh unit test utilitas (160 test, Node built-in test runner)
 node --test src/utils/*.test.js
 
 # Menjalankan uji asap Playwright pasca-deploy terhadap produksi (butuh playwright + Chromium)
@@ -549,7 +558,7 @@ docker run -p 8080:8080 kost-umik-susi-fe
 
 Pada GitHub Actions:
 - **CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)):** menjalankan
-  `npm run lint`, `node --test src/utils/*.test.js` (**151 test**), dan
+  `npm run lint`, `node --test src/utils/*.test.js` (**160 test**), dan
   `npm run build` di setiap push/PR ke `main`.
 - **CD ([.github/workflows/cd.yml](.github/workflows/cd.yml)):** setelah job
   `deploy` selesai menayangkan image baru ke Cloud Run, job `smoke-test`
@@ -575,8 +584,11 @@ Pada GitHub Actions:
   Klien autentikasi & pengelolaan admin (termasuk aktif/nonaktif kamar,
   perawatan DB, ringkasan, indikator, siklus hunian, riwayat chatbot, CSV, dan
   FAQ).
-- [src/components/AdminLayout.jsx](src/components/AdminLayout.jsx) — Kerangka
-  panel pengelola dengan **14 menu navigasi** dan guard sesi.
+- [src/components/AdminLayout.jsx](src/components/AdminLayout.jsx),
+  [src/pages/AdminMorePage.jsx](src/pages/AdminMorePage.jsx), &
+  [src/utils/adminNav.js](src/utils/adminNav.js) — Kerangka panel pengelola
+  dengan **5 menu utama** seragam (desktop & HP), halaman `/admin/lainnya`
+  berkelompok, dan guard sesi.
 - `src/components/dashboard/*` & `src/components/rooms/*` — Komponen modular
   untuk beranda panel `/admin` v5 serta kelola/tambah/edit kamar v5.
 - [scripts/smoke-post-deploy.mjs](scripts/smoke-post-deploy.mjs) — Skrip uji
@@ -614,6 +626,6 @@ Pada GitHub Actions:
    fallback ke `""` (mode data dummy), sedangkan `src/api/auth.js` dan
    `src/api/admin.js` fallback ke `'http://localhost:3000'`.
 5. **Pengujian Otomatis (CI & CD):** Unit test dijalankan melalui
-   `node --test src/utils/*.test.js` (**151 test**) bersama lint dan build pada
+   `node --test src/utils/*.test.js` (**160 test**) bersama lint dan build pada
    CI GitHub Actions; setelah deploy produksi ke Cloud Run, workflow CD otomatis
    menjalankan uji asap Playwright (`scripts/smoke-post-deploy.mjs`).
