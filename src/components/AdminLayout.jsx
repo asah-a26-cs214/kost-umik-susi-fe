@@ -11,6 +11,7 @@ import {
   BarChartIcon,
   BedIcon,
   BotIcon,
+  ClockIcon,
   CloseIcon,
   GridIcon,
   HomeIcon,
@@ -38,6 +39,7 @@ const NAV_ITEMS = [
   { to: '/admin/bagikan', label: 'Bagikan', Icon: ShareIcon, end: false },
   { to: '/admin/poster', label: 'Poster', Icon: ImageIcon, end: false },
   { to: '/admin/lab-promosi', label: 'Lab promosi', Icon: GridIcon, end: false },
+  { to: '/admin/analisis-tunggakan', label: 'Analisis tunggakan', Icon: ClockIcon, end: false },
   { to: '/admin/properti', label: 'Profil kost', Icon: HousesIcon, end: false },
   { to: '/admin/prediksi-harga', label: 'Prediksi harga', Icon: BanknoteIcon, end: false },
 ];
