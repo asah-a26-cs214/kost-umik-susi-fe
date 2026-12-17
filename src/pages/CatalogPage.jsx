@@ -1123,7 +1123,7 @@ export default function CatalogPage() {
               </h2>
               <p className="text-[14px] leading-6 text-primary-soft">
                 {surveyFaq?.answer ||
-                  'Survei kamar biasanya antara pukul 08.00–17.00 menyesuaikan waktu pengelola. Hubungi pengelola lewat WhatsApp untuk mengatur waktunya.'}
+                  'Survei kamar biasanya antara pukul 08.00–12.00 menyesuaikan waktu pengelola. Hubungi pengelola lewat WhatsApp untuk mengatur waktunya.'}
               </p>
             </div>
 
