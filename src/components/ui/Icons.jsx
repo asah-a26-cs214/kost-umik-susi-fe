@@ -97,6 +97,24 @@ export function ArrowLeftIcon(props) {
   );
 }
 
+export function ArrowUpIcon(props) {
+  return (
+    <Icon name="arrow-up" {...props}>
+      <path d="M12 19V5" />
+      <path d="m6 11 6-6 6 6" />
+    </Icon>
+  );
+}
+
+export function ArrowDownIcon(props) {
+  return (
+    <Icon name="arrow-down" {...props}>
+      <path d="M12 5v14" />
+      <path d="m6 13 6 6 6-6" />
+    </Icon>
+  );
+}
+
 export function CopyIcon(props) {
   return (
     <Icon name="copy" {...props}>
