@@ -1,0 +1,100 @@
+{
+  "is_simulated": true,
+  "label": "SIMULASI — bukan data usaha Kost Umik Susi",
+  "seed": 42,
+  "summary": {
+    "assets_count": 20,
+    "ac_assets_count": 4,
+    "events_count": 240,
+    "months_count": 36,
+    "period_start": "2023-12",
+    "period_end": "2026-11",
+    "total_cost": 28825000
+  },
+  "pareto": [
+    { "category": "Air", "amount": 7345000, "share": 0.2548135299219428, "cumulative": 0.2548135299219428 },
+    { "category": "Listrik", "amount": 6285000, "share": 0.21803989592367737, "cumulative": 0.4728534258456201 },
+    { "category": "Atap", "amount": 4685000, "share": 0.16253252385082395, "cumulative": 0.635385949696444 },
+    { "category": "Servis AC", "amount": 4370000, "share": 0.15160450997398092, "cumulative": 0.786990459670425 },
+    { "category": "Inspeksi", "amount": 3570000, "share": 0.1238508239375542, "cumulative": 0.9108412836079792 },
+    { "category": "Pintu", "amount": 2570000, "share": 0.08915871639202082, "cumulative": 1.0 }
+  ],
+  "monthly_recent": [
+    { "month": "2025-12", "maintenance_cost": 525000, "event_count": 7, "scheduled_cost": 245000 },
+    { "month": "2026-01", "maintenance_cost": 680000, "event_count": 7, "scheduled_cost": 240000 },
+    { "month": "2026-02", "maintenance_cost": 1000000, "event_count": 6, "scheduled_cost": 205000 },
+    { "month": "2026-03", "maintenance_cost": 585000, "event_count": 6, "scheduled_cost": 270000 },
+    { "month": "2026-04", "maintenance_cost": 295000, "event_count": 4, "scheduled_cost": 130000 },
+    { "month": "2026-05", "maintenance_cost": 875000, "event_count": 8, "scheduled_cost": 240000 },
+    { "month": "2026-06", "maintenance_cost": 385000, "event_count": 5, "scheduled_cost": 230000 },
+    { "month": "2026-07", "maintenance_cost": 680000, "event_count": 7, "scheduled_cost": 205000 },
+    { "month": "2026-08", "maintenance_cost": 715000, "event_count": 6, "scheduled_cost": 190000 },
+    { "month": "2026-09", "maintenance_cost": 1120000, "event_count": 8, "scheduled_cost": 350000 },
+    { "month": "2026-10", "maintenance_cost": 1475000, "event_count": 10, "scheduled_cost": 85000 },
+    { "month": "2026-11", "maintenance_cost": 1115000, "event_count": 10, "scheduled_cost": 210000 }
+  ],
+  "ac_schedule": {
+    "horizon_label": "Desember 2026 – Mei 2027 (6 bulan)",
+    "checks_3m_total": 8,
+    "checks_6m_total": 4,
+    "items": [
+      {
+        "room_code": "SIM-01",
+        "asset_next_due": "2026-12-08",
+        "interval_3m_due": "2026-12-08",
+        "interval_3m_overdue": false,
+        "interval_6m_due": "2027-03-08"
+      },
+      {
+        "room_code": "SIM-02",
+        "asset_next_due": "2027-01-12",
+        "interval_3m_due": "2026-10-12",
+        "interval_3m_overdue": true,
+        "interval_6m_due": "2027-01-12"
+      },
+      {
+        "room_code": "SIM-03",
+        "asset_next_due": "2027-02-11",
+        "interval_3m_due": "2027-02-11",
+        "interval_3m_overdue": false,
+        "interval_6m_due": "2027-05-11"
+      },
+      {
+        "room_code": "SIM-04",
+        "asset_next_due": "2027-03-07",
+        "interval_3m_due": "2026-12-07",
+        "interval_3m_overdue": false,
+        "interval_6m_due": "2027-03-07"
+      }
+    ]
+  },
+  "forecast": {
+    "reason": null,
+    "choice": "Rata-rata 3 bulan",
+    "month": "2026-12",
+    "next": {
+      "Bulan terakhir": 1115000,
+      "Rata-rata 3 bulan": 1236666.6666666667,
+      "Ridge": 771681.7686018326
+    },
+    "scores": {
+      "Bulan terakhir": { "mae": 318333.3333333333, "rmse": 351372.3096659724, "wape": 0.4042328042328042, "note": null },
+      "Rata-rata 3 bulan": { "mae": 259722.22222222225, "rmse": 328857.44969853153, "wape": 0.3298059964726632, "note": null },
+      "Ridge": { "mae": 292329.41484965634, "rmse": 374502.49563005974, "wape": 0.371211955364643, "note": null }
+    },
+    "folds": [
+      { "target": "2025-12", "actual": 525000, "predicted": { "Bulan terakhir": 405000, "Rata-rata 3 bulan": 518333.33, "Ridge": 644720.38 } },
+      { "target": "2026-01", "actual": 680000, "predicted": { "Bulan terakhir": 525000, "Rata-rata 3 bulan": 496666.67, "Ridge": 801378.75 } },
+      { "target": "2026-02", "actual": 1000000, "predicted": { "Bulan terakhir": 680000, "Rata-rata 3 bulan": 536666.67, "Ridge": 910864.08 } },
+      { "target": "2026-03", "actual": 585000, "predicted": { "Bulan terakhir": 1000000, "Rata-rata 3 bulan": 735000, "Ridge": 1330862.69 } },
+      { "target": "2026-04", "actual": 295000, "predicted": { "Bulan terakhir": 585000, "Rata-rata 3 bulan": 755000, "Ridge": 572866.22 } },
+      { "target": "2026-05", "actual": 875000, "predicted": { "Bulan terakhir": 295000, "Rata-rata 3 bulan": 626666.67, "Ridge": 501121.51 } },
+      { "target": "2026-06", "actual": 385000, "predicted": { "Bulan terakhir": 875000, "Rata-rata 3 bulan": 585000, "Ridge": 1090398.82 } },
+      { "target": "2026-07", "actual": 680000, "predicted": { "Bulan terakhir": 385000, "Rata-rata 3 bulan": 518333.33, "Ridge": 527036.81 } },
+      { "target": "2026-08", "actual": 715000, "predicted": { "Bulan terakhir": 680000, "Rata-rata 3 bulan": 646666.67, "Ridge": 825669.61 } },
+      { "target": "2026-09", "actual": 1120000, "predicted": { "Bulan terakhir": 715000, "Rata-rata 3 bulan": 593333.33, "Ridge": 790131.15 } },
+      { "target": "2026-10", "actual": 1475000, "predicted": { "Bulan terakhir": 1120000, "Rata-rata 3 bulan": 838333.33, "Ridge": 994727.99 } },
+      { "target": "2026-11", "actual": 1115000, "predicted": { "Bulan terakhir": 1475000, "Rata-rata 3 bulan": 1103333.33, "Ridge": 1114061.95 } }
+    ]
+  }
+}

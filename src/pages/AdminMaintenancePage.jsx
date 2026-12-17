@@ -8,6 +8,7 @@ import {
 } from '../api/admin';
 import { getAdminErrorMessage } from '../utils/adminError';
 import DemoBanner from '../components/panel/DemoBanner';
+import MaintenanceBudgetForecastSection from '../components/panel/MaintenanceBudgetForecastSection';
 import defaultDummyLogs from '../data/maintenance.dummy.json';
 import {
   ALL_FILTER_VALUE,
@@ -620,6 +621,9 @@ export default function AdminMaintenancePage() {
           </ul>
         )}
       </section>
+
+      {/* Bagian Perkiraan Biaya Perawatan (SIMULASI — terpisah dari catatan operasional di atas) */}
+      <MaintenanceBudgetForecastSection />
     </main>
   );
 }
