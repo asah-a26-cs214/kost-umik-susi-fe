@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -70,5 +70,16 @@ describe('mobile layout responsive guards', () => {
     const source = readFileSync(resolve(srcDir, 'components/WhatsAppButton.jsx'), 'utf8');
     assert.match(source, /compactMobileLabel\s*\?[\s\S]*?px-4[\s\S]*?md:px-5[\s\S]*?lg:min-h-\[52px\]/);
     assert.match(source, /<span className="sr-only">Tanya lewat <\/span>/);
+  });
+
+  it('proxies /sitemap.xml dynamically to backend instead of serving a static public/sitemap.xml', () => {
+    const repoRoot = resolve(srcDir, '..');
+    assert.equal(
+      existsSync(resolve(repoRoot, 'public/sitemap.xml')),
+      false,
+      'Static public/sitemap.xml must be removed so nginx proxies dynamically',
+    );
+    const nginxConf = readFileSync(resolve(repoRoot, 'nginx.conf.template'), 'utf8');
+    assert.match(nginxConf, /location\s*=\s*\/sitemap\.xml\s*\{[\s\S]*?proxy_pass\s+\$\{API_UPSTREAM_URL\}\/sitemap\.xml;/);
   });
 });
