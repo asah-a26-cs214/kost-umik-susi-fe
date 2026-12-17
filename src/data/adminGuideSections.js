@@ -212,9 +212,9 @@ export const ADMIN_GUIDE_SECTIONS = [
       {
         heading: 'Poster cetak A4 (Lainnya → Poster)',
         steps: [
-          'Buka Lainnya → Poster (/admin/poster) untuk menampilkan poster hitam-putih kontras tinggi ber-QR (mengarah ke katalog dengan penanda ?dari=poster).',
+          'Buka Lainnya → Poster (/admin/poster) untuk menampilkan poster berwarna ukuran A4 siap cetak dengan 6 keunggulan utama dan QR dinamis (mengarah ke https://kostumiksusi.live/?dari=poster).',
           'Poster sengaja tidak mencantumkan harga atau jumlah kamar kosong agar tidak cepat basi saat ditempel lama.',
-          'Ketuk Cetak / simpan PDF lalu pilih kertas A4 posisi tegak (portrait).',
+          'Ketuk Cetak / simpan PDF lalu pilih kertas A4 posisi tegak (portrait); navigasi panel dan tombol otomatis disembunyikan agar pas satu halaman.',
         ],
       },
     ],

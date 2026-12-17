@@ -171,7 +171,7 @@ export default function AdminLayout() {
   return (
     <div
       data-panel=""
-      className="flex min-h-screen w-full max-w-full flex-col overflow-x-clip bg-page text-ink lg:flex-row"
+      className="flex min-h-screen w-full max-w-full flex-col overflow-x-clip bg-page text-ink lg:flex-row print:block print:min-h-0 print:bg-white"
     >
       {/* Menu Samping Desktop (>= 1024 px): 5 menu utama selaras dengan bilah bawah HP */}
       <aside className="sticky top-0 hidden h-svh w-64 shrink-0 flex-col border-r border-card-line bg-surface lg:flex print:hidden">
@@ -258,7 +258,7 @@ export default function AdminLayout() {
 
       {/* Konten Utama */}
       <div
-        className={`w-full min-w-0 max-w-full flex-1 ${onRoomForm ? 'pb-4 lg:pb-12' : 'pb-24 lg:pb-12'}`}
+        className={`w-full min-w-0 max-w-full flex-1 print:pb-0 ${onRoomForm ? 'pb-4 lg:pb-12' : 'pb-24 lg:pb-12'}`}
       >
         <Outlet
           context={{

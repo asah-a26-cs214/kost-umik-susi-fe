@@ -21,10 +21,6 @@ export const MANUAL_SEND_NOTE =
   'Pesan tidak dikirim otomatis. Anda bisa memeriksa atau mengubah teks sebelum mengirim.';
 
 export const POSTER_PAGE_TITLE = 'Poster cetak A4';
-export const POSTER_HEADLINE = 'Cek kamar kosong dan harga terbaru';
-export const POSTER_QR_CAPTION = 'Pindai QR untuk melihat kamar kosong dan harga terbaru';
-export const POSTER_NO_REAL_ROOMS_NOTE =
-  'Keunggulan otomatis muncul setelah ada kamar asli yang terverifikasi.';
 export const PRINT_BUTTON_LABEL = 'Cetak / simpan PDF';
 
 export const MISSING_REASON_LABELS = {
@@ -219,41 +215,4 @@ export function computePromotionPriority(rooms, now = new Date(), pendingMainten
   });
 
   return groups;
-}
-
-/**
- * Keunggulan faktual poster cetak dari kamar asli terverifikasi saja.
- * Sengaja tidak mencantumkan jumlah kamar maupun harga agar poster tidak cepat usang.
- */
-export function derivePosterHighlights(rooms) {
-  const verified = filterVerifiedActiveRooms(rooms);
-  if (verified.length === 0) return [];
-
-  const allNamesByRoom = verified.map((room) => facilityNames(room));
-  const highlights = [];
-
-  if (verified.some((r) => Boolean(r.has_ac))) {
-    highlights.push('Tersedia kamar ber-AC');
-  }
-  if (verified.some((r) => !r.has_ac)) {
-    highlights.push('Tersedia pilihan kamar non-AC');
-  }
-  if (allNamesByRoom.some((names) => hasFacilityKeyword(names, 'kamar mandi dalam'))) {
-    highlights.push('Tersedia kamar mandi dalam');
-  }
-  if (allNamesByRoom.some((names) => hasFacilityKeyword(names, 'wifi') || hasFacilityKeyword(names, 'wi-fi'))) {
-    highlights.push('Tersedia Wi-Fi');
-  }
-  if (
-    allNamesByRoom.some(
-      (names) => hasFacilityKeyword(names, 'kasur') && hasFacilityKeyword(names, 'lemari'),
-    )
-  ) {
-    highlights.push('Kamar dilengkapi kasur dan lemari');
-  }
-  if (allNamesByRoom.some((names) => hasFacilityKeyword(names, 'meja'))) {
-    highlights.push('Tersedia meja belajar');
-  }
-
-  return highlights;
 }

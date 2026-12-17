@@ -323,8 +323,14 @@ A26-CS214:
       prioritas kamar untuk dibagikan (mempertimbangkan kamar dengan perawatan
       aktif), tautan bertanda `?sumber=bagikan` & `?tersedia=1`, serta teks
       promosi siap salin ke WhatsApp/sosmed.
-    - [src/pages/AdminPosterPage.jsx](src/pages/AdminPosterPage.jsx) menyusun
-      poster A4 siap cetak dilengkapi QR katalog bertanda `?sumber=poster`.
+    - [src/pages/AdminPosterPage.jsx](src/pages/AdminPosterPage.jsx),
+      [src/components/poster/PosterSheet.jsx](src/components/poster/PosterSheet.jsx),
+      [src/components/poster/PosterIcons.jsx](src/components/poster/PosterIcons.jsx),
+      dan [src/utils/poster.js](src/utils/poster.js) menyusun poster berwarna A4
+      portrait siap cetak (pas 1 halaman tanpa navigasi panel, aset ilustrasi
+      rumah WebP transparan khusus rute lazy `/admin/poster`, 6 keunggulan berikon,
+      tanpa harga/jumlah kamar) dengan QR dinamis `qrcode.react` ke
+      `https://kostumiksusi.live/?dari=poster`.
 19. **Profil Kost (`shared_facilities`, `official_data_from`) & Prediksi Harga Admin (`/admin/properti`, `/admin/prediksi-harga`, PR #18, #20, #29, #41):**
     - [src/pages/AdminPropertyPage.jsx](src/pages/AdminPropertyPage.jsx) dan
       [src/utils/officialDataStart.js](src/utils/officialDataStart.js) mengelola
@@ -545,7 +551,7 @@ npm run preview
 # Menjalankan ESLint
 npm run lint
 
-# Menjalankan seluruh unit test utilitas (160 test, Node built-in test runner)
+# Menjalankan seluruh unit test utilitas (162 test, Node built-in test runner)
 node --test src/utils/*.test.js
 
 # Menjalankan uji asap Playwright pasca-deploy terhadap produksi (butuh playwright + Chromium)
@@ -558,7 +564,7 @@ docker run -p 8080:8080 kost-umik-susi-fe
 
 Pada GitHub Actions:
 - **CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)):** menjalankan
-  `npm run lint`, `node --test src/utils/*.test.js` (**160 test**), dan
+  `npm run lint`, `node --test src/utils/*.test.js` (**162 test**), dan
   `npm run build` di setiap push/PR ke `main`.
 - **CD ([.github/workflows/cd.yml](.github/workflows/cd.yml)):** setelah job
   `deploy` selesai menayangkan image baru ke Cloud Run, job `smoke-test`
