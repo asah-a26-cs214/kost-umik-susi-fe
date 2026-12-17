@@ -15,6 +15,7 @@ import {
 } from '../utils/chatAnswers';
 import { getChatAnswersDemoData } from '../utils/panelDemo';
 import DemoBanner from '../components/panel/DemoBanner';
+import MarkdownAnswerText from '../components/MarkdownAnswerText';
 import { InfoIcon, LoadingIcon, RotateIcon } from '../components/ui/Icons';
 import { buttonClass } from '../components/ui/buttonClass';
 
@@ -246,12 +247,12 @@ export default function AdminChatbotPage() {
                   {confidenceText && <span className="tabular-nums">{confidenceText}</span>}
                 </div>
 
-                <p
-                  data-testid="chat-answer-text"
-                  className="text-sm leading-6 break-words whitespace-pre-wrap text-ink"
-                >
-                  {answer.answer_text}
-                </p>
+                <MarkdownAnswerText
+                  content={answer.answer_text}
+                  testId="chat-answer-text"
+                  maxWidthClass="max-w-none"
+                  className="text-sm leading-6 break-words [overflow-wrap:anywhere] text-ink"
+                />
               </li>
             );
           })}
