@@ -630,7 +630,7 @@ export function getChatAnswersDemoData() {
     {
       id: -201,
       answer_text:
-        'Saat ini tersedia 4 kamar kosong: SIM-D01 (AC, Rp1.250.000/bulan) dan SIM-B01 (Non-AC, Rp750.000/bulan). Lokasi kost di [alamat].',
+        'Saat ini tersedia **4 kamar kosong** di **Kost Umik Susi**:\n- **Kamar SIM-D01** (Kamar AC) — **Rp1.250.000/bulan**, Status: **Tersedia**.\n- **Kamar SIM-B01** (Kamar Non-AC) — **Rp750.000/bulan**, Status: **Tersedia**.\nLokasi kost di [alamat].',
       intent: 'tanya_ketersediaan',
       intent_label: 'Ketersediaan & harga kamar',
       source_type: 'dynamic_db',
