@@ -23,6 +23,8 @@ import { availableFromLongText, effectiveAvailableFrom } from '../utils/availabl
 import { pickSimilarOrAvailableRooms } from '../utils/similarRooms';
 import { pickRoomKnowItems } from '../utils/faq';
 import { requestOpenChatbot } from '../utils/chatOpenRequest';
+import { buildNotFoundTitle } from '../utils/headMeta';
+import { useNoIndex } from '../utils/headMetaContext';
 import PublicHeader from '../components/PublicHeader';
 import PublicFooter from '../components/PublicFooter';
 import RoomGallery from '../components/RoomGallery';
@@ -165,14 +167,22 @@ export default function RoomDetailPage() {
     };
   }, [code, reloadToken]);
 
+  const isNotFound = !loading && !error && !room;
+  useNoIndex(isNotFound);
+
   useEffect(() => {
-    if (!room) return;
     const prevTitle = document.title;
-    document.title = `Kamar ${room.code} (${room.room_type}) | ${property?.name || 'Kost Umik Susi'}`;
+    if (room) {
+      document.title = `Kamar ${room.code} (${room.room_type}) | ${property?.name || 'Kost Umik Susi'}`;
+    } else if (isNotFound) {
+      document.title = buildNotFoundTitle('room', property?.name);
+    } else {
+      return undefined;
+    }
     return () => {
       document.title = prevTitle;
     };
-  }, [room, property]);
+  }, [room, isNotFound, property]);
 
   const knowItems = useMemo(
     () => pickRoomKnowItems(publicFaqs, property),
@@ -202,17 +212,19 @@ export default function RoomDetailPage() {
   }
 
   if (error || !room) {
-    const isNotFound = !error && !room;
+    const showNotFound = !error && !room;
     return (
       <div data-theme="public" className="flex min-h-screen flex-col bg-page text-ink">
         <PublicHeader property={property} context="room" />
         <main
           id="isi-utama"
           tabIndex={-1}
+          data-testid={showNotFound ? 'room-not-found' : 'room-load-failed'}
           className="mx-auto flex w-full max-w-[480px] flex-1 items-center justify-center px-5 py-12"
         >
           <div
             role={error ? 'alert' : undefined}
+            data-testid={showNotFound ? 'room-not-found-card' : 'room-load-failed-card'}
             className="w-full space-y-4 rounded-[20px] border border-card-line bg-surface p-6 text-center shadow-card"
           >
             <span
@@ -222,13 +234,18 @@ export default function RoomDetailPage() {
               <InfoIcon className="h-6 w-6" />
             </span>
             <div className="space-y-1.5">
-              <h1 className="text-[18px] leading-[26px] font-semibold text-ink">
-                {isNotFound ? 'Kamar tidak ditemukan' : 'Detail kamar belum bisa dimuat'}
+              <h1 className="text-[20px] leading-7 font-bold text-ink">
+                {showNotFound ? 'Kamar tidak ditemukan' : 'Detail kamar belum bisa dimuat'}
               </h1>
-              <p className="text-[15px] leading-6 text-ink-2">
-                {isNotFound ? (
+              <p className="text-[14px] leading-6 text-ink-2">
+                {showNotFound ? (
                   <>
-                    Kode kamar <span className="font-semibold text-ink" translate="no">{code}</span> tidak terdaftar atau belum tersedia di katalog.
+                    Kode kamar{' '}
+                    <span className="font-semibold text-ink break-all" translate="no">
+                      {code}
+                    </span>{' '}
+                    tidak terdaftar atau sudah tidak tersedia di katalog. Pilih kamar lain yang masih
+                    tersedia di halaman utama.
                   </>
                 ) : (
                   error
@@ -240,26 +257,29 @@ export default function RoomDetailPage() {
                 <button
                   type="button"
                   onClick={handleRetry}
-                  className={`${buttonClass({ variant: 'outline', size: 'lg' })} w-full`}
+                  className={`${buttonClass({ variant: 'primary', size: 'lg' })} w-full`}
                 >
                   Muat ulang
                 </button>
               )}
-              <button
-                type="button"
-                onClick={requestOpenChatbot}
-                className={`${buttonClass({ variant: 'soft', size: 'md' })} w-full`}
-              >
-                <BotIcon className="h-4 w-4 shrink-0" />
-                <span>Tanya chatbot</span>
-              </button>
               <Link
                 to="/"
-                className="inline-flex min-h-11 items-center justify-center gap-1.5 text-[14px] font-semibold text-primary-strong underline underline-offset-4 hover:decoration-2"
+                className={`${buttonClass({
+                  variant: showNotFound ? 'primary' : 'outline',
+                  size: 'lg',
+                })} w-full`}
               >
                 <ArrowLeftIcon className="h-4 w-4 shrink-0" />
                 <span>Kembali ke katalog</span>
               </Link>
+              <button
+                type="button"
+                onClick={requestOpenChatbot}
+                className={`${buttonClass({ variant: 'outline', size: 'md' })} w-full`}
+              >
+                <BotIcon className="h-4 w-4 shrink-0" />
+                <span>Tanya chatbot</span>
+              </button>
             </div>
           </div>
         </main>

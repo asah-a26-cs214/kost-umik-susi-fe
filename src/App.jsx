@@ -2,6 +2,7 @@ import { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import CatalogPage from './pages/CatalogPage';
 import CanonicalLink from './components/CanonicalLink';
+import HeadMetaProvider from './components/HeadMetaContext';
 
 const RoomDetailPage = lazy(() => import('./pages/RoomDetailPage'));
 const FaqPage = lazy(() => import('./pages/FaqPage'));
@@ -51,9 +52,10 @@ function AdminLoginRoute() {
 export default function App() {
   return (
     <BrowserRouter>
-      <CanonicalLink />
-      <Suspense fallback={<PageLoader />}>
-        <Routes>
+      <HeadMetaProvider>
+        <CanonicalLink />
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
           {/* Rute Publik */}
           <Route path="/" element={<CatalogPage />} />
           <Route path="/kamar/:code" element={<RoomDetailPage />} />
@@ -79,10 +81,11 @@ export default function App() {
             <Route path="prediksi-harga" element={<PricePredictionPage embedded />} />
           </Route>
 
-          {/* Tautan tidak valid */}
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </Suspense>
+            {/* Tautan tidak valid */}
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Suspense>
+      </HeadMetaProvider>
     </BrowserRouter>
   );
 }
