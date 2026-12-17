@@ -12,6 +12,7 @@ import {
   BanknoteIcon,
   BarChartIcon,
   BedIcon,
+  BookIcon,
   BotIcon,
   ClockIcon,
   CloseIcon,
@@ -44,6 +45,7 @@ const NAV_ITEMS = [
   { to: '/admin/analisis-tunggakan', label: 'Analisis tunggakan', Icon: ClockIcon, end: false },
   { to: '/admin/properti', label: 'Profil kost', Icon: HousesIcon, end: false },
   { to: '/admin/prediksi-harga', label: 'Prediksi harga', Icon: BanknoteIcon, end: false },
+  { to: '/admin/panduan', label: 'Panduan', Icon: BookIcon, end: false },
 ];
 
 export default function AdminLayout() {
