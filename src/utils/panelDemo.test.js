@@ -44,6 +44,17 @@ test('semua fixture demo panel valid, berlabel SIMULASI, dan berisi angka non-ko
   assert.equal(ind.is_simulated, true);
   assert.equal(ind.occupancy.months.length, 6);
   assert.equal(ind.traffic.by_source.length, 4);
+  assert.equal(ind.traffic.total_wa_clicks, 36);
+  assert.equal(ind.daily_series.length, 60);
+  const last30 = ind.daily_series.slice(30);
+  assert.equal(
+    last30.reduce((sum, r) => sum + r.visits, 0),
+    ind.traffic.total_visits,
+  );
+  assert.equal(
+    last30.reduce((sum, r) => sum + r.wa_clicks, 0),
+    ind.traffic.total_wa_clicks,
+  );
   assert.ok(ind.chat.total_questions > 0);
 
   const cycles = getOccupancyCyclesDemoData();

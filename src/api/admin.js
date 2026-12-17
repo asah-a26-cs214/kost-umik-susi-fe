@@ -289,3 +289,31 @@ export async function downloadAdminIndicatorsCsv(jenis) {
       : 'kost-umik-susi-rekap-harian.csv';
   return { blob, filename: match?.[1] || fallbackName };
 }
+
+// GET /api/admin/indicators/export?jenis=harian -> teks CSV UTF-8 untuk tren mingguan & pembanding 30 hari
+export async function getAdminDailyRecapCsvText() {
+  let res;
+  try {
+    res = await fetch(`${API_URL}/api/admin/indicators/export?jenis=harian`, {
+      credentials: 'include',
+    });
+  } catch {
+    throw createNetworkError();
+  }
+
+  if (!res.ok) {
+    let json = null;
+    try {
+      json = await res.json();
+    } catch {
+      // respons bukan JSON
+    }
+    const err = createAdminApiError(res.status, json);
+    if (res.status === 401 && unauthorizedHandler) {
+      unauthorizedHandler(err);
+    }
+    throw err;
+  }
+
+  return res.text();
+}

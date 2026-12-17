@@ -256,11 +256,45 @@ export function getOwnerSummaryDemoData() {
 }
 
 export function getIndicatorsDemoData() {
+  const prevClicks = [
+    1, 1, 1, 0, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 0, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+  ];
+  const currClicks = [
+    1, 0, // 16-17 Nov (1)
+    1, 1, 0, 1, 1, 1, 1, // 18-24 Nov (6)
+    1, 1, 2, 1, 1, 1, 1, // 25 Nov-1 Des (8)
+    1, 2, 1, 2, 1, 2, 1, // 2-8 Des (10)
+    2, 1, 2, 2, 1, 2, 1, // 9-15 Des (11)
+  ];
+  const dailySeries = [];
+  const startUtcMs = Date.parse('2026-10-17T12:00:00.000Z');
+  const dayMs = 24 * 60 * 60 * 1000;
+  for (let i = 0; i < 60; i += 1) {
+    const day = new Date(startUtcMs + i * dayMs).toISOString().slice(0, 10);
+    if (i < 30) {
+      dailySeries.push({
+        day,
+        visits: i < 6 ? 4 : 5,
+        wa_clicks: prevClicks[i],
+      });
+    } else {
+      const ci = i - 30;
+      dailySeries.push({
+        day,
+        visits: ci < 12 ? 5 : 6,
+        wa_clicks: currClicks[ci],
+      });
+    }
+  }
+
   const payload = {
     is_simulated: true,
     label: PANEL_DEMO_LABEL,
     seed: PANEL_DEMO_SEED,
     filter: { house: null, ac: null, period_months: 6 },
+    daily_series: dailySeries,
     occupancy: {
       has_real_verified_rooms: true,
       has_matching_rooms: true,
@@ -336,6 +370,7 @@ export function getIndicatorsDemoData() {
         label: '16 Nov–15 Des 2026 (30 hari, WIB)',
       },
       total_visits: 168,
+      total_wa_clicks: 36,
       total_clicks: 36,
       by_source: [
         { source: 'poster', label: 'Poster', visits: 44, wa_clicks: 11, clicks_per_visit: 11 / 44 },
