@@ -23,10 +23,12 @@ import { availableFromLongText, effectiveAvailableFrom } from '../utils/availabl
 import { pickSimilarOrAvailableRooms } from '../utils/similarRooms';
 import { pickRoomKnowItems } from '../utils/faq';
 import { requestOpenChatbot } from '../utils/chatOpenRequest';
-import { buildNotFoundTitle } from '../utils/headMeta';
+import { buildNotFoundTitle, SITE_URL } from '../utils/headMeta';
+import { buildRoomJsonLd } from '../utils/jsonLd';
 import { useNoIndex } from '../utils/headMetaContext';
 import PublicHeader from '../components/PublicHeader';
 import PublicFooter from '../components/PublicFooter';
+import JsonLdScript from '../components/JsonLdScript';
 import RoomGallery from '../components/RoomGallery';
 import RoomCard from '../components/RoomCard';
 import WhatsAppButton from '../components/WhatsAppButton';
@@ -196,6 +198,11 @@ export default function RoomDetailPage() {
     [room, catalogRooms],
   );
 
+  const roomJsonLdData = useMemo(
+    () => (room ? buildRoomJsonLd(room, SITE_URL) : null),
+    [room],
+  );
+
   if (loading) {
     return (
       <div data-theme="public" className="flex min-h-screen flex-col bg-page text-ink">
@@ -309,6 +316,7 @@ export default function RoomDetailPage() {
 
   return (
     <div data-theme="public" className="flex min-h-screen flex-col bg-page text-ink">
+      <JsonLdScript id="room-json-ld" data={roomJsonLdData} />
       <a
         href="#isi-utama"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-xl focus:border-2 focus:border-ink focus:bg-surface focus:px-4 focus:text-sm focus:font-semibold focus:text-ink focus:underline"

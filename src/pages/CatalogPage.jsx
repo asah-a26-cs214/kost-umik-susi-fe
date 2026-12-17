@@ -32,9 +32,12 @@ import {
   normalizeStatus,
 } from '../utils/roomStatus';
 import { buildSurveyWaMessage } from '../utils/whatsapp';
+import { SITE_URL } from '../utils/headMeta';
+import { buildHomeJsonLd } from '../utils/jsonLd';
 import { requestOpenChatbot } from '../utils/chatOpenRequest';
 import PublicHeader from '../components/PublicHeader';
 import PublicFooter from '../components/PublicFooter';
+import JsonLdScript from '../components/JsonLdScript';
 import CatalogSearch from '../components/CatalogSearch';
 import RoomCard from '../components/RoomCard';
 import LocationSection from '../components/LocationSection';
@@ -445,11 +448,25 @@ export default function CatalogPage() {
     (occupiedCount > 0 || unconfirmedCount > 0);
   const roomSectionTitle = hasActiveFilter ? 'Hasil saringan' : 'Kamar tersedia';
 
+  const homeJsonLdData = useMemo(
+    () =>
+      buildHomeJsonLd({
+        baseUrl: SITE_URL,
+        name: property?.name || 'Kost Umik Susi',
+        address:
+          property?.address ||
+          'Jl. Medokan Asri Timur IV No.28, Kali Rungkut, Kec. Rungkut, Surabaya, Jawa Timur 60293',
+        city: 'Surabaya',
+      }),
+    [property],
+  );
+
   const mobileSummaryLabel =
     activeFilterChips.length > 0 ? `Pilih saringan · ${activeFilterChips.length}` : 'Pilih saringan';
 
   return (
     <div data-theme="public" className="flex min-h-screen flex-col bg-page text-ink">
+      <JsonLdScript id="home-json-ld" data={homeJsonLdData} />
       <a
         href="#isi-utama"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-xl focus:border-2 focus:border-ink focus:bg-surface focus:px-4 focus:text-sm focus:font-semibold focus:text-ink focus:underline"
