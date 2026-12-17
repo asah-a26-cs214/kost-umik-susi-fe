@@ -392,7 +392,7 @@ export default function AdminPropertyPage() {
               maxLength={500}
               value={values.wa_message_template}
               onChange={(e) => handleChange('wa_message_template', e.target.value)}
-              placeholder="Halo, saya tertarik dengan kamar {kode} (tipe {tipe}). Apakah masih tersedia?"
+              placeholder="Halo, saya ingin bertanya tentang kamar {kode} ({tipe}) di {kost}. Apakah kamar ini masih tersedia?"
               aria-invalid={Boolean(fieldErrors.wa_message_template)}
               aria-describedby="prop-wa-tpl-help"
               className={`${inputBase} ${inputBorder('wa_message_template')}`}

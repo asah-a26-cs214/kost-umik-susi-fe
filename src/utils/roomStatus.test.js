@@ -39,9 +39,15 @@ test('houseLabel and bathroomLabelFromFacilities return factual Indonesian label
   assert.equal(bathroomLabelFromFacilities(['Kasur', 'Lemari']), 'Belum dicatat');
 });
 
-test('buildGeneralWaUrl builds wa.me link or returns null without phone', () => {
+test('buildGeneralWaUrl builds wa.me link with reference general message or returns null without phone', () => {
   assert.equal(buildGeneralWaUrl(null), null);
   assert.equal(buildGeneralWaUrl({ whatsapp_number: '' }), null);
   const url = buildGeneralWaUrl({ name: 'Kost Umik Susi', whatsapp_number: '6281234567890' });
-  assert.ok(url.startsWith('https://wa.me/6281234567890?text='));
+  const parsed = new URL(url);
+  assert.equal(parsed.origin, 'https://wa.me');
+  assert.equal(parsed.pathname, '/6281234567890');
+  assert.equal(
+    parsed.searchParams.get('text'),
+    'Halo, saya ingin bertanya tentang kamar di Kost Umik Susi.',
+  );
 });

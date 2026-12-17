@@ -5,7 +5,7 @@
   "latitude": -7.328152,
   "longitude": 112.787216,
   "whatsapp_number": "6281234567890",
-  "wa_message_template": "Halo pengelola Kost Umik Susi, saya tertarik dengan kamar kode {kode} ({tipe}). Apakah kamar ini masih tersedia?",
+  "wa_message_template": "Halo, saya ingin bertanya tentang kamar {kode} ({tipe}) di {kost}. Apakah kamar ini masih tersedia?",
   "gender": "putra",
   "electricity_included": "termasuk",
   "shared_facilities": ["Dapur bersama", "Parkir motor", "WiFi"]
