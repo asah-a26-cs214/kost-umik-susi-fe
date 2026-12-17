@@ -10,6 +10,7 @@ import {
 } from '../services/api';
 import { resolveTrafficSource } from '../utils/trafficAttribution';
 import { getFacilityName } from '../utils/normalizeRoom';
+import { filterRoomOnlyFacilities } from '../utils/sharedFacilities';
 import {
   ROOM_STATUS_LABELS,
   bathroomLabelFromFacilities,
@@ -279,7 +280,7 @@ export default function RoomDetailPage() {
   const formattedPrice = hasPrice ? formatRupiahCompact(room.price_monthly) : 'Harga belum dicatat';
   const formattedDate = formatLongWibDateTime(room.updated_at);
   const bathroomLabel = bathroomLabelFromFacilities(room.facilities);
-  const facilities = (room.facilities ?? [])
+  const facilities = filterRoomOnlyFacilities(room.facilities ?? [])
     .map((facility, idx) => ({
       key: facility?.id ?? idx,
       label: getFacilityName(facility),

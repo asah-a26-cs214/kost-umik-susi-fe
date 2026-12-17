@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Loader2, AlertCircle, RotateCcw, Save } from 'lucide-react';
+import { Loader2, AlertCircle, RotateCcw, Save, Plus, X } from 'lucide-react';
 import { getAdminProperty, updateAdminProperty } from '../api/admin';
 import { extractApiFieldErrors, getAdminErrorMessage } from '../utils/adminError';
 import { validatePropertyForm } from '../utils/adminValidation';
 import { wibTodayIso } from '../utils/availableFrom';
+import {
+  SHARED_FACILITY_OPTIONS,
+  normalizeSharedFacilityList,
+} from '../utils/sharedFacilities';
 import {
   OFFICIAL_DATA_GUIDANCE,
   evaluateOfficialDataStartInput,
@@ -19,6 +23,7 @@ const PROPERTY_FIELDS = [
   'wa_message_template',
   'gender',
   'electricity_included',
+  'shared_facilities',
   'official_data_from',
 ];
 
@@ -32,6 +37,7 @@ const EMPTY_FORM = {
   wa_message_template: '',
   gender: 'putra',
   electricity_included: 'termasuk',
+  shared_facilities: [],
   official_data_from: '',
 };
 
@@ -47,6 +53,7 @@ function toFormValues(property) {
     wa_message_template: property.wa_message_template ?? '',
     gender: property.gender ?? 'putra',
     electricity_included: property.electricity_included ?? 'termasuk',
+    shared_facilities: normalizeSharedFacilityList(property.shared_facilities || []),
     official_data_from: property.official_data_from ?? '',
   };
 }
@@ -62,6 +69,7 @@ export default function AdminPropertyPage() {
   const [submitError, setSubmitError] = useState('');
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
+  const [customSharedInput, setCustomSharedInput] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -106,6 +114,31 @@ export default function AdminPropertyPage() {
         return next;
       });
     }
+  }
+
+  function handleToggleSharedFacility(label) {
+    const key = label.toLowerCase();
+    const current = Array.isArray(values.shared_facilities) ? values.shared_facilities : [];
+    const exists = current.some((item) => item.toLowerCase() === key);
+    const next = exists
+      ? current.filter((item) => item.toLowerCase() !== key)
+      : normalizeSharedFacilityList([...current, label]);
+    handleChange('shared_facilities', next);
+  }
+
+  function handleAddCustomSharedFacility() {
+    const cleaned = customSharedInput.trim().replace(/\s+/g, ' ');
+    if (!cleaned) return;
+    if (cleaned.length > 60) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        shared_facilities: 'Nama setiap fasilitas bersama maksimal 60 karakter.',
+      }));
+      return;
+    }
+    const next = normalizeSharedFacilityList([...(values.shared_facilities || []), cleaned]);
+    handleChange('shared_facilities', next);
+    setCustomSharedInput('');
   }
 
   async function handleSubmit(e) {
@@ -407,6 +440,102 @@ export default function AdminPropertyPage() {
               </select>
             </div>
           </div>
+
+          {/* Fasilitas bersama untuk semua penghuni */}
+          <fieldset className="space-y-2.5">
+            <legend className="text-xs font-semibold text-ink">
+              Fasilitas bersama (untuk semua penghuni)
+            </legend>
+            <p className="text-[11px] leading-relaxed text-ink-3">
+              Tampil satu kali di beranda katalog dan dipakai chatbot sebagai fasilitas untuk semua
+              penghuni, bukan fasilitas per kamar.
+            </p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {SHARED_FACILITY_OPTIONS.map((option) => {
+                const checked = (values.shared_facilities || []).some(
+                  (item) => item.toLowerCase() === option.toLowerCase(),
+                );
+                return (
+                  <label
+                    key={option}
+                    className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs transition-colors ${
+                      checked
+                        ? 'border-primary-strong bg-primary-soft font-semibold text-primary-strong'
+                        : 'border-control-line bg-surface text-ink hover:border-primary'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => handleToggleSharedFacility(option)}
+                      className="h-4 w-4 shrink-0 accent-primary"
+                    />
+                    <span className="truncate">{option}</span>
+                  </label>
+                );
+              })}
+            </div>
+
+            {(() => {
+              const optionSet = new Set(SHARED_FACILITY_OPTIONS.map((o) => o.toLowerCase()));
+              const customItems = (values.shared_facilities || []).filter(
+                (item) => !optionSet.has(item.toLowerCase()),
+              );
+              if (customItems.length === 0) return null;
+              return (
+                <ul className="flex flex-wrap gap-2 pt-1">
+                  {customItems.map((item) => (
+                    <li
+                      key={item}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary-strong"
+                    >
+                      <span>{item}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleSharedFacility(item)}
+                        aria-label={`Hapus fasilitas bersama ${item}`}
+                        className="inline-flex h-5 w-5 items-center justify-center rounded-full hover:bg-primary/15"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              );
+            })()}
+
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                id="prop-shared-custom"
+                type="text"
+                maxLength={60}
+                value={customSharedInput}
+                onChange={(e) => setCustomSharedInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddCustomSharedFacility();
+                  }
+                }}
+                placeholder="Tambah fasilitas bersama lain (opsional)..."
+                aria-label="Tambah fasilitas bersama lain"
+                className={`${inputBase} ${inputBorder('shared_facilities')} flex-1`}
+              />
+              <button
+                type="button"
+                onClick={handleAddCustomSharedFacility}
+                className="inline-flex min-h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-control-line bg-surface px-4 text-xs font-semibold text-ink transition-colors hover:border-primary hover:bg-page"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                <span>Tambah</span>
+              </button>
+            </div>
+            {fieldErrors.shared_facilities && (
+              <p role="alert" className="text-xs text-error-ink">
+                {fieldErrors.shared_facilities}
+              </p>
+            )}
+          </fieldset>
 
           <div>
             <label htmlFor="prop-official-data" className="mb-1 block text-xs font-semibold text-ink">

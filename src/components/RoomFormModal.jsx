@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { X, Loader2, ImagePlus, Trash2 } from 'lucide-react';
 import { createAdminRoom, updateAdminRoom, uploadRoomPhotos } from '../api/admin';
 import { extractApiFieldErrors, getAdminErrorMessage } from '../utils/adminError';
@@ -20,6 +21,7 @@ import {
 } from '../utils/roomAcHelper';
 import { compressImageFiles, formatCompressionSavings } from '../utils/imageCompress';
 import { addCalendarMonthsIso, wibTodayIso } from '../utils/availableFrom';
+import { filterRoomOnlyFacilities } from '../utils/sharedFacilities';
 import RoomPhotoManager from './RoomPhotoManager';
 import RoomPriceEstimatePanel from './RoomPriceEstimatePanel';
 
@@ -107,20 +109,24 @@ export default function RoomFormModal({
   const [submitStatus, setSubmitStatus] = useState('');
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
-  const acFacilityId = findAcFacilityId(facilities);
+  const roomOnlyFacilities = useMemo(
+    () => filterRoomOnlyFacilities(facilities),
+    [facilities],
+  );
+  const acFacilityId = findAcFacilityId(roomOnlyFacilities);
   const effectiveFacilityIds = useMemo(
     () =>
       mode === 'edit' && !acManuallyToggled
-        ? mergeLegacyAcFacilityId(values.facility_ids, Boolean(room?.has_ac), facilities)
+        ? mergeLegacyAcFacilityId(values.facility_ids, Boolean(room?.has_ac), roomOnlyFacilities)
         : values.facility_ids,
-    [mode, acManuallyToggled, values.facility_ids, room?.has_ac, facilities],
+    [mode, acManuallyToggled, values.facility_ids, room?.has_ac, roomOnlyFacilities],
   );
   const baselineFacilityIds = useMemo(
     () =>
       mode === 'edit'
-        ? mergeLegacyAcFacilityId(initialValues.facility_ids, Boolean(room?.has_ac), facilities)
+        ? mergeLegacyAcFacilityId(initialValues.facility_ids, Boolean(room?.has_ac), roomOnlyFacilities)
         : initialValues.facility_ids,
-    [mode, initialValues.facility_ids, room?.has_ac, facilities],
+    [mode, initialValues.facility_ids, room?.has_ac, roomOnlyFacilities],
   );
 
   // State foto sementara (terkompresi otomatis) untuk form Tambah & Edit;
@@ -714,11 +720,11 @@ export default function RoomFormModal({
                 <p role="alert" className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
                   Gagal memuat daftar fasilitas ({facilitiesError}). Anda tetap dapat menyimpan data kamar.
                 </p>
-              ) : facilities.length === 0 ? (
-                <p className="text-xs text-slate-500">Belum ada daftar fasilitas tersedia.</p>
+              ) : roomOnlyFacilities.length === 0 ? (
+                <p className="text-xs text-slate-500">Belum ada daftar fasilitas kamar tersedia.</p>
               ) : (
                 <div className="grid grid-cols-2 gap-2">
-                  {facilities.map((facility) => {
+                  {roomOnlyFacilities.map((facility) => {
                     const checked = (effectiveFacilityIds || []).includes(facility.id);
                     return (
                       <label
@@ -741,6 +747,13 @@ export default function RoomFormModal({
                   })}
                 </div>
               )}
+              <p className="mt-1.5 text-[11px] text-ink-3">
+                Fasilitas bersama (dapur bersama, listrik, parkir motor, WiFi) diatur satu kali di{' '}
+                <Link to="/admin/properti" className="font-semibold text-primary-strong underline">
+                  Profil kost
+                </Link>
+                .
+              </p>
             </fieldset>
 
             <div>
