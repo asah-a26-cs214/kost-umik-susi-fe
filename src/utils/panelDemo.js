@@ -104,7 +104,12 @@ export function getDashboardDemoData() {
       { id: -102, code: 'SIM-D02', available_from: '2026-12-10', house: 'depan' },
     ],
     waClicks30d: {
+      total: 64,
       total_clicks: 64,
+      period: '16 Nov–15 Des 2026',
+      period_start: '2026-11-16',
+      period_end: '2026-12-15',
+      period_days: 30,
       period_label: '16 Nov–15 Des 2026 (30 hari, WIB)',
     },
     faqDraftCount: 1,
