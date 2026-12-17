@@ -47,7 +47,7 @@ test('buildRoomWhatsAppUrl mengganti teks dan domain a.run.app lama dari server 
   );
 });
 
-test('buildRoomWhatsAppUrl bekerja pada mode fallback property lokal dengan template kustom', () => {
+test('buildRoomWhatsAppUrl selalu memakai format standar acuan walau property membawa template lama', () => {
   const url = buildRoomWhatsAppUrl({
     property: {
       name: 'Kost Umik Susi',
@@ -62,7 +62,7 @@ test('buildRoomWhatsAppUrl bekerja pada mode fallback property lokal dengan temp
   assert.equal(parsed.pathname, '/6281234567890');
   assert.equal(
     parsed.searchParams.get('text'),
-    'Halo, cek kamar A-2 (AC) dong!\nhttps://kostumiksusi.live/kamar/A-2',
+    'Halo, saya ingin bertanya tentang kamar A-2 (AC) di Kost Umik Susi. Apakah kamar ini masih tersedia?\nhttps://kostumiksusi.live/kamar/A-2',
   );
 });
 

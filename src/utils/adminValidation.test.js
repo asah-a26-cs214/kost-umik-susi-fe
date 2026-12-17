@@ -139,11 +139,11 @@ test('validatePropertyForm memvalidasi format WhatsApp, koordinat, dan URL', () 
     latitude: '-7.3337',
     longitude: '112.7883',
     whatsapp_number: '6281234567890',
-    wa_message_template: 'Halo kamar {kode}',
   });
   assert.equal(validRes.valid, true);
   assert.equal(validRes.payload.latitude, -7.3337);
   assert.equal(validRes.payload.longitude, 112.7883);
+  assert.equal('wa_message_template' in validRes.payload, false);
 
   const invalidRes = validatePropertyForm({
     name: '',

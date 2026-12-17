@@ -20,7 +20,6 @@ const PROPERTY_FIELDS = [
   'latitude',
   'longitude',
   'whatsapp_number',
-  'wa_message_template',
   'gender',
   'electricity_included',
   'shared_facilities',
@@ -34,7 +33,6 @@ const EMPTY_FORM = {
   latitude: '',
   longitude: '',
   whatsapp_number: '',
-  wa_message_template: '',
   gender: 'putra',
   electricity_included: 'termasuk',
   shared_facilities: [],
@@ -50,7 +48,6 @@ function toFormValues(property) {
     latitude: property.latitude !== null && property.latitude !== undefined ? String(property.latitude) : '',
     longitude: property.longitude !== null && property.longitude !== undefined ? String(property.longitude) : '',
     whatsapp_number: property.whatsapp_number ?? '',
-    wa_message_template: property.wa_message_template ?? '',
     gender: property.gender ?? 'putra',
     electricity_included: property.electricity_included ?? 'termasuk',
     shared_facilities: normalizeSharedFacilityList(property.shared_facilities || []),
@@ -378,31 +375,6 @@ export default function AdminPropertyPage() {
             {fieldErrors.whatsapp_number && (
               <p role="alert" className="mt-1 text-xs text-rose-600">
                 {fieldErrors.whatsapp_number}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="prop-wa-template" className="block text-xs font-semibold text-slate-700 mb-1">
-              Template Pesan WhatsApp
-            </label>
-            <textarea
-              id="prop-wa-template"
-              rows={3}
-              maxLength={500}
-              value={values.wa_message_template}
-              onChange={(e) => handleChange('wa_message_template', e.target.value)}
-              placeholder="Halo, saya ingin bertanya tentang kamar {kode} ({tipe}) di {kost}. Apakah kamar ini masih tersedia?"
-              aria-invalid={Boolean(fieldErrors.wa_message_template)}
-              aria-describedby="prop-wa-tpl-help"
-              className={`${inputBase} ${inputBorder('wa_message_template')}`}
-            />
-            <p id="prop-wa-tpl-help" className="mt-1 text-[11px] text-slate-500">
-              Gunakan <code>{'{kode}'}</code> dan <code>{'{tipe}'}</code> agar otomatis diisi sesuai kamar yang dibuka.
-            </p>
-            {fieldErrors.wa_message_template && (
-              <p role="alert" className="mt-1 text-xs text-rose-600">
-                {fieldErrors.wa_message_template}
               </p>
             )}
           </div>
