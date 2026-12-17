@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
   buildAvailableRoomsShareText,
   computePromotionPriority,
-  derivePosterHighlights,
   publicAvailableCatalogUrl,
 } from './promotion.js';
 
@@ -80,16 +79,9 @@ test('computePromotionPriority memisahkan kamar kurang info dan kamar siap dibag
   assert.equal(groups.ready[0].vacantDays, 15);
 });
 
-test('derivePosterHighlights hanya memakai kamar terverifikasi tanpa angka harga atau jumlah kamar', () => {
-  const highlights = derivePosterHighlights(SAMPLE_ROOMS);
-  assert.ok(highlights.includes('Tersedia kamar ber-AC'));
-  assert.ok(highlights.includes('Tersedia pilihan kamar non-AC'));
-  assert.ok(highlights.includes('Tersedia kamar mandi dalam'));
-  assert.ok(highlights.includes('Tersedia Wi-Fi'));
-  assert.ok(highlights.includes('Kamar dilengkapi kasur dan lemari'));
-  assert.ok(!highlights.includes('Tersedia meja belajar'));
+test('publicAvailableCatalogUrl menyertakan filter tersedia dan sumber promosi', () => {
   assert.equal(
-    publicAvailableCatalogUrl('https://kostumiksusi.live/', 'poster'),
-    'https://kostumiksusi.live/?tersedia=1&dari=poster',
+    publicAvailableCatalogUrl('https://kostumiksusi.live/', 'bagikan'),
+    'https://kostumiksusi.live/?tersedia=1&dari=bagikan',
   );
 });

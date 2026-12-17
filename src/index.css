@@ -475,6 +475,21 @@ html:has([data-panel-save-bar]) {
   }
 }
 
+/* Lembar poster cetak A4 portrait (/admin/poster) */
+.poster-a4-paper {
+  aspect-ratio: 210 / 297;
+  padding: 4.81%;
+  border: 1px solid var(--color-card-line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-card);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.poster-a4-content {
+  container-type: inline-size;
+}
+
 @media print {
   @page {
     size: A4 portrait;
@@ -487,5 +502,19 @@ html:has([data-panel-save-bar]) {
     color: #000000 !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+
+  .poster-a4-paper {
+    width: 186mm !important;
+    max-width: none !important;
+    height: 271.26mm !important;
+    aspect-ratio: auto !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }
