@@ -73,3 +73,28 @@ jobs:
             --region "${REGION}" \
             --project "${PROJECT_ID}" \
             --quiet
+
+  smoke-test:
+    name: Post-deploy Playwright smoke test
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      SMOKE_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://kostumiksusi.live' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js 26
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Install Playwright Chromium for smoke test
+        run: |
+          npm install --no-save --no-package-lock playwright@1.66.0
+          npx playwright install --with-deps chromium
+
+      - name: Run post-deploy smoke test
+        run: node scripts/smoke-post-deploy.mjs
