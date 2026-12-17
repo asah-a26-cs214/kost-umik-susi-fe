@@ -186,6 +186,15 @@ html:has([data-panel-save-bar]) {
   }
 }
 
+/* Kartu Klik WhatsApp di beranda panel: keterangan langsung terbuka di HP (< 1024 px),
+   dan terlipat di balik <details> "Keterangan" mulai 1024 px agar 4 kotak atas sejajar. */
+@media (max-width: 1023px) {
+  .whatsapp-clicks-details::details-content {
+    display: block;
+    content-visibility: visible;
+  }
+}
+
 /* Efek gerak opt-in pada layar; fokus & disabled tetap instan */
 @media screen {
   :where(a[href]:not(.room-card), button:enabled, summary, [data-choice-chip]):active {
@@ -292,6 +301,10 @@ html:has([data-panel-save-bar]) {
     }
 
     /* Jeda bertahap maksimal 6 elemen */
+    [data-panel] [aria-labelledby="whatsapp-clicks-title"] {
+      --step: 3;
+    }
+    [data-panel] [aria-labelledby="whatsapp-clicks-title"],
     :is([data-motion-section="entered"], [data-panel]) .motion-trail > :nth-child(-n+6),
     .filter-details + .motion-trail > :nth-child(-n+6) {
       animation: trail-in var(--motion-feedback) var(--motion-ease)
