@@ -2,9 +2,6 @@ import { SITE_URL } from './headMeta.js';
 
 export const DEFAULT_PUBLIC_WEB_URL = SITE_URL;
 
-export const DEFAULT_ROOM_WA_TEMPLATE =
-  'Halo, saya ingin bertanya tentang kamar {kode} ({tipe}) di {kost}. Apakah kamar ini masih tersedia?';
-
 function parseWaMeUrl(rawUrl) {
   if (!rawUrl || typeof rawUrl !== 'string') return { phone: '', text: '' };
   try {
@@ -20,19 +17,6 @@ function parseWaMeUrl(rawUrl) {
 
 function isLocalOrigin(url) {
   return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(String(url || '').trim());
-}
-
-function formatPriceMonthly(price) {
-  if (!Number.isFinite(Number(price))) return '-';
-  return `Rp${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(price))} / bulan`;
-}
-
-function formatHouseSuffix(house) {
-  if (!house) return '';
-  const clean = String(house).trim();
-  if (!clean) return '';
-  const capitalized = clean.charAt(0).toUpperCase() + clean.slice(1);
-  return ` (Bangunan ${capitalized})`;
 }
 
 export function resolveShareOrigin({ pageOrigin = '', publicWebUrl = '', apiBaseUrl = '' } = {}) {
@@ -107,36 +91,12 @@ export function buildRoomWhatsAppUrl({
   const propertyName = property?.name?.trim() || 'Kost Umik Susi';
   const shareOrigin = resolveShareOrigin({ pageOrigin, publicWebUrl, apiBaseUrl });
   const roomUrl = buildRoomDetailUrl(room.code, shareOrigin);
-  const rawTemplate = (property?.wa_message_template || '').trim();
-  const hasPlaceholders = /\{(kode|code|tipe|room_type)\}/i.test(rawTemplate);
-
-  let text;
-  if (hasPlaceholders) {
-    const priceText = formatPriceMonthly(room.price_monthly);
-    const houseSuffix = formatHouseSuffix(room.house);
-    text = rawTemplate
-      .replaceAll('{kode}', room.code)
-      .replaceAll('{code}', room.code)
-      .replaceAll('{tipe}', room.room_type || '')
-      .replaceAll('{room_type}', room.room_type || '')
-      .replaceAll('{bangunan}', houseSuffix)
-      .replaceAll('{harga}', priceText)
-      .replaceAll('{kost}', propertyName)
-      .replaceAll('{nama_kost}', propertyName)
-      .replaceAll('{url}', roomUrl)
-      .trim();
-
-    if (roomUrl && !text.includes(roomUrl)) {
-      text = `${text}\n${roomUrl}`;
-    }
-  } else {
-    text = buildRoomWaMessage({
-      kostName: propertyName,
-      code: room.code,
-      roomType: room.room_type || '',
-      roomUrl,
-    });
-  }
+  const text = buildRoomWaMessage({
+    kostName: propertyName,
+    code: room.code,
+    roomType: room.room_type || '',
+    roomUrl,
+  });
 
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }

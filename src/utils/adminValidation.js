@@ -252,11 +252,6 @@ export function validatePropertyForm(values) {
     }
   }
 
-  const rawTemplate = String(values.wa_message_template ?? '').trim();
-  if (rawTemplate.length > 500) {
-    errors.wa_message_template = 'Template pesan WhatsApp maksimal 500 karakter.';
-  }
-
   let officialDataFrom;
   if (values.official_data_from !== undefined) {
     const rawOfficial = String(values.official_data_from ?? '').trim();
@@ -300,7 +295,6 @@ export function validatePropertyForm(values) {
     latitude,
     longitude,
     whatsapp_number: whatsappNumber,
-    wa_message_template: rawTemplate === '' ? null : rawTemplate,
   };
 
   if (values.gender !== undefined) {
