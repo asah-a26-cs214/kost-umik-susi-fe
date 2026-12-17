@@ -31,6 +31,7 @@ import {
   formatRupiahCompact,
   normalizeStatus,
 } from '../utils/roomStatus';
+import { buildSurveyWaMessage } from '../utils/whatsapp';
 import { requestOpenChatbot } from '../utils/chatOpenRequest';
 import PublicHeader from '../components/PublicHeader';
 import PublicFooter from '../components/PublicFooter';
@@ -383,10 +384,7 @@ export default function CatalogPage() {
         ? 'Kost dekat kampus UPN Surabaya'
         : 'Kost putra dekat kampus UPN Surabaya';
   const waGeneralUrl = buildGeneralWaUrl(property);
-  const waSurveyUrl = buildGeneralWaUrl(
-    property,
-    `Halo pengelola ${propertyName}, saya ingin menanyakan jadwal survei kamar.`,
-  );
+  const waSurveyUrl = buildGeneralWaUrl(property, buildSurveyWaMessage(propertyName));
 
   const applyCatalogFilters = (nextFilters, { scrollToRooms = true } = {}) => {
     setDraftState(null);

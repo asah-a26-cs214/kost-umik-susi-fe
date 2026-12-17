@@ -1,4 +1,5 @@
 import { getFacilityName } from './normalizeRoom.js';
+import { buildGeneralWaMessage } from './whatsapp.js';
 
 export const ROOM_STATUS_LABELS = {
   available: 'Tersedia',
@@ -76,8 +77,6 @@ export function buildGeneralWaUrl(property, customText = '') {
   const phone = String(property?.whatsapp_number || '').replace(/[^0-9]/g, '');
   if (!phone) return null;
   const name = property?.name || 'Kost Umik Susi';
-  const message =
-    customText ||
-    `Halo pengelola ${name}, saya ingin menanyakan informasi kamar yang tersedia.`;
+  const message = customText || buildGeneralWaMessage(name);
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 }

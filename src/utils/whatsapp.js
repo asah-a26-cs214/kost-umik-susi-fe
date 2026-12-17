@@ -1,7 +1,9 @@
-export const DEFAULT_PUBLIC_WEB_URL = 'https://kost-umik-web-occyelso6q-et.a.run.app';
+import { SITE_URL } from './headMeta.js';
+
+export const DEFAULT_PUBLIC_WEB_URL = SITE_URL;
 
 export const DEFAULT_ROOM_WA_TEMPLATE =
-  'Halo pengelola *{kost}* 👋\n\nSaya tertarik dengan kamar berikut dari katalog online:\n• *Kode Kamar:* {kode}\n• *Tipe:* {tipe}{bangunan}\n• *Harga:* {harga}\n\nApakah kamar *{kode}* masih tersedia dan boleh info jadwal survei lokasinya? Terima kasih 🙏';
+  'Halo, saya ingin bertanya tentang kamar {kode} ({tipe}) di {kost}. Apakah kamar ini masih tersedia?';
 
 function parseWaMeUrl(rawUrl) {
   if (!rawUrl || typeof rawUrl !== 'string') return { phone: '', text: '' };
@@ -34,10 +36,10 @@ function formatHouseSuffix(house) {
 }
 
 export function resolveShareOrigin({ pageOrigin = '', publicWebUrl = '', apiBaseUrl = '' } = {}) {
-  const configured = String(publicWebUrl || '').trim().replace(/\/$/, '');
+  const configured = String(publicWebUrl || '').trim().replace(/\/+$/, '');
   if (configured) return configured;
 
-  const cleanPageOrigin = String(pageOrigin || '').trim().replace(/\/$/, '');
+  const cleanPageOrigin = String(pageOrigin || '').trim().replace(/\/+$/, '');
   if (cleanPageOrigin && !isLocalOrigin(cleanPageOrigin)) {
     return cleanPageOrigin;
   }
@@ -52,15 +54,40 @@ export function resolveShareOrigin({ pageOrigin = '', publicWebUrl = '', apiBase
 }
 
 export function buildRoomDetailUrl(code, origin = '') {
-  const cleanOrigin = String(origin || '').trim().replace(/\/$/, '');
+  const cleanOrigin = String(origin || '').trim().replace(/\/+$/, '');
   if (!cleanOrigin || !code) return '';
   return `${cleanOrigin}/kamar/${encodeURIComponent(code)}`;
 }
 
+export function buildGeneralWaMessage(kostName = 'Kost Umik Susi') {
+  const name = String(kostName || '').trim() || 'Kost Umik Susi';
+  return `Halo, saya ingin bertanya tentang kamar di ${name}.`;
+}
+
+export function buildSurveyWaMessage(kostName = 'Kost Umik Susi') {
+  const name = String(kostName || '').trim() || 'Kost Umik Susi';
+  return `Halo, saya ingin menanyakan jadwal survei kamar di ${name}.`;
+}
+
+export function buildRoomWaMessage({
+  kostName = 'Kost Umik Susi',
+  code = '',
+  roomType = '',
+  roomUrl = '',
+} = {}) {
+  const name = String(kostName || '').trim() || 'Kost Umik Susi';
+  const cleanCode = String(code || '').trim();
+  const cleanType = String(roomType || '').trim();
+  const typePart = cleanType ? ` (${cleanType})` : '';
+  const baseText = `Halo, saya ingin bertanya tentang kamar ${cleanCode}${typePart} di ${name}. Apakah kamar ini masih tersedia?`;
+  return roomUrl ? `${baseText}\n${roomUrl}` : baseText;
+}
+
 /**
- * Membentuk URL wa.me yang ramah, terstruktur, dan informatif:
- * memuat kode kamar, tipe, bangunan, harga, nama kost, serta tautan halaman detail
- * agar WhatsApp dapat menampilkan kartu pratinjau foto & deskripsi kamar.
+ * Membentuk URL wa.me untuk halaman detail kamar sesuai format acuan katalog publik:
+ * - "Halo, saya ingin bertanya tentang kamar {kode} ({tipe}) di {kost}. Apakah kamar ini masih tersedia?"
+ * - Baris terakhir memuat tautan publik kamar yang sumber origin-nya selaras dengan tautan berbagi.
+ * Tanpa emoji dan tanpa harga.
  */
 export function buildRoomWhatsAppUrl({
   serverWaUrl = null,
@@ -80,21 +107,14 @@ export function buildRoomWhatsAppUrl({
   const propertyName = property?.name?.trim() || 'Kost Umik Susi';
   const shareOrigin = resolveShareOrigin({ pageOrigin, publicWebUrl, apiBaseUrl });
   const roomUrl = buildRoomDetailUrl(room.code, shareOrigin);
-  const hasCodeInServerText =
-    parsedServer.text &&
-    parsedServer.text.toLowerCase().includes(String(room.code).toLowerCase());
+  const rawTemplate = (property?.wa_message_template || '').trim();
+  const hasPlaceholders = /\{(kode|code|tipe|room_type)\}/i.test(rawTemplate);
 
   let text;
-  if (hasCodeInServerText) {
-    text = parsedServer.text.trim();
-  } else {
-    const rawTemplate = (property?.wa_message_template || '').trim();
-    const hasPlaceholders = /\{(kode|code|tipe|room_type)\}/i.test(rawTemplate);
-    const template = hasPlaceholders ? rawTemplate : DEFAULT_ROOM_WA_TEMPLATE;
+  if (hasPlaceholders) {
     const priceText = formatPriceMonthly(room.price_monthly);
     const houseSuffix = formatHouseSuffix(room.house);
-
-    text = template
+    text = rawTemplate
       .replaceAll('{kode}', room.code)
       .replaceAll('{code}', room.code)
       .replaceAll('{tipe}', room.room_type || '')
@@ -105,11 +125,17 @@ export function buildRoomWhatsAppUrl({
       .replaceAll('{nama_kost}', propertyName)
       .replaceAll('{url}', roomUrl)
       .trim();
-  }
 
-  const alreadyHasUrl = /https?:\/\/\S+/i.test(text);
-  if (roomUrl && !alreadyHasUrl) {
-    text = `${text}\n${roomUrl}`;
+    if (roomUrl && !text.includes(roomUrl)) {
+      text = `${text}\n${roomUrl}`;
+    }
+  } else {
+    text = buildRoomWaMessage({
+      kostName: propertyName,
+      code: room.code,
+      roomType: room.room_type || '',
+      roomUrl,
+    });
   }
 
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;

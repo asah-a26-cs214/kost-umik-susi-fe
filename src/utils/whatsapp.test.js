@@ -1,11 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildRoomWhatsAppUrl, DEFAULT_PUBLIC_WEB_URL } from './whatsapp.js';
+import {
+  buildGeneralWaMessage,
+  buildRoomWaMessage,
+  buildRoomWhatsAppUrl,
+  buildSurveyWaMessage,
+  DEFAULT_PUBLIC_WEB_URL,
+} from './whatsapp.js';
 
-test('buildRoomWhatsAppUrl menyusun pesan rapi dengan rincian kamar dan URL publik saat di localhost + API live', () => {
+test('DEFAULT_PUBLIC_WEB_URL menunjuk ke domain publik kostumiksusi.live', () => {
+  assert.equal(DEFAULT_PUBLIC_WEB_URL, 'https://kostumiksusi.live');
+});
+
+test('buildRoomWhatsAppUrl menyusun pesan sesuai acuan tanpa emoji/harga dan URL kostumiksusi.live saat localhost + API live', () => {
   const url = buildRoomWhatsAppUrl({
     serverWaUrl: 'https://wa.me/6281310892977?text=Halo%20Apakah%20kamar%20ini%20masih%20tersedia%3F',
-    room: { code: 'C-01', room_type: 'Non AC', house: 'depan', price_monthly: 600000 },
+    room: { code: 'A-1', room_type: 'AC', house: 'depan', price_monthly: 1000000 },
     pageOrigin: 'http://localhost:5173',
     apiBaseUrl: 'https://kost-umik-api-occyelso6q-et.a.run.app',
   });
@@ -13,41 +23,65 @@ test('buildRoomWhatsAppUrl menyusun pesan rapi dengan rincian kamar dan URL publ
   const parsed = new URL(url);
   const text = parsed.searchParams.get('text');
   assert.equal(parsed.pathname, '/6281310892977');
-  assert.match(text, /Halo pengelola \*Kost Umik Susi\*/);
-  assert.match(text, /\*Kode Kamar:\* C-01/);
-  assert.match(text, /\*Tipe:\* Non AC \(Bangunan Depan\)/);
-  assert.match(text, /\*Harga:\* Rp600\.000 \/ bulan/);
-  assert.ok(text.endsWith(`${DEFAULT_PUBLIC_WEB_URL}/kamar/C-01`));
+  assert.equal(
+    text,
+    'Halo, saya ingin bertanya tentang kamar A-1 (AC) di Kost Umik Susi. Apakah kamar ini masih tersedia?\nhttps://kostumiksusi.live/kamar/A-1',
+  );
+  assert.doesNotMatch(text, /Rp|1\.000\.000|Bangunan|👋|🙏|\*/);
 });
 
-test('buildRoomWhatsAppUrl mempertahankan pesan server yang sudah memuat kode dan link', () => {
-  const existingText =
+test('buildRoomWhatsAppUrl mengganti teks dan domain a.run.app lama dari server dengan origin halaman publik', () => {
+  const legacyServerText =
     'Halo pengelola *Kost Umik Susi* 👋\nSaya tertarik kamar B-16 (Non AC).\nhttps://kost-umik-web-occyelso6q-et.a.run.app/kamar/B-16';
   const url = buildRoomWhatsAppUrl({
-    serverWaUrl: `https://wa.me/6281310892977?text=${encodeURIComponent(existingText)}`,
+    serverWaUrl: `https://wa.me/6281310892977?text=${encodeURIComponent(legacyServerText)}`,
     room: { code: 'B-16', room_type: 'Non AC' },
-    pageOrigin: 'http://localhost:5173',
+    pageOrigin: 'https://kostumiksusi.live',
   });
 
   const parsed = new URL(url);
-  assert.equal(parsed.searchParams.get('text'), existingText);
+  assert.equal(parsed.pathname, '/6281310892977');
+  assert.equal(
+    parsed.searchParams.get('text'),
+    'Halo, saya ingin bertanya tentang kamar B-16 (Non AC) di Kost Umik Susi. Apakah kamar ini masih tersedia?\nhttps://kostumiksusi.live/kamar/B-16',
+  );
 });
 
-test('buildRoomWhatsAppUrl bekerja pada mode fallback property lokal', () => {
+test('buildRoomWhatsAppUrl bekerja pada mode fallback property lokal dengan template kustom', () => {
   const url = buildRoomWhatsAppUrl({
     property: {
       name: 'Kost Umik Susi',
       whatsapp_number: '6281234567890',
       wa_message_template: 'Halo, cek kamar {kode} ({tipe}) dong!',
     },
-    room: { code: 'D-01', room_type: 'Kamar AC', house: 'depan', price_monthly: 850000 },
-    pageOrigin: 'https://kost-umik-web-occyelso6q-et.a.run.app',
+    room: { code: 'A-2', room_type: 'AC', house: 'depan', price_monthly: 1000000 },
+    pageOrigin: 'https://kostumiksusi.live',
   });
 
   const parsed = new URL(url);
   assert.equal(parsed.pathname, '/6281234567890');
   assert.equal(
     parsed.searchParams.get('text'),
-    'Halo, cek kamar D-01 (Kamar AC) dong!\nhttps://kost-umik-web-occyelso6q-et.a.run.app/kamar/D-01',
+    'Halo, cek kamar A-2 (AC) dong!\nhttps://kostumiksusi.live/kamar/A-2',
+  );
+});
+
+test('buildRoomWaMessage, buildGeneralWaMessage, dan buildSurveyWaMessage ringkas dan bebas emoji', () => {
+  assert.equal(
+    buildRoomWaMessage({
+      kostName: 'Kost Umik Susi',
+      code: 'B-1',
+      roomType: '',
+      roomUrl: 'https://kostumiksusi.live/kamar/B-1',
+    }),
+    'Halo, saya ingin bertanya tentang kamar B-1 di Kost Umik Susi. Apakah kamar ini masih tersedia?\nhttps://kostumiksusi.live/kamar/B-1',
+  );
+  assert.equal(
+    buildGeneralWaMessage('Kost Umik Susi'),
+    'Halo, saya ingin bertanya tentang kamar di Kost Umik Susi.',
+  );
+  assert.equal(
+    buildSurveyWaMessage('Kost Umik Susi'),
+    'Halo, saya ingin menanyakan jadwal survei kamar di Kost Umik Susi.',
   );
 });
